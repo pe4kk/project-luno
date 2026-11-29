@@ -523,8 +523,9 @@ export function planifierSemaine(
       if (k >= libres) {
         // Rien ne tient : le jour le moins chargé parmi ceux qui restent, sans avancer le
         // curseur (sinon tout le surplus s'entassait sur un seul jour).
-        let m = d;
-        for (let i = d; i < libres; i++) if ((charge[jours[i].date] ?? 0) < (charge[jours[m].date] ?? 0)) m = i;
+        // (sur toute la fenêtre : sinon, une fois le curseur au dernier jour, tout y allait)
+        let m = 0;
+        for (let i = 0; i < libres; i++) if ((charge[jours[i].date] ?? 0) < (charge[jours[m].date] ?? 0)) m = i;
         ajouter(dst, jours[m], e);
         continue;
       }
