@@ -88,8 +88,9 @@ const FRISE_1789: Schema = {
   legende: "Zoom sur 1789 : de la convocation des États généraux à la marche des femmes sur Versailles.",
   elements: [
     { f: "trait", points: [[6, 82], [330, 82], [330, 72], [354, 100], [330, 128], [330, 118], [6, 118]], ferme: true, plein: true, ton: "cuivre" },
-    { f: "fleche", de: [142, 100], a: [236, 100], ton: "accent" },
-    t(189, 95, "Grande Peur", { taille: 10, ton: "accent" }),
+    // La Grande Peur : de la fin juillet au début août 1789 (tour 1, P11 : la flèche allait jusqu'au 26 août).
+    { f: "fleche", de: [148, 100], a: [192, 100], ton: "accent" },
+    t(170, 95, "Grande Peur", { taille: 9.5, ton: "accent" }),
     // Au-dessus
     repere(32, 52, 82),
     t(32, 46, "Mai 1789", { taille: 10.5 }),
@@ -109,12 +110,13 @@ const FRISE_1789: Schema = {
     t(88, 184, "Jeu de paume", { main: true, taille: 13 }),
     repere(196, 118, 140),
     t(196, 152, "Nuit du 4 août", { taille: 10.5 }),
-    t(196, 170, "Abolition", { main: true, taille: 13 }),
-    t(196, 184, "des privilèges", { main: true, taille: 13 }),
+    t(192, 170, "Abolition", { main: true, taille: 13 }),
+    t(192, 184, "des privilèges", { main: true, taille: 13 }),
     repere(316, 118, 140),
     t(316, 152, "5-6 octobre", { taille: 10.5 }),
-    t(316, 170, "Marche des femmes", { main: true, taille: 13, ancre: "end" }),
-    t(316, 184, "sur Versailles", { main: true, taille: 13, ancre: "end" }),
+    t(346, 166, "Marche", { main: true, taille: 13, ancre: "end" }),
+    t(346, 180, "des femmes", { main: true, taille: 13, ancre: "end" }),
+    t(346, 194, "à Versailles", { main: true, taille: 13, ancre: "end" }),
   ],
 };
 
@@ -718,7 +720,7 @@ const DATES_TERREUR = (T.dates ?? []).filter((t) => !["1792-09-21", "1793-01-21"
 
 export const HISTOIRE_REVOLUTION_EMPIRE: ChapitrePublie = {
   id: "hg-1re-revolution-empire",
-  version: 4,
+  version: 5,
   matiere,
   titre: "H1 · La Révolution française et l'Empire",
   documents: [
