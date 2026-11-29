@@ -8,7 +8,7 @@ import { ArrowLeft, ArrowRight, BookOpen, CalendarDays, Check, ChevronRight, Pen
 import { Emoji } from "@/components/Emoji";
 import { Bouton, EnTete, EtatVide, pluriel } from "@/components/ui";
 import { compteARebours, dateLongue, dureeLisible, joursAvant } from "@/lib/dates";
-import { etapes as listerEtapes, planifierSemaine, PLAFOND_PAR_DEFAUT, type PlanSemaine } from "@/lib/preparation";
+import { ajusterAuBudget, etapes as listerEtapes, planifierSemaine, PLAFOND_PAR_DEFAUT, type EtapePreparation, type PlanSemaine } from "@/lib/preparation";
 import { encre, pastel, useLuno } from "@/lib/store";
 import { useSynchro } from "@/lib/synchro";
 import { estScientifique } from "@/lib/saisie";
@@ -41,14 +41,18 @@ const TYPES = [
  * Le planning commun de toutes les évals préparées (évaluation exigeante, tour 3) : chaque
  * page « Préparer » et la vue « Ta semaine » en lisent la même version.
  */
+/** Les étapes d'une éval préparée, ajustées au temps que l'élève veut y passer. */
+function etapesAjustees(d: Dst, s: ReturnType<typeof useLuno.getState>): EtapePreparation[] {
+  if (!d.preparation) return [];
+  const brutes = listerEtapes(d, s.chapitres, s.erreurs, d.preparation.type, estScientifique(s.matieres.find((x) => x.id === d.matiereId)?.nom));
+  return ajusterAuBudget(brutes, d.preparation.budget, d.date);
+}
+
 function usePlanSemaine(): PlanSemaine {
   const s = useLuno();
   const evals = s.dsts
     .filter((d) => d.preparation && joursAvant(d.date) >= 0)
-    .map((d) => ({
-      dst: d,
-      etapes: listerEtapes(d, s.chapitres, s.erreurs, d.preparation!.type, estScientifique(s.matieres.find((x) => x.id === d.matiereId)?.nom)),
-    }));
+    .map((d) => ({ dst: d, etapes: etapesAjustees(d, s) }));
   return planifierSemaine(evals, s.reglages?.plafondJour ?? PLAFOND_PAR_DEFAUT);
 }
 
@@ -223,6 +227,8 @@ function Programme({ dst }: { dst: Dst }) {
   const plan = usePlanSemaine();
   const plafond = s.reglages?.plafondJour ?? PLAFOND_PAR_DEFAUT;
   const jours = type ? (plan.parEval.get(dst.id) ?? []) : [];
+  // Ce qui ne tient pas dans le temps choisi pour l'éval.
+  const facultatives = type ? etapesAjustees(dst, s).filter((e) => e.facultatif) : [];
   // Les révisions de tête sont répétées chaque jour : on compte chaque séance.
   const liste = jours.flatMap((j) => j.etapes);
   const nbFaites = liste.filter((e) => faits.includes(e.id)).length;
@@ -235,7 +241,7 @@ function Programme({ dst }: { dst: Dst }) {
   const cocher = (id: string) =>
     type &&
     s.majDst(dst.id, {
-      preparation: { type, faits: faits.includes(id) ? faits.filter((x) => x !== id) : [...faits, id] },
+      preparation: { ...dst.preparation!, type, faits: faits.includes(id) ? faits.filter((x) => x !== id) : [...faits, id] },
     });
 
   const titre = (n: number, t: string) => (
@@ -359,7 +365,7 @@ function Programme({ dst }: { dst: Dst }) {
                   key={id}
                   role="radio"
                   aria-checked={actif}
-                  onClick={() => s.majDst(dst.id, { preparation: { type: id, faits } })}
+                  onClick={() => s.majDst(dst.id, { preparation: { ...dst.preparation, type: id, faits } })}
                   className={`flex items-start gap-3 rounded-[18px] border-2 bg-surface p-4 text-left shadow-card transition-colors ${
                     actif ? "border-ink" : "border-line hover:border-ink/25"
                   }`}
@@ -388,6 +394,36 @@ function Programme({ dst }: { dst: Dst }) {
             </p>
           ) : (
             <div className="flex flex-col gap-4">
+              <div className="rounded-[18px] border border-line bg-surface p-4 shadow-card">
+                <p className="text-[15px] font-semibold">Combien de temps veux-tu passer sur cette éval ?</p>
+                <div role="radiogroup" aria-label="Temps pour cette éval" className="mt-2 flex flex-wrap gap-1.5">
+                  {[60, 120, 180, 300, 480, 0].map((v) => {
+                    const actif = (dst.preparation?.budget ?? 0) === v;
+                    return (
+                      <button
+                        key={v}
+                        role="radio"
+                        aria-checked={actif}
+                        onClick={() =>
+                          type && s.majDst(dst.id, { preparation: { type, faits, ...(v ? { budget: v } : {}) } })
+                        }
+                        className={`min-h-10 rounded-full border px-3.5 text-[14px] font-semibold transition-colors duration-200 ${
+                          actif ? "border-ink bg-ink text-bg" : "border-line text-muted hover:text-ink"
+                        }`}
+                      >
+                        {v ? `${dureeLisible(v)} en tout` : "Sans limite"}
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="mt-2 text-[13px] leading-snug text-muted">
+                  {dst.preparation?.budget
+                    ? `Luno garde ce qui rapporte le plus de points dans ce temps : faire l'épreuve et se tester d'abord, relire ensuite.${
+                        facultatives.length ? ` ${pluriel(facultatives.length, "étape")} en plus, plus bas, si tu as le temps.` : ""
+                      }`
+                    : "Tout le programme, réparti sur les jours qui restent."}
+                </p>
+              </div>
               <div className="flex flex-wrap items-center gap-2 text-[13.5px] text-muted">
                 <span>Ton temps de révision par jour, toutes évals :</span>
                 <div role="radiogroup" aria-label="Temps par jour" className="inline-flex rounded-full border border-line bg-surface p-0.5">
@@ -482,6 +518,43 @@ function Programme({ dst }: { dst: Dst }) {
                   </ul>
                 </motion.section>
               ))}
+              {facultatives.length > 0 && (
+                <details className="rounded-[18px] border border-dashed border-line px-4 py-3">
+                  <summary className="cursor-pointer text-[15px] font-semibold">
+                    Si tu as plus de temps · {pluriel(facultatives.length, "étape")}, environ{" "}
+                    {dureeLisible(facultatives.reduce((n, e) => n + e.minutes, 0))}
+                  </summary>
+                  <ul className="mt-1">
+                    {facultatives.map((e) => {
+                      const fait = faits.includes(e.id);
+                      return (
+                        <li key={e.id} className="flex items-center gap-3 border-t border-line py-2.5 first:border-t-0">
+                          <button
+                            role="checkbox"
+                            aria-checked={fait}
+                            aria-label={`${e.titre} : ${fait ? "fait" : "à faire"}`}
+                            onClick={() => cocher(e.id)}
+                            className="flex size-11 shrink-0 items-center justify-center"
+                          >
+                            <Case coche={fait} />
+                          </button>
+                          <Link href={e.href} className="group flex min-w-0 flex-1 items-center gap-2">
+                            <span className="min-w-0 flex-1">
+                              <span className={`block text-[15px] font-medium leading-snug ${fait ? "text-muted line-through" : ""}`}>
+                                {e.titre}
+                              </span>
+                              <span className="block text-[12.5px] leading-snug text-muted">
+                                {e.detail} · {e.minutes} min
+                              </span>
+                            </span>
+                            <ArrowRight size={16} className="shrink-0 text-muted transition-transform group-hover:translate-x-0.5" />
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </details>
+              )}
               <p className="flex items-start gap-2 text-[13px] text-muted">
                 <Target size={15} className="mt-0.5 shrink-0" />
                 Touche une étape pour l&apos;ouvrir, puis coche-la quand c&apos;est fait. {connecte

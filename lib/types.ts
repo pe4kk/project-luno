@@ -308,6 +308,11 @@ export type PreparationDst = {
   type: "cours" | "exos";
   /** Identifiants des étapes cochées (voir `lib/preparation.ts`). */
   faits: string[];
+  /**
+   * Temps total que l'élève veut passer sur cette éval (minutes) ; absent : sans limite.
+   * Les étapes qui rapportent le plus passent d'abord, les autres deviennent facultatives.
+   */
+  budget?: number;
 };
 
 /** Chapitre rédigé par Claude et publié dans le dépôt pour tous les utilisateurs. */

@@ -42,6 +42,8 @@ export type EtapePreparation = {
   recurrente?: boolean;
   /** Durée valable pour chaque jour (un passage complet), au lieu d'être répartie. */
   parJour?: boolean;
+  /** Hors du temps choisi pour l'éval : proposée « si tu as plus de temps », pas planifiée. */
+  facultatif?: boolean;
 };
 
 export function etapes(
@@ -463,7 +465,7 @@ export function planifierSemaine(
   // Interros blanches communes : même matière, même jour d'éval.
   const interroCommune = new Map<string, string[]>();
   for (const { dst, etapes } of evals)
-    if (etapes.some((e) => e.id === "interro")) {
+    if (etapes.some((e) => e.id === "interro" && !e.facultatif)) {
       const cle = `${dst.matiereId}|${dst.date}`;
       interroCommune.set(cle, [...(interroCommune.get(cle) ?? []), dst.id]);
     }
@@ -474,7 +476,7 @@ export function planifierSemaine(
     const jours = fenetres.get(dst.id)!;
     const nb = jours.length;
     jours.forEach((j, i) => {
-      for (const e of etapes.filter((x) => x.recurrente)) {
+      for (const e of etapes.filter((x) => x.recurrente && !x.facultatif)) {
         const part = e.parJour ? (i === 0 ? e.minutes : Math.max(5, Math.round(e.minutes / 2))) : Math.max(10, Math.round(e.minutes / nb));
         ajouter(dst, j, {
           ...e,
@@ -494,7 +496,7 @@ export function planifierSemaine(
     jourFin.set(dst.id, k);
     const cle = `${dst.matiereId}|${dst.date}`;
     const groupe = interroCommune.get(cle) ?? [];
-    for (const e of etapes.filter((x) => x.veille)) {
+    for (const e of etapes.filter((x) => x.veille && !x.facultatif)) {
       if (e.id === "interro" && groupe.length > 1) {
         const titres = groupe.map((id) => evals.find((x) => x.dst.id === id)!.dst.titre);
         const premier = groupe[0] === dst.id;
@@ -512,10 +514,10 @@ export function planifierSemaine(
   // 3. Le reste, dans l'ordre, sous le plafond.
   for (const { dst, etapes } of ordre) {
     const jours = fenetres.get(dst.id)!;
-    const avecFin = etapes.some((e) => e.veille);
+    const avecFin = etapes.some((e) => e.veille && !e.facultatif);
     const libres = jours.length > 1 && avecFin ? Math.max(1, jourFin.get(dst.id)!) : jours.length;
     let d = 0;
-    for (const e of etapes.filter((x) => !x.veille && !x.recurrente)) {
+    for (const e of etapes.filter((x) => !x.veille && !x.recurrente && !x.facultatif)) {
       let k = d;
       while (k < libres && (charge[jours[k].date] ?? 0) + e.minutes > capacite(jours[k].date, dst)) k++;
       if (k >= libres) {
@@ -534,4 +536,70 @@ export function planifierSemaine(
     parEval.set(dst.id, jours.filter((j) => j.etapes.length > 0));
   }
   return { parEval, charge, joursEval };
+}
+
+// ———————————————————— Temps choisi pour une éval ————————————————————
+
+/**
+ * Rendement d'une étape (1 = ce qui rapporte le plus de points par minute) : faire l'épreuve
+ * et se tester passent avant relire (récupération active, puis pratique de l'épreuve).
+ */
+function priorite(e: EtapePreparation): number {
+  const id = e.id.split(":")[0];
+  const table: Record<string, number> = {
+    "sujet-blanc": 1,
+    problemes: 2,
+    "exos-types": 2,
+    interro: 2,
+    "diss-sujets": 2,
+    apprendre: 3,
+    calculs: 3,
+    "oeuvre-quiz": 3,
+    "diss-citations": 3,
+    erreurs: 3,
+    "plan-express": 4,
+    dates: 4,
+    defs: 4,
+    "oeuvre-immeuble": 4,
+    "oeuvre-familles": 4,
+    serie: 5,
+    fiche: 5,
+    cours: 5,
+    "diss-methode": 5,
+    "oeuvre-chapitres": 5,
+    cartes: 6,
+  };
+  return table[id] ?? 5;
+}
+
+/** Minutes que coûte une étape sur toute la préparation (une étape quotidienne compte chaque jour). */
+function cout(e: EtapePreparation, nbJours: number) {
+  if (!e.recurrente) return e.minutes;
+  return e.parJour ? Math.round(e.minutes * (1 + (nbJours - 1) / 2)) : Math.max(e.minutes, 10 * nbJours);
+}
+
+/**
+ * Garde, dans le temps choisi, les étapes qui rapportent le plus ; les révisions de tête sont
+ * raccourcies plutôt que retirées ; le reste devient facultatif (« si tu as plus de temps »).
+ * L'ordre d'origine est gardé (comprendre avant de s'entraîner).
+ */
+export function ajusterAuBudget(liste: EtapePreparation[], budget: number | undefined, dateDst: string): EtapePreparation[] {
+  if (!budget) return liste;
+  const nbJours = Math.max(1, Math.min(5, joursAvant(dateDst)));
+  const ordre = liste.map((e, i) => ({ e, i })).sort((a, b) => priorite(a.e) - priorite(b.e) || a.i - b.i);
+  let reste = budget;
+  const gardees = new Map<number, EtapePreparation>();
+  for (const { e, i } of ordre) {
+    const c = cout(e, nbJours);
+    if (c <= reste) {
+      gardees.set(i, e);
+      reste -= c;
+    } else if (e.recurrente && reste >= 10 * nbJours) {
+      // Une révision de tête raccourcie vaut mieux que pas de révision du tout.
+      const part = reste / c;
+      gardees.set(i, { ...e, minutes: Math.max(5, Math.round(e.minutes * part)) });
+      reste = 0;
+    }
+  }
+  return liste.map((e, i) => gardees.get(i) ?? { ...e, facultatif: true });
 }

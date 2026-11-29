@@ -163,6 +163,9 @@ export function fusionner(a: DonneesSynchro, b: DonneesSynchro): DonneesSynchro 
               preparation: {
                 type: (dsts[i].preparation ?? x.preparation)!.type,
                 faits: [...new Set([...(dsts[i].preparation?.faits ?? []), ...(x.preparation?.faits ?? [])])],
+                ...((dsts[i].preparation ?? x.preparation)?.budget !== undefined
+                  ? { budget: (dsts[i].preparation ?? x.preparation)!.budget }
+                  : {}),
               },
             }
           : {}),
