@@ -17,7 +17,7 @@ export const MAITRISEE = 3;
 export const TAILLE_MANCHE = 7;
 
 const VIDES = new Set(
-  "alors aussi avec avoir avant cela celle celui cette dans depuis donc elle elles entre est être fait font leur leurs mais même nous pour plus quand quel quelle qu'il sans selon sont tout tous toute toutes très vers une des les par sur qui que dont ou où son ses aux ils lui cet ces sous peut ainsi comme deux trois quatre cinq exemple exemples comment pourquoi quels quelles quoi faut signifie auquel lequel laquelle lesquels duquel chaque autre autres celles ceux partir lorsqu lorsque dite dites parle parlent pendant placent place suffit suffisent date obtenue obtenu obtient uniquement seulement toujours jamais notamment egalement exactement defini definie definis definit relation decompose decomposer succession appelle appele appelee correspond donne".split(
+  "alors aussi avec avoir avant cela celle celui cette dans depuis donc elle elles entre est être fait font leur leurs mais même nous pour plus quand quel quelle qu'il sans selon sont tout tous toute toutes très vers une des les par sur qui que dont ou où son ses aux ils lui cet ces sous peut ainsi comme deux trois quatre cinq exemple exemples comment pourquoi quels quelles quoi faut signifie auquel lequel laquelle lesquels duquel chaque autre autres celles ceux partir notes note finit avait avaient certains maintenant compliquee instaure lorsqu lorsque dite dites parle parlent pendant placent place suffit suffisent date obtenue obtenu obtient uniquement seulement toujours jamais notamment egalement exactement defini definie definis definit relation decompose decomposer succession appelle appele appelee correspond donne".split(
     " ",
   ),
 );
@@ -235,7 +235,7 @@ const positionMot = (texte: string, mot: string, depuis = 0) => {
  * pour du vocabulaire parce qu'ils reviennent souvent (évaluation exigeante, tour 1, P5).
  */
 const JAMAIS_TROU = new Set(
-  "contre devant derriere environ pendant apres avant depuis jusqu durant lors place centre moitie partie parties membres membre debut cours suite propose proposent proclame proclames proclamee proclamees decide decident devient deviennent permet permettent entraine entrainent premier premiere premiers dernier derniere grand grande grands grandes nouveau nouvelle nouveaux nouvelles plusieurs certains certaines nombre ensemble rapport niveau maniere facon".split(
+  "famille familles france pouvoir pouvoirs arrete arretes arretee contre devant derriere environ pendant apres avant depuis jusqu durant lors place centre moitie partie parties membres membre debut cours suite propose proposent proclame proclames proclamee proclamees decide decident devient deviennent permet permettent entraine entrainent premier premiere premiers dernier derniere grand grande grands grandes nouveau nouvelle nouveaux nouvelles plusieurs certains certaines nombre ensemble rapport niveau maniere facon".split(
     " ",
   ),
 );
@@ -248,7 +248,9 @@ function trousPour(carte: Flashcard, vocabulaire: Set<string>, rectos: Set<strin
   const cles = motsCles(carte.verso);
   // Un mot écrit deux fois dans la réponse se lirait dans la même phrase (« 27 ___ 1794 …
   // (28 juillet 1794) ») : on ne le cache pas.
-  const fois = (m: string) => cles.filter((x) => memeMot(simplifier(x), simplifier(m))).length;
+  // (compté dans tout le texte : `cles` est déjà dédoublonné ; tour 2, N10).
+  const motsTexte = simplifier(texte).split(" ");
+  const fois = (m: string) => motsTexte.filter((x) => memeMot(x, simplifier(m))).length;
   const duCours = cles.filter((m) => {
     const s = simplifier(m);
     const deRecto = [...rectos].some((v) => memeMot(s, v));

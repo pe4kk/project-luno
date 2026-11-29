@@ -31,14 +31,18 @@ const DUREES = [
   { id: 60, label: "1 h" },
 ];
 
-const consigneCours = (d: DefinitionCours) =>
+// Hors sciences, une « propriété » est une notion à expliquer, pas un énoncé à réciter
+// (« Énonce : Les Lumières », évaluation exigeante, tour 2, N6).
+const consigneCours = (d: DefinitionCours, scientifique = true) =>
   d.type === "definition"
     ? `Donne la définition : ${d.terme}`
     : d.type === "formule"
       ? `Écris la formule et ce que représente chaque lettre : ${d.terme}`
       : d.type === "methode"
         ? `Explique la méthode : ${d.terme}`
-        : `Énonce : ${d.terme}`;
+        : d.type === "loi" || scientifique
+          ? `Énonce : ${d.terme}`
+          : `Explique : ${d.terme}`;
 
 /** Heure actuelle, lue seulement dans les gestionnaires et les minuteries. */
 const horloge = () => Date.now();
@@ -382,7 +386,7 @@ export function ModeInterro({
           const note = notesVues[i] === null ? "pas notée" : notesVues[i] === 1 ? "juste" : notesVues[i] === 0.5 ? "à moitié" : "faux";
           return [
             `Question ${i + 1} (${m} · ${q.chapitre}, ${q.points} pts, auto-notée : ${note})`,
-            `Consigne : ${consigneCours(q.def)}`,
+            `Consigne : ${consigneCours(q.def, q.scientifique)}`,
             `Ma réponse : ${r.texte.trim() || "(rien)"}`,
             `Dans le cours : ${q.def.texte}`,
           ].join("\n");
@@ -457,7 +461,7 @@ export function ModeInterro({
               </div>
               {q.type === "cours" ? (
                 <>
-                  <p className="mt-1 text-[15.5px] font-semibold">{formule(consigneCours(q.def))}</p>
+                  <p className="mt-1 text-[15.5px] font-semibold">{formule(consigneCours(q.def, q.scientifique))}</p>
                   <p className="mt-2 text-[12px] font-semibold uppercase tracking-wider text-muted">Ta réponse</p>
                   <p className="mt-0.5 whitespace-pre-line text-[15px] leading-relaxed">
                     {reponses[i].texte.trim() ? formule(q.scientifique ? versNotation(reponses[i].texte) : reponses[i].texte) : <em className="text-muted">Pas de réponse</em>}
@@ -601,7 +605,7 @@ export function ModeInterro({
           </p>
           {q.type === "cours" ? (
             <>
-              <p className="mt-1.5 text-[16px] font-semibold">{formule(consigneCours(q.def))}</p>
+              <p className="mt-1.5 text-[16px] font-semibold">{formule(consigneCours(q.def, q.scientifique))}</p>
               <div className="mt-3">
                 <SaisieFormule
                   scientifique={q.scientifique}

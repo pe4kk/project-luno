@@ -27,7 +27,7 @@ const CRITERES_INTRO = [
 ];
 const CRITERES_PARTIE = [
   "Titre de la partie qui reprend les mots du sujet",
-  "Deux sous-parties titrées",
+  "Deux ou trois sous-parties titrées",
   "Chaque argument a un exemple précis, daté et localisé",
   "Chaque exemple est relié à l'idée (ce qu'il prouve pour le sujet)",
   "Phrases rédigées, pas de tirets ni d'abréviations",

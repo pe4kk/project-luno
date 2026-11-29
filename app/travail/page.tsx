@@ -77,6 +77,11 @@ function Travail() {
   const ongletMatiere =
     o === "erreurs" ? "erreurs" : o === "notes" ? "notes" : o === "bac" && avecBac ? "bac" : "chapitres";
   const compact = ongletMatiere !== "chapitres";
+  // Dans un texte ou une œuvre du Bac, sur téléphone, l'en-tête de matière et ses onglets
+  // disparaissent : le fil d'Ariane du Bac suffit, et le texte commence dès le premier écran
+  // (évaluation exigeante, tours 1 et 2, P12).
+  const lecture = ongletMatiere === "bac" && Boolean(params.get("t"));
+  const cacheEnLecture = lecture ? "max-lg:hidden" : "";
   const { conteneur: ongletsMatiereConteneur, pastille: ongletsMatierePastille } = usePastille(`${matiere?.id}-${ongletMatiere}`);
 
   // Fenêtre de matière : `true` pour une création, la matière pour une modification.
@@ -161,13 +166,13 @@ function Travail() {
           <motion.div key={matiere.id} {...glisse}>
             <Link
               href="/travail"
-              className="-ml-1 mb-2 inline-flex min-h-11 items-center gap-1.5 px-1 text-[14px] font-semibold text-muted transition-colors hover:text-ink"
+              className={`-ml-1 mb-2 inline-flex min-h-11 items-center gap-1.5 px-1 text-[14px] font-semibold text-muted transition-colors hover:text-ink ${cacheEnLecture}`}
             >
               <ArrowLeft size={16} /> Toutes les matières
             </Link>
             <div
               data-aligne-panneau
-              className={`flex justify-between gap-3 rounded-[18px] ${
+              className={`flex justify-between gap-3 rounded-[18px] ${cacheEnLecture} ${
                 // Dans un sous-onglet, l'en-tête se réduit à une ligne : le contenu (un poème,
                 // ses erreurs) commence dès le premier écran du téléphone.
                 compact ? "mb-4 items-center px-4 py-2.5 sm:px-5" : "mb-6 items-start p-6 sm:p-8"
@@ -218,7 +223,7 @@ function Travail() {
               role="tablist"
               aria-label="Contenu de la matière"
               ref={ongletsMatiereConteneur}
-              className="relative mb-5 inline-flex max-w-full overflow-x-auto rounded-full border border-line bg-surface p-1 shadow-card [scrollbar-width:none]"
+              className={`relative mb-5 inline-flex max-w-full overflow-x-auto rounded-full border border-line bg-surface p-1 shadow-card [scrollbar-width:none] ${cacheEnLecture}`}
             >
               <span ref={ongletsMatierePastille} className={`${classePastille} rounded-full bg-ink`} />
               {[

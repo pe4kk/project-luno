@@ -238,7 +238,10 @@ fiches de révision ; le slider règle la longueur de la fiche.
     des étapes `developpe` ou `seulement` (`EtapeProbleme`) propose « Intro et plan détaillé » (format du DST) ou
     « Copie développée » (`aDeuxModes()`, `LecteurProbleme` dans `components/exercices/Probleme.tsx` ; changer de
     mode recommence ; bouton « Lire le corrigé complet » sous l'énoncé, demandé le 2026-11-28 : tout le corrigé du mode
-    choisi d'un bloc, sans passer par les étapes). Histoire H1 : 8 questions problématisées (5 de `histoire-revolution-empire.ts` + 3 de
+    choisi d'un bloc, sans passer par les étapes). Depuis le 2026-11-29 (évaluation exigeante, tour 2) : une étape
+    sans vraie réponse (moins de 15 mots, 5 pour l'analyse, hors sciences) ne se coche pas et compte 0 ; chrono
+    hors sciences comparé à `duree` (`minutesDe()`) ; meilleur résultat par sujet gardé dans le navigateur
+    (`luno-redige`, « Fait · 18/21 » dans la liste) ; `?dst=` ne montre que les chapitres de l'éval. Histoire H1 : 8 questions problématisées (5 de `histoire-revolution-empire.ts` + 3 de
     `contenu/histoire-sujets-corriges.ts`), chaque partie avec `developpe`, conclusion `seulement: "developpe"`.
     Dissertation Rimbaud : 6 sujets (`SUJETS_RIMBAUD_NOUVEAUX` de `contenu/dissertations-sujets-2.ts` : corps,
     provocation) avec `introduction` et `developpe: { parties, conclusion }` (`SujetDiss`), bascule dans l'écran

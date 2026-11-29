@@ -102,11 +102,6 @@ const DEFINITIONS: DefinitionCours[] = [
     "La date du début de la Terreur est compliquée à déterminer. Certains historiens la placent avec l'institution du Comité de salut public le 6 avril 1793, d'autres avec le vote de la « Loi des suspects » le 17 septembre 1793.",
   ),
   d(
-    "No man's land",
-    "Espace inoccupé compris entre les premières lignes de deux belligérants (Larousse).",
-    "À nuancer : la Terreur n'est pas qu'une période sanglante. Sous le gouvernement révolutionnaire, plusieurs lois sociales sont appliquées.",
-  ),
-  d(
     "La loi des suspects",
     "Elle permet d'arrêter tous « ceux qui, par leur conduite, leurs relations, leurs propos ou leurs écrits, se sont montrés partisans de la tyrannie ou du fédéralisme et ennemis de la liberté » (art. 1). Cette loi entraîne la multiplication des arrestations de tous les ennemis de la révolution avoués ou susceptibles de l'être.",
   ),

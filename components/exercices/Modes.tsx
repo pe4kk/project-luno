@@ -10,7 +10,7 @@ import { encre, useLuno } from "@/lib/store";
 import type { Calcul, Chapitre, Probleme } from "@/lib/types";
 import { prochainDstDe, trierParDst } from "@/lib/revision";
 import { compteARebours } from "@/lib/dates";
-import { aDeuxModes, LecteurProbleme } from "./Probleme";
+import { aDeuxModes, LecteurProbleme, lireResultats } from "./Probleme";
 import { LecteurCalcul } from "./Calcul";
 
 /** Liste des éléments (problèmes ou calculs) rangés par chapitre. */
@@ -68,12 +68,23 @@ function ParChapitre<T extends { id: string; titre: string }>({
 }
 
 /** Mode A : problèmes rédigés étape par étape, avec le barème du prof. */
-export function ModeProblemes({ entete, occupe }: { entete: ReactNode; occupe: (b: boolean) => void }) {
-  const chapitres = useLuno((s) => s.chapitres);
+export function ModeProblemes({
+  entete,
+  occupe,
+  initiaux = [],
+}: {
+  entete: ReactNode;
+  occupe: (b: boolean) => void;
+  initiaux?: string[];
+}) {
+  const tous = useLuno((s) => s.chapitres);
+  // Depuis un plan de révision (`?dst=`) : seulement les chapitres de cette éval (tour 2, N2).
+  const chapitres = initiaux.length ? tous.filter((c) => initiaux.includes(c.id)) : tous;
   const [choix, setChoix] = useState<{ p: Probleme; c: Chapitre } | null>(null);
   useEffect(() => occupe(choix !== null), [choix, occupe]);
   if (choix)
     return <LecteurProbleme key={choix.p.id} probleme={choix.p} matiereId={choix.c.matiereId} quitter={() => setChoix(null)} />;
+  const resultats = lireResultats();
   const liste = chapitres
     .filter((c) => c.problemes?.length)
     .map((c) => ({ chapitre: c, elements: c.problemes! }));
@@ -92,8 +103,13 @@ export function ModeProblemes({ entete, occupe }: { entete: ReactNode; occupe: (
           liste={liste}
           choisir={(p, c) => setChoix({ p, c })}
           detail={(p) => {
-            if (aDeuxModes(p)) return `Plan détaillé ou copie développée${p.duree ? ` · ${p.duree}` : ""}`;
-            return `${pluriel(p.etapes.length, "étape")} · ${String(p.etapes.reduce((t, e) => t + (e.points ?? 1), 0)).replace(".", ",")} pts${p.duree ? ` · ${p.duree}` : ""}`;
+            // Sujets déjà faits, avec leur meilleur résultat : on sait lequel reste à faire.
+            const r = [resultats[p.id], resultats[`${p.id}-dev`]].filter(Boolean);
+            const fait = r.length
+              ? ` · Fait · ${r.map((x) => `${String(x!.score).replace(".", ",")}/${x!.total}`).join(" et ")}`
+              : "";
+            if (aDeuxModes(p)) return `Plan détaillé ou copie développée${p.duree ? ` · ${p.duree}` : ""}${fait}`;
+            return `${pluriel(p.etapes.length, "étape")} · ${String(p.etapes.reduce((t, e) => t + (e.points ?? 1), 0)).replace(".", ",")} pts${p.duree ? ` · ${p.duree}` : ""}${fait}`;
           }}
         />
       )}

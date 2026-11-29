@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { AvecBrouillon } from "@/components/Brouillon";
 import { AnimatePresence, motion } from "motion/react";
 import { BookOpen, Check, CheckCircle2, ChevronRight, Eye, PenLine, RotateCcw, X } from "lucide-react";
@@ -15,6 +15,36 @@ import type { Probleme } from "@/lib/types";
 const pointsEtape = (e: Probleme["etapes"][number]) => e.points ?? 1;
 
 type Mode = "plan" | "developpe";
+
+/** Durée d'un sujet en minutes, lue dans « 1 h 30 (DST) », « 4 h (bac) », « 10 min ». */
+export function minutesDe(duree?: string): number | null {
+  if (!duree) return null;
+  const h = /(\d+)\s*h\s*(\d+)?/.exec(duree);
+  if (h) return Number(h[1]) * 60 + Number(h[2] ?? 0);
+  const m = /(\d+)\s*min/.exec(duree);
+  return m ? Number(m[1]) : null;
+}
+
+/** Meilleurs résultats par sujet (« Fait · 18/21 » dans la liste), gardés dans ce navigateur. */
+export type ResultatSujet = { score: number; total: number; le: string };
+const CLE_RESULTATS = "luno-redige";
+export function lireResultats(): Record<string, ResultatSujet> {
+  try {
+    return JSON.parse(localStorage.getItem(CLE_RESULTATS) ?? "{}");
+  } catch {
+    return {};
+  }
+}
+function garderResultat(id: string, r: ResultatSujet) {
+  try {
+    const tous = lireResultats();
+    if (!tous[id] || r.score / r.total >= tous[id].score / tous[id].total) tous[id] = r;
+    localStorage.setItem(CLE_RESULTATS, JSON.stringify(tous));
+  } catch {
+    /* stockage indisponible : on n'affiche simplement pas « Fait » */
+  }
+}
+const chrono = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
 /** Un sujet a deux modes s'il a des étapes propres à un mode ou une version développée. */
 export const aDeuxModes = (p: Probleme) => p.etapes.some((e) => e.developpe || e.seulement);
@@ -112,13 +142,27 @@ function LecteurEtapes({
   );
   const [ajoute, setAjoute] = useState(false);
   const fini = etape >= n;
+  // Une étape sans vraie réponse ne compte pas : cocher le barème sur une copie vide donnait
+  // « 21 / 21, tout y est » (évaluation exigeante, tour 2, N1, principe 11).
+  const seuil = (e: Probleme["etapes"][number]) => (scientifique ? 1 : /^Analyser/.test(e.titre) ? 5 : 15);
+  const vide = probleme.etapes.map((e, i) => reponses[i].trim().split(/\s+/).filter(Boolean).length < seuil(e));
+  // Chrono qui tourne depuis l'ouverture, comparé à la durée de l'épreuve (tour 2, N2).
+  const [debut] = useState(() => Date.now());
+  const [secondes, setSecondes] = useState(0);
+  const [finEn, setFinEn] = useState<number | null>(null);
+  useEffect(() => {
+    if (fini) return;
+    const t = setInterval(() => setSecondes(Math.floor((Date.now() - debut) / 1000)), 1000);
+    return () => clearInterval(t);
+  }, [fini, debut]);
+  const cibleMin = minutesDe(probleme.duree);
   // Corrigé complet à lire d'un bloc (sujets d'histoire et de dissertation), sans faire les étapes.
   const [corrige, setCorrige] = useState(false);
 
   const total = probleme.etapes.reduce((t, e) => t + pointsEtape(e), 0);
   const obtenu = probleme.etapes.reduce(
     (t, e, i) =>
-      t + (e.criteres.length ? (pointsEtape(e) * coches[i].filter(Boolean).length) / e.criteres.length : 0),
+      t + (e.criteres.length && !vide[i] ? (pointsEtape(e) * coches[i].filter(Boolean).length) / e.criteres.length : 0),
     0,
   );
   // Réflexe des encadrés : vérifié pour l'habitude, jamais compté dans la note.
@@ -126,8 +170,19 @@ function LecteurEtapes({
   const encadresAttendus = aEncadrer.filter((x) => x !== null).length;
   const encadresFaits = aEncadrer.filter((x) => x === true).length;
   const manques = probleme.etapes.flatMap((e, i) =>
-    e.criteres.filter((_, k) => !coches[i][k]).map((c) => ({ critere: c, etape: e })),
+    e.criteres.filter((_, k) => vide[i] || !coches[i][k]).map((c) => ({ critere: c, etape: e })),
   );
+  const etapesVides = probleme.etapes.filter((_, i) => vide[i]).map((e) => e.titre);
+  // Le résultat est gardé pour la liste des sujets (« Fait · 18/21 »).
+  useEffect(() => {
+    if (!fini) return;
+    garderResultat(`${probleme.id}${developpe ? "-dev" : ""}`, {
+      score: Math.round(obtenu * 2) / 2,
+      total,
+      le: new Date().toISOString().slice(0, 10),
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fini]);
 
   const recommencer = () => {
     setEtape(0);
@@ -154,6 +209,16 @@ function LecteurEtapes({
         <span className="text-[13px] font-semibold text-muted">
           {fini ? "Terminé" : `Étape ${etape + 1} / ${n}`}
         </span>
+        {!scientifique && (
+          <span
+            className={`font-mono text-[13px] tabular-nums ${cibleMin && secondes > cibleMin * 60 ? "text-bad" : "text-muted"}`}
+            aria-label="Temps passé"
+            title={cibleMin ? `Durée de l'épreuve : ${probleme.duree}` : undefined}
+          >
+            {chrono(fini && finEn !== null ? finEn : secondes)}
+            {cibleMin ? ` / ${Math.floor(cibleMin / 60) ? `${Math.floor(cibleMin / 60)} h ${String(cibleMin % 60).padStart(2, "0")}` : `${cibleMin} min`}` : ""}
+          </span>
+        )}
         <BoutonIcone label="Quitter le problème" onClick={quitter} className="-mr-2">
           <X size={18} />
         </BoutonIcone>
@@ -275,7 +340,14 @@ function LecteurEtapes({
                             : "Ton prof attend ce résultat encadré : sélectionne-le puis touche « Encadrer ». Ça ne change pas ta note ici."}
                         </p>
                       )}
-                      <p className="mt-4 text-[14px] font-semibold">Coche ce que tu as écrit :</p>
+                      {vide[etape] ? (
+                        <p className="mt-4 rounded-xl bg-ink/5 px-3.5 py-2.5 text-[14px] leading-snug text-muted">
+                          Tu n&apos;as presque rien écrit à cette étape : elle compte 0. Pour être noté, rédige avant de
+                          regarder le corrigé.
+                        </p>
+                      ) : (
+                        <p className="mt-4 text-[14px] font-semibold">Coche ce que tu as écrit :</p>
+                      )}
                       <ul className="mt-1.5 flex flex-col gap-1.5">
                         {e.criteres.map((c, k) => {
                           const ok = coches[etape][k];
@@ -284,10 +356,11 @@ function LecteurEtapes({
                               <button
                                 role="checkbox"
                                 aria-checked={ok}
+                                disabled={vide[etape]}
                                 onClick={() =>
                                   setCoches(coches.map((l, i) => (i === etape ? l.map((x, j) => (j === k ? !x : x)) : l)))
                                 }
-                                className={`flex min-h-11 w-full items-center gap-3 rounded-xl border px-3.5 text-left text-[14.5px] transition-colors duration-200 ${
+                                className={`flex min-h-11 w-full items-center gap-3 rounded-xl border px-3.5 text-left text-[14.5px] transition-colors duration-200 disabled:opacity-45 ${
                                   ok ? "border-ok/40 bg-ok/10" : "border-line bg-bg/50"
                                 }`}
                               >
@@ -304,7 +377,13 @@ function LecteurEtapes({
                           );
                         })}
                       </ul>
-                      <Bouton className="mt-4 w-full" onClick={() => setEtape(etape + 1)}>
+                      <Bouton
+                        className="mt-4 w-full"
+                        onClick={() => {
+                          if (etape + 1 >= n) setFinEn(Math.floor((Date.now() - debut) / 1000));
+                          setEtape(etape + 1);
+                        }}
+                      >
                         {etape + 1 < n ? (
                           <>
                             Étape suivante · {probleme.etapes[etape + 1].titre} <ChevronRight size={16} />
@@ -331,6 +410,17 @@ function LecteurEtapes({
               {String(Math.round(obtenu * 2) / 2).replace(".", ",")}
               <span className="text-[20px] text-ink"> / {String(total).replace(".", ",")}</span>
             </p>
+            {!scientifique && finEn !== null && (
+              <p className="mt-2 text-[13.5px] text-muted">
+                Temps : {chrono(finEn)}
+                {cibleMin ? (finEn > cibleMin * 60 ? ` · plus que les ${probleme.duree?.replace(/\s*\(.*\)/, "")} de l'épreuve` : " · dans le temps de l'épreuve") : ""}
+              </p>
+            )}
+            {etapesVides.length > 0 && (
+              <p className="mt-2 text-[14px] leading-snug text-bad">
+                Non comptées, car vides : {etapesVides.join(", ")}.
+              </p>
+            )}
             {manques.length === 0 ? (
               <p className="mt-3 flex items-center gap-2 text-[15px] text-ok">
                 <CheckCircle2 size={18} /> Tout y est : c&apos;est la copie que ton prof attend.

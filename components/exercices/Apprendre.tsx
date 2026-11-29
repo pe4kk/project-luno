@@ -692,10 +692,11 @@ function Question({
                     )}
                     <Bouton
                       onClick={() => {
-                        // Auto-validation encadrée : sous la moitié des mots clés et sans la
-                        // formule, on demande une confirmation (l'élève se surnote facilement).
+                        // Auto-validation encadrée : sous 70 % des mots clés et sans la formule, on
+                        // demande une confirmation (l'élève se surnote facilement ; tour 2, N8 : à 5 sur
+                        // 10, l'idée centrale manquait).
                         const formuleOk = resultat.formules.length > 0 && resultat.formules.every((f) => f.trouvee);
-                        if (!confirmer && !formuleOk && resultat.cles.length >= 3 && resultat.part < 0.5) setConfirmer(true);
+                        if (!confirmer && !formuleOk && resultat.cles.length >= 3 && resultat.part < 0.7) setConfirmer(true);
                         else decider(true);
                       }}
                     >

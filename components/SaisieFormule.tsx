@@ -247,9 +247,9 @@ export function SaisieFormule({
           </span>
           {formule(apercu)}
         </p>
-      ) : (
+      ) : scientifique ? (
         <p className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[12px] text-muted">
-          {scientifique ? (
+          {
             <>
               <span>Raccourcis :</span>
               {AIDE_RACCOURCIS.map(([tape, donne]) => (
@@ -260,11 +260,9 @@ export function SaisieFormule({
               ))}
               <span>· sélectionne un passage pour l&apos;encadrer</span>
             </>
-          ) : (
-            "Sélectionne un passage pour le souligner ou le mettre en gras."
-          )}
+          }
         </p>
-      )}
+      ) : null}
     </div>
   );
 }

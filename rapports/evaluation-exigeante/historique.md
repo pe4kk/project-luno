@@ -5,3 +5,4 @@ Gabriel, Première à Louis-le-Grand (skill `/evaluation-exigeante`). Poids 2 : 
 | Tour | Date | Note globale | Impr. | Design | Fluid. | Navig. | Rend. | Révision | Entraîn. | Rédac. | Exact. | Fidél. | Orga. | Fiab. | Problèmes majeurs |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 1 | 2026-11-29 | 7,1 | 8 | 8,5 | 8 | 7 | 6 | 7,5 | 7 | 6,5 | 7 | 7 | 6,5 | 8 | Préparer une éval mal adaptée au DST d'histoire ; plans de révision qui s'ignorent ; corrigé « instabilité » hors bornes ; trous d'Apprendre sur des mots banals |
+| 2 | 2026-11-29 | 7,7 | 8 | 8,5 | 8 | 7,5 | 7 | 8 | 7,5 | 7,5 | 8 | 7,5 | 7 | 8,5 | Rédiger notait 21/21 une copie vide ; ni chrono ni sujets faits ; plans de la semaine sans arbitrage ; Exos types absents des plans |

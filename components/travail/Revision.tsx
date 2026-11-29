@@ -368,6 +368,10 @@ export function Revision({
           </Bouton>
         ))}
       </ZoneAction>
+      {/* Raccourcis clavier, seulement avec une souris (évaluation exigeante, tour 1, P20). */}
+      <p className="mt-2 hidden text-center text-[12px] text-muted [@media(hover:hover)_and_(pointer:fine)]:block">
+        Clavier : Espace pour retourner, puis 1 à 4 pour répondre.
+      </p>
       {/* Carte « sangsue » (comme Anki) : oubliée encore et encore, elle est sans doute mal
           formulée ou mal comprise ; la revoir ne suffit plus. */}
       {retournee && estSangsue(carte) && (

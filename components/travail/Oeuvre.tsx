@@ -1282,10 +1282,14 @@ function Quiz({ ctx }: { ctx: Ctx }) {
     setScore((s) => ({ justes: s.justes + (k === q.bonne ? 1 : 0), total: s.total + 1 }));
     if (k !== q.bonne) {
       setRatees((r) => [...r, q]);
-      // La question ratée revient trois questions plus loin, une seule fois.
-      if (!file.slice(i + 1).includes(q)) {
+      // La question ratée revient trois questions plus loin, une seule fois, avec les choix
+      // dans un autre ordre (sinon on répond « B » par position : tour 2, N13).
+      if (!file.slice(i + 1).some((x) => x.question === q.question)) {
+        const bonne = q.choix[q.bonne];
+        let choix = [...q.choix];
+        for (let n = 0; n < 6 && choix.indexOf(bonne) === q.bonne; n++) choix = [...q.choix].sort(() => Math.random() - 0.5);
         const f = [...file];
-        f.splice(Math.min(i + 4, f.length), 0, q);
+        f.splice(Math.min(i + 4, f.length), 0, { ...q, choix, bonne: choix.indexOf(bonne) });
         setFile(f);
       }
     }

@@ -4,6 +4,7 @@ import { lienTravail } from "./liens";
 import { dansLeQuiz } from "./apprendre";
 import type { Chapitre, Dst, ErreurNotee } from "./types";
 import { PROGRAMME_BAC } from "@/contenu/bac-francais";
+import { EXOS_TYPES } from "@/contenu/exos-types";
 
 /** Œuvre à explorer (onglet Bac) rattachée à un chapitre publié : `publieId` → id de l'œuvre. */
 const DISSERTATION_DU_CHAPITRE = new Map(
@@ -200,8 +201,9 @@ export function etapes(
     });
   // Les cartes du quiz avancent déjà avec « Apprendre » : on ne fait revoir à part que les
   // autres (méthodes, exemples), pour ne pas apprendre deux fois le même contenu.
+  // Moins de 5 cartes hors quiz : pas une étape de 10 min par jour pour elles (tour 2, N4).
   const nbAutres = nbCartes - nbNotions;
-  if (nbNotions ? nbAutres > 0 : nbCartes > 0)
+  if (nbNotions ? nbAutres >= 5 : nbCartes > 0)
     liste.push({
       id: "cartes",
       titre: nbNotions ? `Revoir les ${nbAutres} autres cartes` : `Réviser les ${nbCartes} flashcards`,
@@ -210,7 +212,7 @@ export function etapes(
         : "Les cartes des chapitres au programme : dis honnêtement si tu les savais.",
       href: lienTravail({ r: dst.id }),
       // Environ 20 s par carte (lire, chercher de tête, retourner, se noter), à chaque passage.
-      minutes: Math.max(10, Math.round((nbNotions ? nbAutres : nbCartes) / 3)),
+      minutes: Math.max(5, Math.round((nbNotions ? nbAutres : nbCartes) / 3)),
       recurrente: true,
       parJour: true,
     });
@@ -256,6 +258,19 @@ export function etapes(
         href: exos("calculs"),
         minutes: 20,
       });
+    // Les exos types : les plus proches d'un vrai sujet, avec leur suivi par question
+    // (évaluation exigeante, tour 2, N5).
+    for (const c of auProgramme) {
+      const types = c.publieId ? EXOS_TYPES[c.publieId] : undefined;
+      if (!scientifique || !types?.exos.length) continue;
+      liste.push({
+        id: `exos-types:${c.id}`,
+        titre: `Faire un exo type${nom(c)}`,
+        detail: `Sujet entier comme au DST (${types.exos.map((x) => `« ${x.titre} »`).join(", ")}) : ta copie d'abord, puis la correction, question par question.`,
+        href: lienTravail({ m: c.matiereId, c: c.id, o: "exos" }),
+        minutes: 30,
+      });
+    }
     if (scientifique && aRediger)
       liste.push({
         id: "problemes",
@@ -325,14 +340,18 @@ export function repartir(liste: EtapePreparation[], dateDst: string, autres?: Au
   const debut = liste.filter((e) => !e.veille && !e.recurrente);
   const recurrentes = liste.filter((e) => e.recurrente);
   const fin = liste.filter((e) => e.veille);
-  // Avec plusieurs jours, la veille est réservée à la répétition générale.
-  const libres = nb > 1 && fin.length ? nb - 1 : nb;
+  // La répétition générale va la veille, sauf si la veille est le jour d'une autre éval :
+  // elle passe alors l'avant-veille (tour 2, N3 : deux interros blanches le jour du DST
+  // d'histoire).
+  const jourFin = nb > 2 && autres?.joursEval[jours[nb - 1].date] ? nb - 2 : nb - 1;
+  // Avec plusieurs jours, le jour de la répétition générale n'a rien d'autre.
+  const libres = nb > 1 && fin.length ? jourFin : nb;
   // Révisions de tête : chaque jour (veille comprise), en tête de séance.
   jours.forEach((j, i) => {
     for (const e of recurrentes) {
       // Les cartes : un passage complet le premier jour, puis seulement celles qui
       // reviennent (environ la moitié). Les notions : la durée totale répartie.
-      const part = e.parJour ? (i === 0 ? e.minutes : Math.max(10, Math.round(e.minutes / 2))) : Math.max(10, Math.round(e.minutes / nb));
+      const part = e.parJour ? (i === 0 ? e.minutes : Math.max(5, Math.round(e.minutes / 2))) : Math.max(10, Math.round(e.minutes / nb));
       j.etapes.push({
         ...e,
         id: nb > 1 ? `${e.id}@${j.date}` : e.id,
@@ -363,7 +382,7 @@ export function repartir(liste: EtapePreparation[], dateDst: string, autres?: Au
   }
   // Jour 1 : on comprend le cours avant de se tester dessus.
   jours[0].etapes.sort((a, b) => Number(Boolean(a.recurrente)) - Number(Boolean(b.recurrente)));
-  jours[nb - 1].etapes.push(...fin);
+  jours[jourFin].etapes.push(...fin);
   return jours.filter((j) => j.etapes.length > 0);
 }
 
