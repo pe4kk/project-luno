@@ -249,6 +249,15 @@ fiches de révision ; le slider règle la longueur de la fiche.
     **Rédaction par agents** : un agent « professeur expert » par lot (brief : lire CLAUDE.md, le cours dans Luno,
     la méthode du prof, les sujets modèles ; ne citer que les textes recopiés), puis un agent « correcteur » qui
     vérifie dates, citations et bornes et corrige. Refaire ainsi pour toute nouvelle série de sujets.
+  - **Tableau d'avancement à remplir** (2026-11-29, demandé) : `TableauAvancement` (espèces, coefficients, n₀, unité,
+    `xf`) sur une `QuestionExo` ; `components/Avancement.tsx` (`GrilleAvancement`, cases état initial / en cours /
+    final, x_max, réactif limitant, grille qui défile dans son cadre sur téléphone) et `lib/avancement.ts` (correction :
+    nombres à 1 % près, expressions en x testées en trois valeurs, « 5,0-2x », « 2 x », ×10⁻² acceptés). Dans Exos
+    types (copie gardée en JSON `{"grille":…}`) et une question « tableau » par interro blanche d'un chapitre qui en a.
+  - **Exemples bonus des corrigés** (2026-11-29, demandé) : notation `{+…+}` (pointillés cuivrés, classe `bonus`,
+    légende « En pointillés : exemples bonus, qui ne viennent pas de ton cours ») pour les faits d'un corrigé absents du
+    cahier de la prof (Varennes, 20 avril et 10 août 1792, fructidor, Code civil art. 213 et 1781, maximum, levée en
+    masse, plébiscites, Concordat, Olympe de Gouges…). À mettre dans tout nouveau corrigé.
   - **Une fiche par poème étudié** (2026-11-26, demandé) : chapitre `francais-1re-rimbaud-douai` version 6, fiches
     « L'œuvre » puis une par poème (`contenu/rimbaud-poemes.ts`, `FICHES_POEMES`) : pour À la Musique, Vénus,
     Au Cabaret-Vert, l'analyse du texte du bac (essentiel, problématique, mouvements, remarques `cle` avec citation
@@ -325,6 +334,12 @@ fiches de révision ; le slider règle la longueur de la fiche.
     « Un sujet complet en conditions réelles » (durée du DST) au lieu de l'interro de cours ; charge équilibrée
     sans changer l'ordre ; `autresEvals()` : les autres évals préparées et les jours d'éval comptent dans la charge
     (« Avec tes autres évals : environ … »).
+    **Planning de la semaine** (2026-11-29, demandé après le tour 3 de l'évaluation exigeante) : `planifierSemaine()`
+    place les étapes de toutes les évals préparées ensemble (fenêtre de 5 jours chacune, révisions de tête chaque
+    jour, une seule interro blanche pour deux évals de la même matière le même jour, lien `dst=a,b`, répétition
+    générale avant un jour d'éval, reste posé dans l'ordre sous le **temps visé par jour** `reglages.plafondJour`,
+    90 min par défaut, réglable 1 h à 3 h, un jour d'éval à moitié ; surplus étalé sur le jour le moins chargé) ;
+    vue « Ta semaine » en tête de `/preparer` (minutes par jour et par matière, barre cuivre, rouge au-delà).
   - **Lecteur de PDF intégré** (2026-11-14, `components/LecteurPdf.tsx`, pdf.js
     `pdfjs-dist` 5.4, version « legacy » ; le worker est copié dans `public/` par
     `next.config.ts` à chaque build, non versionné). Dans l'app installée sur
