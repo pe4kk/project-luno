@@ -905,6 +905,9 @@ un PDF ou une photo directement dans le chat.
 
 ## Environnement
 
+- **Projet public séparé** (2026-11-29) : `pe4kk/luno-app` (privé), copie nettoyée du code
+  pour une future appli publique (connecteur Claude / ChatGPT, bibliothèque commune). Il a
+  son propre `CLAUDE.md` et n'aura pas le même Supabase. Ne rien y recopier sans demande.
 - Sessions cloud Claude Code, dépôt `pe4kk/project-luno`, branche `main`
   (on pousse directement sur `main`, l'utilisateur travaille seul).
 - Environnement cloud dédié : **`project-luno`** (créé le 2026-11-10), à
