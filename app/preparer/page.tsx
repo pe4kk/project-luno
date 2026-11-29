@@ -426,7 +426,7 @@ function Programme({ dst }: { dst: Dst }) {
           ) : (
             <div className="flex flex-col gap-4">
               <div className="rounded-[18px] border border-line bg-surface p-4 shadow-card">
-                <p className="text-[15px] font-semibold">Combien de temps veux-tu passer sur cette éval ?</p>
+                <p className="text-[15px] font-semibold">Combien de temps veux-tu passer sur cette éval&nbsp;?</p>
                 <div role="radiogroup" aria-label="Temps pour cette éval" className="mt-2 flex flex-wrap gap-1.5">
                   {[undefined, 60, 120, 180, 300, 480, 0].map((v) => {
                     const actif = dst.preparation?.budget === v;

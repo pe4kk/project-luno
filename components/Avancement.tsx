@@ -30,7 +30,7 @@ export function GrilleAvancement({
   const caseDe = (cle: string, label: string, placeholder?: string) => {
     const ok = verdicts?.[cle];
     return (
-      <div key={cle} className="w-[78px] shrink-0">
+      <div key={cle} className="w-[104px] shrink-0">
         <input
           value={valeur[cle] ?? ""}
           onChange={(e) => ecrire(cle, e.target.value)}
