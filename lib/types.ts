@@ -515,6 +515,8 @@ export type Reglages = {
   ajusteSur?: number;
   /** Découverte du jour activée (fait, œuvre, actualité déposés au passage de 6 h). */
   decouverte?: boolean;
+  /** Temps de révision visé par jour, toutes évals confondues (minutes, 90 par défaut). */
+  plafondJour?: number;
 };
 
 /** Réussite d'une question d'exo type, notée par l'élève après la correction. */

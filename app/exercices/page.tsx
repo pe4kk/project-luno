@@ -729,7 +729,14 @@ function Exercices() {
   const [mode, setMode] = useState<Mode>(() =>
     MODES.some((m) => m.id === params.get("mode")) ? (params.get("mode") as Mode) : "serie",
   );
-  const initiaux = dsts.find((d) => d.id === params.get("dst"))?.chapitreIds ?? [];
+  // Une interro blanche commune à plusieurs évals du même jour : « dst=a,b » (planning de la semaine).
+  const initiaux = [
+    ...new Set(
+      (params.get("dst") ?? "")
+        .split(",")
+        .flatMap((id) => dsts.find((d) => d.id === id)?.chapitreIds ?? []),
+    ),
+  ];
   const { conteneur, pastille } = usePastille(mode);
   // L'en-tête et ses onglets restent montés d'un mode à l'autre : la pastille glisse
   // depuis l'onglet quitté (avant, chaque mode recréait la barre et elle repartait de

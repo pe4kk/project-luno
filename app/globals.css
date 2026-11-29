@@ -451,6 +451,13 @@ html.theme-glisse body *::after {
   padding: 0 0.35em;
   margin: 0.1em 0;
 }
+.bonus {
+  /* Exemple « bonus » d'un corrigé, pas dans le cours du prof : pointillés cuivrés. */
+  text-decoration: underline dotted var(--copper);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
 .souligne {
   text-decoration: underline;
   text-decoration-color: var(--accent);

@@ -95,21 +95,30 @@ function formuleSimple(texte: string): ReactNode {
 /**
  * Mise en forme d'une copie : [[encadré]], __souligné__, ==surligné==. Le soulignement
  * demande exactement deux « _ », pour ne pas confondre avec les trous « ___ ».
+ * {+exemple+} : un exemple « bonus » d'un corrigé, qui ne vient pas du cours du prof
+ * (souligné en pointillés cuivrés ; évaluation exigeante, tour 3, demandé le 2026-11-29).
  */
-export const MISE_EN_FORME = /\[\[([\s\S]+?)\]\]|(?<!_)__(?!_)([\s\S]+?)(?<!_)__(?!_)|==([\s\S]+?)==/g;
+export const MISE_EN_FORME = /\[\[([\s\S]+?)\]\]|(?<!_)__(?!_)([\s\S]+?)(?<!_)__(?!_)|==([\s\S]+?)==|\{\+([\s\S]+?)\+\}/g;
+
+/** Le texte contient-il un exemple bonus ? (pour afficher la légende) */
+export const aDesBonus = (texte: string) => /\{\+[\s\S]+?\+\}/.test(texte);
 
 export function formule(texte: string): ReactNode {
   // Typographie française : espace insécable avant ? ! ; : » et après « (sinon le « ? »
   // d'une question partait seul à la ligne, tour 4, R4).
   texte = texte.replace(/ ([?!;:»])/g, "\u00a0$1").replace(/« /g, "«\u00a0");
-  if (!/\[\[|__|==/.test(texte)) return formuleSimple(texte);
+  if (!/\[\[|__|==|\{\+/.test(texte)) return formuleSimple(texte);
   const morceaux: ReactNode[] = [];
   let fin = 0;
   for (const m of texte.matchAll(MISE_EN_FORME)) {
     if (m.index! > fin) morceaux.push(<Fragment key={`t${fin}`}>{formuleSimple(texte.slice(fin, m.index))}</Fragment>);
-    const [, cadre, souligne, surligne] = m;
+    const [, cadre, souligne, surligne, bonus] = m;
     morceaux.push(
-      cadre !== undefined ? (
+      bonus !== undefined ? (
+        <span key={`m${m.index}`} className="bonus" title="Exemple bonus : il ne vient pas de ton cours">
+          {formuleSimple(bonus)}
+        </span>
+      ) : cadre !== undefined ? (
         <span key={`m${m.index}`} className="encadre">{formuleSimple(cadre)}</span>
       ) : souligne !== undefined ? (
         <span key={`m${m.index}`} className="souligne">{formuleSimple(souligne)}</span>
@@ -124,7 +133,7 @@ export function formule(texte: string): ReactNode {
 }
 
 /** Retire la mise en forme ([[ ]], __ __, == ==) et garde le texte. */
-export const sansMiseEnForme = (texte: string) => texte.replace(MISE_EN_FORME, (_, a, b, c) => a ?? b ?? c ?? "");
+export const sansMiseEnForme = (texte: string) => texte.replace(MISE_EN_FORME, (_, a, b, c, d) => a ?? b ?? c ?? d ?? "");
 
 /** Vrai si la réponse contient au moins un encadré. */
 export const aEncadre = (texte: string) => /\[\[[\s\S]*?\S[\s\S]*?\]\]/.test(texte);

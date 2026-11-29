@@ -411,3 +411,127 @@ export function autresEvals(
   }
   return { charge, joursEval };
 }
+
+// ———————————————————— Planning de la semaine ————————————————————
+
+export const PLAFOND_PAR_DEFAUT = 90;
+
+export type PlanSemaine = {
+  /** Le programme de chaque éval préparée, jour par jour. */
+  parEval: Map<string, JourPreparation[]>;
+  /** Minutes de révision par jour, toutes évals confondues (étapes pas encore faites). */
+  charge: Record<string, number>;
+  /** Jours d'éval : date → titre. */
+  joursEval: Record<string, string>;
+};
+
+/**
+ * Un seul planning pour toutes les évals préparées (évaluation exigeante, tour 3 : chaque plan
+ * calculé seul donnait 4 h la veille d'un DST et deux interros blanches le même jour) :
+ * - les révisions de tête de chaque éval reviennent chaque jour de sa fenêtre (cinq jours au plus) ;
+ * - deux interros blanches de la même matière le même jour n'en font qu'une ;
+ * - la répétition générale va la veille, ou plus tôt si la veille est le jour d'une autre éval ;
+ * - le reste est posé dans l'ordre, l'éval la plus proche d'abord, sur le premier jour qui
+ *   reste sous le plafond ; un jour d'éval ne reçoit que la moitié du plafond ; si rien ne
+ *   tient, le jour le moins chargé.
+ */
+export function planifierSemaine(
+  evals: { dst: Dst; etapes: EtapePreparation[] }[],
+  plafond = PLAFOND_PAR_DEFAUT,
+): PlanSemaine {
+  const charge: Record<string, number> = {};
+  const joursEval: Record<string, string> = {};
+  const parEval = new Map<string, JourPreparation[]>();
+  for (const { dst } of evals) joursEval[dst.date] = joursEval[dst.date] ? `${joursEval[dst.date]} · ${dst.titre}` : dst.titre;
+  const faitsDe = (d: Dst) => new Set(d.preparation?.faits ?? []);
+  const ajouter = (d: Dst, j: JourPreparation, e: EtapePreparation) => {
+    j.etapes.push(e);
+    if (!faitsDe(d).has(e.id)) charge[j.date] = (charge[j.date] ?? 0) + e.minutes;
+  };
+  const capacite = (date: string, d: Dst) => (joursEval[date] && date !== d.date ? plafond / 2 : plafond);
+
+  // Fenêtre de chaque éval : d'aujourd'hui (ou cinq jours avant) à la veille.
+  const fenetres = new Map(
+    evals.map(({ dst }) => {
+      const reste = joursAvant(dst.date);
+      const nb = Math.max(1, Math.min(5, reste));
+      const premier = Math.max(0, reste - nb);
+      return [dst.id, Array.from({ length: nb }, (_, i) => ({ date: dansJours(premier + i), etapes: [] as EtapePreparation[] }))];
+    }),
+  );
+
+  // Interros blanches communes : même matière, même jour d'éval.
+  const interroCommune = new Map<string, string[]>();
+  for (const { dst, etapes } of evals)
+    if (etapes.some((e) => e.id === "interro")) {
+      const cle = `${dst.matiereId}|${dst.date}`;
+      interroCommune.set(cle, [...(interroCommune.get(cle) ?? []), dst.id]);
+    }
+
+  const ordre = [...evals].sort((a, b) => a.dst.date.localeCompare(b.dst.date));
+  // 1. Révisions de tête, chaque jour de la fenêtre.
+  for (const { dst, etapes } of ordre) {
+    const jours = fenetres.get(dst.id)!;
+    const nb = jours.length;
+    jours.forEach((j, i) => {
+      for (const e of etapes.filter((x) => x.recurrente)) {
+        const part = e.parJour ? (i === 0 ? e.minutes : Math.max(5, Math.round(e.minutes / 2))) : Math.max(10, Math.round(e.minutes / nb));
+        ajouter(dst, j, {
+          ...e,
+          id: nb > 1 ? `${e.id}@${j.date}` : e.id,
+          titre: nb > 1 && i > 0 ? e.titre.replace(/^Apprendre/, "Continuer d'apprendre").replace(/^Réviser/, "Revoir") : e.titre,
+          minutes: part,
+        });
+      }
+    });
+  }
+  // 2. La répétition générale (la veille, sauf jour d'une autre éval).
+  const jourFin = new Map<string, number>();
+  for (const { dst, etapes } of ordre) {
+    const jours = fenetres.get(dst.id)!;
+    let k = jours.length - 1;
+    while (k > 0 && joursEval[jours[k].date] && jours[k].date !== dst.date) k--;
+    jourFin.set(dst.id, k);
+    const cle = `${dst.matiereId}|${dst.date}`;
+    const groupe = interroCommune.get(cle) ?? [];
+    for (const e of etapes.filter((x) => x.veille)) {
+      if (e.id === "interro" && groupe.length > 1) {
+        const titres = groupe.map((id) => evals.find((x) => x.dst.id === id)!.dst.titre);
+        const premier = groupe[0] === dst.id;
+        ajouter(dst, jours[k], {
+          ...e,
+          titre: "Faire une interro blanche commune",
+          detail: `Une seule interro pour les évals du même jour : ${titres.map((t) => `« ${t} »`).join(" et ")}.`,
+          href: `/exercices?mode=interro&dst=${groupe.map(encodeURIComponent).join(",")}`,
+          // Comptée une seule fois dans la journée.
+          minutes: premier ? e.minutes : 0,
+        });
+      } else ajouter(dst, jours[k], e);
+    }
+  }
+  // 3. Le reste, dans l'ordre, sous le plafond.
+  for (const { dst, etapes } of ordre) {
+    const jours = fenetres.get(dst.id)!;
+    const avecFin = etapes.some((e) => e.veille);
+    const libres = jours.length > 1 && avecFin ? Math.max(1, jourFin.get(dst.id)!) : jours.length;
+    let d = 0;
+    for (const e of etapes.filter((x) => !x.veille && !x.recurrente)) {
+      let k = d;
+      while (k < libres && (charge[jours[k].date] ?? 0) + e.minutes > capacite(jours[k].date, dst)) k++;
+      if (k >= libres) {
+        // Rien ne tient : le jour le moins chargé parmi ceux qui restent, sans avancer le
+        // curseur (sinon tout le surplus s'entassait sur un seul jour).
+        let m = d;
+        for (let i = d; i < libres; i++) if ((charge[jours[i].date] ?? 0) < (charge[jours[m].date] ?? 0)) m = i;
+        ajouter(dst, jours[m], e);
+        continue;
+      }
+      ajouter(dst, jours[k], e);
+      d = k;
+    }
+    // Jour 1 : on comprend le cours avant de se tester dessus.
+    jours[0].etapes.sort((a, b) => Number(Boolean(a.recurrente)) - Number(Boolean(b.recurrente)));
+    parEval.set(dst.id, jours.filter((j) => j.etapes.length > 0));
+  }
+  return { parEval, charge, joursEval };
+}

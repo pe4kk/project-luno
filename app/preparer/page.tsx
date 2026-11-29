@@ -8,7 +8,7 @@ import { ArrowLeft, ArrowRight, BookOpen, CalendarDays, Check, ChevronRight, Pen
 import { Emoji } from "@/components/Emoji";
 import { Bouton, EnTete, EtatVide, pluriel } from "@/components/ui";
 import { compteARebours, dateLongue, dureeLisible, joursAvant } from "@/lib/dates";
-import { autresEvals, etapes as listerEtapes, repartir } from "@/lib/preparation";
+import { etapes as listerEtapes, planifierSemaine, PLAFOND_PAR_DEFAUT, type PlanSemaine } from "@/lib/preparation";
 import { encre, pastel, useLuno } from "@/lib/store";
 import { useSynchro } from "@/lib/synchro";
 import { estScientifique } from "@/lib/saisie";
@@ -37,6 +37,77 @@ const TYPES = [
   },
 ];
 
+/**
+ * Le planning commun de toutes les évals préparées (évaluation exigeante, tour 3) : chaque
+ * page « Préparer » et la vue « Ta semaine » en lisent la même version.
+ */
+function usePlanSemaine(): PlanSemaine {
+  const s = useLuno();
+  const evals = s.dsts
+    .filter((d) => d.preparation && joursAvant(d.date) >= 0)
+    .map((d) => ({
+      dst: d,
+      etapes: listerEtapes(d, s.chapitres, s.erreurs, d.preparation!.type, estScientifique(s.matieres.find((x) => x.id === d.matiereId)?.nom)),
+    }));
+  return planifierSemaine(evals, s.reglages?.plafondJour ?? PLAFOND_PAR_DEFAUT);
+}
+
+/** « Ta semaine » : le temps de révision de chaque jour, toutes évals préparées. */
+function TaSemaine({ plan }: { plan: PlanSemaine }) {
+  const s = useLuno();
+  const plafond = s.reglages?.plafondJour ?? PLAFOND_PAR_DEFAUT;
+  const jours = Object.keys(plan.charge)
+    .filter((d) => joursAvant(d) >= 0 && plan.charge[d] > 0)
+    .sort()
+    .slice(0, 7);
+  if (!jours.length) return null;
+  const parEval = (date: string) =>
+    [...plan.parEval].flatMap(([id, js]) => {
+      const d = s.dsts.find((x) => x.id === id);
+      const min = (js.find((j) => j.date === date)?.etapes ?? [])
+        .filter((e) => !d?.preparation?.faits.includes(e.id))
+        .reduce((n, e) => n + e.minutes, 0);
+      return d && min > 0 ? [{ d, min }] : [];
+    });
+  return (
+    <section className="mb-5 rounded-[18px] border border-line bg-surface p-4 shadow-card sm:p-5">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="text-[19px]">Ta semaine</h2>
+        <span className="text-[12.5px] text-muted">temps visé : {dureeLisible(plafond)} par jour</span>
+      </div>
+      <ul className="mt-2 flex flex-col">
+        {jours.map((date) => {
+          const total = plan.charge[date];
+          return (
+            <li key={date} className="border-t border-line py-2.5 first:border-t-0">
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="text-[14.5px] font-semibold">
+                  {jourLisible(date)}
+                  {plan.joursEval[date] && <span className="font-normal text-muted"> · jour d&apos;éval</span>}
+                </span>
+                <span className={`text-[13px] tabular-nums ${total > plafond + 30 ? "font-semibold text-bad" : "text-muted"}`}>
+                  {dureeLisible(total)}
+                </span>
+              </div>
+              <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-line" aria-hidden>
+                <div
+                  className={`h-full origin-left rounded-full ${total > plafond + 30 ? "bg-bad" : "bg-copper"}`}
+                  style={{ transform: `scaleX(${Math.min(1, total / Math.max(plafond, total))})` }}
+                />
+              </div>
+              <p className="mt-1 text-[12.5px] leading-snug text-muted">
+                {parEval(date)
+                  .map(({ d, min }) => `${s.matieres.find((m) => m.id === d.matiereId)?.nom ?? ""} ${dureeLisible(min)}`)
+                  .join(" · ")}
+              </p>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
 const jourLisible = (iso: string) => {
   const j = joursAvant(iso);
   return j === 0 ? "Aujourd'hui" : j === 1 ? "Demain" : dateLongue(iso);
@@ -54,6 +125,7 @@ function Preparer() {
     .filter((d) => joursAvant(d.date) >= 0)
     .sort((a, b) => (a.date + a.heure).localeCompare(b.date + b.heure));
   const matiere = (id: string) => s.matieres.find((m) => m.id === id);
+  const plan = usePlanSemaine();
 
   if (dst) return <Programme key={dst.id} dst={dst} />;
 
@@ -72,16 +144,13 @@ function Preparer() {
           }
         />
       ) : (
+        <>
+        <TaSemaine plan={plan} />
         <ul className="flex flex-col gap-2.5">
           {aVenir.map((d, i) => {
             const m = matiere(d.matiereId);
             const nb = s.chapitres.filter((c) => d.chapitreIds.includes(c.id)).length;
-            const total = d.preparation
-              ? repartir(
-                  listerEtapes(d, s.chapitres, s.erreurs, d.preparation.type, estScientifique(m?.nom)),
-                  d.date,
-                ).flatMap((x) => x.etapes)
-              : [];
+            const total = d.preparation ? (plan.parEval.get(d.id) ?? []).flatMap((x) => x.etapes) : [];
             const faites = total.filter((e) => d.preparation?.faits.includes(e.id)).length;
             const j = joursAvant(d.date);
             return (
@@ -132,6 +201,7 @@ function Preparer() {
             );
           })}
         </ul>
+        </>
       )}
     </div>
   );
@@ -148,21 +218,11 @@ function Programme({ dst }: { dst: Dst }) {
   const [choix, setChoix] = useState(auProgramme.length === 0);
   const type = dst.preparation?.type;
   const faits = dst.preparation?.faits ?? [];
-  // Les autres évals préparées comptent : pas de grosse séance le jour d'un autre DST, et la
-  // charge de la journée additionne tous les programmes (évaluation exigeante, tour 1, P2).
-  const etapesDe = (d: Dst) =>
-    d.preparation
-      ? listerEtapes(d, s.chapitres, s.erreurs, d.preparation.type, estScientifique(s.matieres.find((x) => x.id === d.matiereId)?.nom))
-      : [];
-  // Deux passes, pour que chaque page donne le même total d'un jour (tour 3, R3) : d'abord
-  // chaque plan seul, puis chaque plan compte les autres ; les totaux affichés additionnent
-  // les plans de la seconde passe, ceux qui s'affichent vraiment sur chaque page.
-  const seuls = new Map(s.dsts.map((d) => [d.id, repartir(etapesDe(d), d.date)]));
-  const ajustes = new Map(
-    s.dsts.map((d) => [d.id, repartir(etapesDe(d), d.date, autresEvals(d, s.dsts, (x) => seuls.get(x.id) ?? []))]),
-  );
-  const autres = autresEvals(dst, s.dsts, (x) => ajustes.get(x.id) ?? []);
-  const jours = type ? (ajustes.get(dst.id) ?? []) : [];
+  // Un seul planning pour toutes les évals préparées : plafond par jour, interros blanches du
+  // même jour fusionnées, rien de lourd un jour d'éval (évaluation exigeante, tour 3).
+  const plan = usePlanSemaine();
+  const plafond = s.reglages?.plafondJour ?? PLAFOND_PAR_DEFAUT;
+  const jours = type ? (plan.parEval.get(dst.id) ?? []) : [];
   // Les révisions de tête sont répétées chaque jour : on compte chaque séance.
   const liste = jours.flatMap((j) => j.etapes);
   const nbFaites = liste.filter((e) => faits.includes(e.id)).length;
@@ -328,6 +388,24 @@ function Programme({ dst }: { dst: Dst }) {
             </p>
           ) : (
             <div className="flex flex-col gap-4">
+              <div className="flex flex-wrap items-center gap-2 text-[13.5px] text-muted">
+                <span>Ton temps de révision par jour, toutes évals :</span>
+                <div role="radiogroup" aria-label="Temps par jour" className="inline-flex rounded-full border border-line bg-surface p-0.5">
+                  {[60, 90, 120, 150, 180].map((v) => (
+                    <button
+                      key={v}
+                      role="radio"
+                      aria-checked={plafond === v}
+                      onClick={() => s.majReglages({ plafondJour: v })}
+                      className={`min-h-9 rounded-full px-2.5 text-[13px] font-semibold transition-colors duration-200 ${
+                        plafond === v ? "bg-ink text-bg" : "text-muted hover:text-ink"
+                      }`}
+                    >
+                      {dureeLisible(v)}
+                    </button>
+                  ))}
+                </div>
+              </div>
               {joursAvant(dst.date) > 5 && (
                 <p className="text-[13.5px] text-muted">
                   Tu as le temps : le programme tient sur les cinq jours avant l&apos;éval. Rien ne t&apos;empêche de
@@ -350,20 +428,21 @@ function Programme({ dst }: { dst: Dst }) {
                       environ {dureeLisible(jour.etapes.reduce((n, e) => n + e.minutes, 0))}
                     </span>
                   </div>
-                  {(autres.charge[jour.date] > 0 || autres.joursEval[jour.date]) && (
-                    <p className="mb-1.5 text-[13px] leading-snug text-muted">
-                      {autres.joursEval[jour.date] ? `Jour d'éval : ${autres.joursEval[jour.date]}. ` : ""}
-                      {autres.charge[jour.date] > 0
-                        ? `Avec tes autres évals : environ ${dureeLisible(
-                            jour.etapes.reduce((n, e) => n + e.minutes, 0) + autres.charge[jour.date],
-                          )} ce jour-là.`
-                        : ""}
-                    </p>
-                  )}
-                  {jour.etapes.reduce((n, e) => n + e.minutes, 0) + (autres.charge[jour.date] ?? 0) > 180 && (
+                  {(() => {
+                    const mien = jour.etapes.filter((e) => !faits.includes(e.id)).reduce((n, e) => n + e.minutes, 0);
+                    const tout = plan.charge[jour.date] ?? mien;
+                    const autreEval = jour.date !== dst.date ? plan.joursEval[jour.date] : undefined;
+                    return tout > mien || autreEval ? (
+                      <p className="mb-1.5 text-[13px] leading-snug text-muted">
+                        {autreEval ? `Jour d'éval : ${autreEval}. ` : ""}
+                        {tout > mien ? `Toutes évals : environ ${dureeLisible(tout)} ce jour-là (ton temps visé : ${dureeLisible(plafond)}).` : ""}
+                      </p>
+                    ) : null;
+                  })()}
+                  {(plan.charge[jour.date] ?? 0) > plafond + 30 && (
                     // Trop pour une journée (éval le lendemain) : ce qui rapporte le plus d'abord.
                     <p className="mb-1.5 rounded-lg bg-accent-soft px-3 py-2 text-[13px] leading-snug text-ink">
-                      C&apos;est beaucoup pour une journée.{" "}
+                      Plus que ton temps visé ce jour-là.{" "}
                       {jour.etapes.some((e) => e.id.startsWith("oeuvre-"))
                         ? "Priorité : l'immeuble et les familles, puis plusieurs manches du quiz « Qui est-ce ? »."
                         : liste.some((e) => e.id === "sujet-blanc")

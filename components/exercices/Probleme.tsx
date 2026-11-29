@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { AvecBrouillon } from "@/components/Brouillon";
 import { AnimatePresence, motion } from "motion/react";
 import { BookOpen, Check, CheckCircle2, ChevronRight, Eye, PenLine, RotateCcw, X } from "lucide-react";
-import { aEncadre, formule } from "@/components/Formule";
+import { aDesBonus, aEncadre, formule } from "@/components/Formule";
 import { DessinSchema } from "@/components/Schema";
 import { SaisieFormule } from "@/components/SaisieFormule";
 import { Bouton, BoutonIcone } from "@/components/ui";
@@ -281,6 +281,7 @@ function LecteurEtapes({
             className="mt-4 rounded-[18px] border border-line bg-surface p-5 shadow-card sm:p-7"
           >
             <p className="surtitre text-accent">{developpe ? "Corrigé · copie développée" : "Corrigé · intro et plan détaillé"}</p>
+            {probleme.etapes.some((e) => aDesBonus(e.attendu)) && <LegendeBonus />}
             {probleme.etapes.map((e, i) => (
               <section key={i} className={i ? "mt-5 border-t border-line pt-5" : "mt-3"}>
                 <p className="surtitre mb-1.5 text-muted">{e.titre}</p>
@@ -337,6 +338,7 @@ function LecteurEtapes({
                       <div className="mt-3 rounded-2xl bg-accent-soft p-4">
                         <p className="surtitre text-accent">Ce que ton prof attend</p>
                         <p className="mt-1.5 whitespace-pre-line text-[15px] leading-relaxed">{formule(e.attendu)}</p>
+                        {aDesBonus(e.attendu) && <LegendeBonus />}
                       </div>
                       {e.encadrer && (
                         <p
@@ -496,6 +498,16 @@ function LecteurEtapes({
       </AnimatePresence>
     </div>
     </AvecBrouillon>
+  );
+}
+
+/** Ce que veulent dire les pointillés cuivrés d'un corrigé. */
+function LegendeBonus() {
+  return (
+    <p className="mt-2 text-[12.5px] leading-snug text-muted">
+      <span className="bonus">En pointillés</span> : exemples bonus, qui ne viennent pas de ton cours. Ils enrichissent
+      la copie, mais ton cours suffit.
+    </p>
   );
 }
 
