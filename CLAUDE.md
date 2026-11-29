@@ -532,6 +532,12 @@ fiches de révision ; le slider règle la longueur de la fiche.
     sources, compare aux documents du prof, note sur 10). Six tours : 7,0 → 7,5 → 8,0 → 8,3 →
     8,5 → 8,8. Restes signalés : délais adaptés à l'historique (fait le 2026-11-15 : FSRS),
     deux réussites de tête sur des jours différents avant « Maîtrisée » (à discuter).
+  - **Évaluation exigeante** (2026-11-29, demandé) : skill `/evaluation-exigeante [note visée]`
+    (`.claude/skills/evaluation-exigeante/`, prompt `eleve.md`) : Gabriel, Première à Louis-le-Grand, vise une top
+    prépa, veut la meilleure note avec le moins de travail ; teste tout avec Playwright, note /10 en 12 catégories
+    (Rendement, Exactitude, Fidélité comptent double), problèmes, améliorations, nouvelles fonctionnalités. Rapports
+    dans `rapports/evaluation-exigeante/tour-N.md`, suivi dans `historique.md`. Avec une note visée : corriger puis
+    recommencer (3 tours par appel), en demandant avant toute grosse fonctionnalité ou changement de design.
   - **Exos types** (2026-11-16, maquettes A + B choisies,
     https://claude.ai/artifact/2iBmZhc3EGYuLyv3Ex4HAg) : onglet « Exos types » (« Exos » sous
     420 px) des chapitres scientifiques qui en ont (`components/travail/ExosTypes.tsx`,
