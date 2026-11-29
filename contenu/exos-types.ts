@@ -343,6 +343,15 @@ export const EXOS_TYPES: Record<string, ExosTypes> = {
           {
             texte: "Dresse le tableau d'avancement (état initial, en cours, état final).",
             types: ["tableau"],
+            tableau: {
+              unite: "mol",
+              especes: [
+                { nom: "CH₄", coef: 1, reactif: true, n0: 3.0 },
+                { nom: "O₂", coef: 2, reactif: true, n0: 5.0 },
+                { nom: "CO₂", coef: 1, reactif: false, n0: 0 },
+                { nom: "H₂O", coef: 2, reactif: false, n0: 0 },
+              ],
+            },
             correction:
               "État initial (x = 0) : n(CH₄) = 3,0 ; n(O₂) = 5,0 ; n(CO₂) = 0 ; n(H₂O) = 0.\nEn cours (x) : 3,0 − x ; 5,0 − 2x ; x ; 2x.\nÉtat final (x_f) : 3,0 − x_f ; 5,0 − 2x_f ; x_f ; 2x_f.\n==Le coefficient devant x est le coefficient stœchiométrique==, avec « − » pour les réactifs et « + » pour les produits.",
             points: 2,
@@ -387,6 +396,15 @@ export const EXOS_TYPES: Record<string, ExosTypes> = {
           {
             texte: "Dresse le tableau d'avancement et détermine le réactif limitant.",
             types: ["tableau", "limitant"],
+            tableau: {
+              unite: "mol",
+              especes: [
+                { nom: "Cu", coef: 1, reactif: true, n0: 1.0e-2 },
+                { nom: "Ag⁺", coef: 2, reactif: true, n0: 1.0e-2 },
+                { nom: "Cu²⁺", coef: 1, reactif: false, n0: 0 },
+                { nom: "Ag", coef: 2, reactif: false, n0: 0 },
+              ],
+            },
             correction:
               "État initial : 1,00 × 10⁻² ; 1,00 × 10⁻² ; 0 ; 0. En cours : 1,00 × 10⁻² − x ; 1,00 × 10⁻² − 2x ; x ; 2x.\nHypothèse 1 : si Cu est limitant, x_max = 1,00 × 10⁻² mol.\nHypothèse 2 : si Ag⁺ est limitant, 1,00 × 10⁻² − 2x_max = 0, soit x_max = 5,00 × 10⁻³ mol.\n[[x_max = 5,00 × 10⁻³ mol]] : ==les ions argent sont le réactif limitant==, à quantités initiales égales.",
             points: 3,

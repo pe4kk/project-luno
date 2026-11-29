@@ -532,8 +532,22 @@ export type ProgresQuestion = {
 
 /** Un type de question à savoir faire dans un chapitre (« Calculer une vitesse par encadrement »). */
 export type TypeQuestion = { id: string; titre: string; rappel?: string; /** Nom court pour « Couvre : … ». */ court?: string };
+/**
+ * Tableau d'avancement à remplir case par case (S'exercer, exos types, interro blanche) :
+ * les espèces dans l'ordre de l'équation, réactifs puis produits (évaluation exigeante, tour 3).
+ */
+export type TableauAvancement = {
+  especes: { nom: string; coef: number; reactif: boolean; n0: number }[];
+  /** Unité des quantités : « mol » ou « mmol ». */
+  unite: string;
+  /** Avancement final mesuré ; absent : transformation totale (x_f = x_max). */
+  xf?: number;
+};
+
 export type QuestionExo = {
   texte: string;
+  /** Une grille à remplir à la place d'une réponse rédigée. */
+  tableau?: TableauAvancement;
   /** Identifiants des types de question couverts. */
   types: string[];
   /** Correction rédigée comme le prof l'attend (notation des contenus). */

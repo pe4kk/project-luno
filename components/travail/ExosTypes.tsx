@@ -7,6 +7,7 @@ import { ArrowLeft, Check, ChevronRight, Clock, Eye, PencilLine } from "lucide-r
 import { formule } from "@/components/Formule";
 import { DessinSchema } from "@/components/Schema";
 import { SaisieFormule } from "@/components/SaisieFormule";
+import { ecrireGrille, GrilleAvancement, lireGrille } from "@/components/Avancement";
 import { Bouton, Carte, ZoneAction, pluriel } from "@/components/ui";
 import { EXOS_TYPES } from "@/contenu/exos-types";
 import { lienTravail } from "@/lib/liens";
@@ -220,7 +221,7 @@ function VueExo({ chapitre, matiere, et, exo }: { chapitre: Chapitre; matiere: M
       </div>
 
       {vue === "sujet" && (
-        <div className="grid gap-4">
+        <div className="grid grid-cols-1 gap-4">
           <Carte className="grid gap-3">
             <p className="whitespace-pre-line text-[15px] leading-relaxed">{formule(exo.enonce)}</p>
             {exo.schema && <DessinSchema schema={exo.schema} className="max-w-[520px]" />}
@@ -247,24 +248,32 @@ function VueExo({ chapitre, matiere, et, exo }: { chapitre: Chapitre; matiere: M
       )}
 
       {vue === "copie" && (
-        <div className="grid gap-4">
+        <div className="grid grid-cols-1 gap-4">
           <p className="text-[14px] leading-relaxed text-muted">
             Rédige comme sur ta copie. Tout est enregistré au fur et à mesure, sur tous tes appareils.
           </p>
           {exo.questions.map((q, i) => (
-            <div key={i} className="grid gap-2 rounded-[16px] border border-line bg-surface p-4">
+            <div key={i} className="grid min-w-0 grid-cols-1 gap-2 rounded-[16px] border border-line bg-surface p-4">
               <p className="text-[14.5px] leading-relaxed">
                 <span className="mr-1.5 font-semibold text-accent">{i + 1}.</span>
                 {formule(q.texte)}
               </p>
-              <SaisieFormule
-                valeur={exos[cle(i)]?.copie ?? ""}
-                changer={(v) => majExo(cle(i), { copie: v })}
-                lignes={4}
-                label={`Ta réponse à la question ${i + 1}`}
-                placeholder="Ta réponse…"
-                scientifique={scientifique}
-              />
+              {q.tableau ? (
+                <GrilleAvancement
+                  tableau={q.tableau}
+                  valeur={lireGrille(exos[cle(i)]?.copie)}
+                  changer={(g) => majExo(cle(i), { copie: ecrireGrille(g) })}
+                />
+              ) : (
+                <SaisieFormule
+                  valeur={exos[cle(i)]?.copie ?? ""}
+                  changer={(v) => majExo(cle(i), { copie: v })}
+                  lignes={4}
+                  label={`Ta réponse à la question ${i + 1}`}
+                  placeholder="Ta réponse…"
+                  scientifique={scientifique}
+                />
+              )}
             </div>
           ))}
           <ZoneAction cle="fin-copie">
@@ -298,16 +307,21 @@ function VueExo({ chapitre, matiere, et, exo }: { chapitre: Chapitre; matiere: M
             </div>
           </Carte>
         ) : (
-          <div className="grid gap-4">
+          <div className="grid grid-cols-1 gap-4">
             {exo.questions.map((q, i) => {
               const p = exos[cle(i)];
               return (
-                <div key={i} className="grid gap-3 rounded-[16px] border border-line bg-surface p-4">
+                <div key={i} className="grid min-w-0 grid-cols-1 gap-3 rounded-[16px] border border-line bg-surface p-4">
                   <p className="text-[14.5px] leading-relaxed">
                     <span className="mr-1.5 font-semibold text-accent">{i + 1}.</span>
                     {formule(q.texte)}
                   </p>
-                  {p?.copie?.trim() && (
+                  {q.tableau ? (
+                    <div className="rounded-xl border border-line px-3.5 py-2.5">
+                      <p className="surtitre mb-2 text-muted">Ta grille, corrigée</p>
+                      <GrilleAvancement tableau={q.tableau} valeur={lireGrille(p?.copie)} corrige />
+                    </div>
+                  ) : p?.copie?.trim() && (
                     <div className="rounded-xl border border-line px-3.5 py-2.5">
                       <p className="surtitre text-muted">Ta copie</p>
                       <p className="mt-1 whitespace-pre-line text-[14.5px] leading-relaxed">

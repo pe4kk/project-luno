@@ -16,14 +16,19 @@ import { ecrireAvecCs, remplir, tirer, verifier, type Verdict, type Version } fr
 import { bilans, useDemandes, type Demande } from "@/lib/demandes";
 import { melanger } from "@/lib/contenu";
 import { comparer, motsCles } from "@/lib/apprendre";
+import { corriger } from "@/lib/avancement";
+import { ecrireGrille, GrilleAvancement, lireGrille } from "@/components/Avancement";
+import { EXOS_TYPES } from "@/contenu/exos-types";
 import { estScientifique, versNotation } from "@/lib/saisie";
 import { encre, pastel, useLuno } from "@/lib/store";
-import type { Calcul, Chapitre, DefinitionCours } from "@/lib/types";
+import type { Calcul, Chapitre, DefinitionCours, TableauAvancement } from "@/lib/types";
 import { ChampAN, RetourAN } from "./Calcul";
 
 type Question =
   | { type: "cours"; matiereId: string; chapitre: string; def: DefinitionCours; points: number; scientifique: boolean }
-  | { type: "calcul"; matiereId: string; chapitre: string; calcul: Calcul; version: Version; points: number };
+  | { type: "calcul"; matiereId: string; chapitre: string; calcul: Calcul; version: Version; points: number }
+  // Un tableau d'avancement à remplir, corrigé case par case (évaluation exigeante, tour 3).
+  | { type: "tableau"; matiereId: string; chapitre: string; titre: string; enonce: string; tableau: TableauAvancement; points: number };
 
 const DUREES = [
   { id: 0, label: "Sans chrono" },
@@ -138,7 +143,26 @@ export function ModeInterro({
         version: tirer(calcul),
         points: 3,
       }));
-    const qs = [...cours, ...calculs];
+    // Une éval de chimie se joue sur le tableau d'avancement : un par interro quand les
+    // exos types du chapitre en ont un.
+    const tableaux = melanger(
+      selection.flatMap((c) =>
+        (c.publieId ? (EXOS_TYPES[c.publieId]?.exos ?? []) : []).flatMap((exo) =>
+          exo.questions.filter((x) => x.tableau).map((x) => ({ c, exo, tableau: x.tableau! })),
+        ),
+      ),
+    )
+      .slice(0, 1)
+      .map(({ c, exo, tableau }): Question => ({
+        type: "tableau",
+        matiereId: c.matiereId,
+        chapitre: c.titre,
+        titre: exo.titre,
+        enonce: exo.enonce,
+        tableau,
+        points: 4,
+      }));
+    const qs = [...tableaux, ...cours, ...calculs];
     setQuestions(qs);
     setReponses(qs.map(() => ({ texte: "", unite: "" })));
     setNotes(qs.map(() => null));
@@ -298,6 +322,10 @@ export function ModeInterro({
     );
     const points = questions.map((q, i) => {
       if (q.type === "cours") return notesVues[i] === null ? null : notesVues[i]! * q.points;
+      if (q.type === "tableau") {
+        const v = corriger(q.tableau, lireGrille(reponses[i].texte));
+        return Math.round((Object.values(v).filter(Boolean).length / Object.keys(v).length) * q.points * 2) / 2;
+      }
       const v = verdicts[i];
       return v ? (v.valeur ? 1.5 : 0) + (v.unite ? 0.75 : 0) + (v.cs ? 0.75 : 0) : 0;
     });
@@ -347,6 +375,22 @@ export function ModeInterro({
           },
         }];
       }
+      if (q.type === "tableau") {
+        const v = corriger(q.tableau, lireGrille(reponses[i].texte));
+        if (Object.values(v).every(Boolean)) return [];
+        return [{
+          matiereId: q.matiereId,
+          e: {
+            titre: `Tableau d'avancement : ${q.titre}`,
+            regle: "Réactif : n₀ − a·x ; produit : 0 + c·x ; x_max = la plus petite des hypothèses n₀ − a·x_max = 0.",
+            theme: "Méthode",
+            erreur: `${Object.values(v).filter((x) => !x).length} case(s) fausse(s) dans le tableau.`,
+            correction: "Refaire le tableau dans les exos types du chapitre, case par case.",
+            chapitre: q.chapitre,
+            source: "Interro blanche",
+          },
+        }];
+      }
       const v = verdicts[i];
       if (v && v.valeur && v.unite && v.cs) return [];
       const quoi = !v || !v.valeur ? "Valeur fausse" : !v.unite ? "Unité oubliée ou fausse" : "Chiffres significatifs";
@@ -390,6 +434,10 @@ export function ModeInterro({
             `Ma réponse : ${r.texte.trim() || "(rien)"}`,
             `Dans le cours : ${q.def.texte}`,
           ].join("\n");
+        }
+        if (q.type === "tableau") {
+          const v = corriger(q.tableau, lireGrille(r.texte));
+          return `Question ${i + 1} (${m} · ${q.chapitre}, tableau d'avancement « ${q.titre} », ${q.points} pts) : ${Object.values(v).filter(Boolean).length} cases justes sur ${Object.keys(v).length}.`;
         }
         const v = verdicts[i];
         return [
@@ -518,6 +566,13 @@ export function ModeInterro({
                     </p>
                   )}
                 </>
+              ) : q.type === "tableau" ? (
+                <>
+                  <p className="mt-1 text-[15.5px] font-semibold">Tableau d&apos;avancement : {q.titre}</p>
+                  <div className="mt-2">
+                    <GrilleAvancement tableau={q.tableau} valeur={lireGrille(reponses[i].texte)} corrige />
+                  </div>
+                </>
               ) : (
                 <>
                   <p className="mt-1 text-[15.5px] font-semibold">{q.calcul.titre}</p>
@@ -614,6 +669,18 @@ export function ModeInterro({
                   changer={(t) => changer({ texte: t, unite: "" })}
                   lignes={5}
                   placeholder="Écris-la comme dans le cours"
+                />
+              </div>
+            </>
+          ) : q.type === "tableau" ? (
+            <>
+              <p className="mt-1.5 text-[16px] font-semibold">Dresse le tableau d&apos;avancement : {q.titre}</p>
+              <p className="mt-1.5 whitespace-pre-line text-[15px] leading-relaxed">{formule(q.enonce)}</p>
+              <div className="mt-3">
+                <GrilleAvancement
+                  tableau={q.tableau}
+                  valeur={lireGrille(reponses[index].texte)}
+                  changer={(g) => changer({ texte: ecrireGrille(g), unite: "" })}
                 />
               </div>
             </>
