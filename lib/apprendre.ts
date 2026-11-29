@@ -1,3 +1,4 @@
+import { todayISO } from "./dates";
 import { melanger, simplifier } from "./contenu";
 import { sansMiseEnForme } from "@/components/Formule";
 import type { Chapitre, Flashcard } from "./types";
@@ -337,7 +338,7 @@ export function composerManche(chapitres: Chapitre[], taille = TAILLE_MANCHE): N
   const toutes = sansDoublons(chapitres);
   // Une notion déjà avancée aujourd'hui passe après les autres : la reposer tout de suite
   // ne mesure que la mémoire immédiate.
-  const aujourdhui = new Date().toISOString().slice(0, 10);
+  const aujourdhui = todayISO();
   const vueAujourdhui = (f: Flashcard) => f.apprendreJour === aujourdhui;
   const enCours = melanger(toutes.filter((x) => (x.carte.apprendre ?? 0) > 0 && (x.carte.apprendre ?? 0) < MAITRISEE)).sort(
     (a, b) =>

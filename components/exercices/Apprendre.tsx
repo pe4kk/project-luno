@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Check, Flag, GraduationCap, X } from "lucide-react";
 import { prochainDstDe, trierParDst } from "@/lib/revision";
-import { compteARebours } from "@/lib/dates";
+import { compteARebours, todayISO } from "@/lib/dates";
 import { BarreAction } from "./BarreAction";
 import { formule, sansMiseEnForme } from "@/components/Formule";
 import { Emoji } from "@/components/Emoji";
@@ -282,7 +282,7 @@ export function ModeApprendre({
     // - une notion ratée puis rattrapée dans la même manche ne monte pas ;
     // - le palier 3 réussi ne la rend maîtrisée que si le palier précédent date d'un autre jour.
     const rattrapage = revenues.includes(carte.id);
-    const aujourdhui = new Date().toISOString().slice(0, 10);
+    const aujourdhui = todayISO();
     // Jamais travaillée avant aujourd'hui (même réussie du premier coup) : une seule réussite
     // sans délai ne prouve pas qu'on retiendra (tour 3, B1).
     const memeJour = !carte.apprendreJour || carte.apprendreJour === aujourdhui || (carte.apprendre ?? 0) === 0;
