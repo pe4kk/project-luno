@@ -38,6 +38,17 @@ export function evaluer(expr: string, valeurs: Record<string, number>): number {
     if (!x) throw new Error("expression incomplète");
     if (x.t === "n") return x.v;
     if (x.t === "id") {
+      // min(a, b) et max(a, b) : le réactif limitant change selon les valeurs tirées.
+      if ((x.v === "min" || x.v === "max") && voir()?.v === "(") {
+        prendre();
+        const args = [somme()];
+        while (voir()?.v === ",") {
+          prendre();
+          args.push(somme());
+        }
+        prendre();
+        return x.v === "min" ? Math.min(...args) : Math.max(...args);
+      }
       if (FONCTIONS[x.v] && voir()?.v === "(") {
         prendre();
         const v = somme();

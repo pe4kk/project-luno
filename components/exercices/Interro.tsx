@@ -147,6 +147,12 @@ export function ModeInterro({
     setFin(duree ? t + duree * 60_000 : null);
   };
 
+  // Une question de cours laissée vide est fausse : pas besoin de la noter à la main
+  // (évaluation exigeante, tour 1, P17).
+  const notesVues = notes.map((x, i) =>
+    x === null && rendu && questions?.[i]?.type === "cours" && !reponses[i]?.texte.trim() ? 0 : x,
+  );
+
   const rendre = () => {
     setMaintenant(horloge());
     setRendu(true);
@@ -287,7 +293,7 @@ export function ModeInterro({
       q.type === "cours" && motsCles(q.def.texte).length >= 3 ? comparer(reponses[i].texte, q.def.texte) : null,
     );
     const points = questions.map((q, i) => {
-      if (q.type === "cours") return notes[i] === null ? null : notes[i]! * q.points;
+      if (q.type === "cours") return notesVues[i] === null ? null : notesVues[i]! * q.points;
       const v = verdicts[i];
       return v ? (v.valeur ? 1.5 : 0) + (v.unite ? 0.75 : 0) + (v.cs ? 0.75 : 0) : 0;
     });
@@ -304,7 +310,7 @@ export function ModeInterro({
         for (const m of new Set(motsCles(d.texte).map((x) => x.toLowerCase()))) rarete.set(m, (rarete.get(m) ?? 0) + 1);
     const erreurs = questions.flatMap((q, i) => {
       if (q.type === "cours") {
-        if (notes[i] === null || notes[i] === 1) return [];
+        if (notesVues[i] === null || notesVues[i] === 1) return [];
         return [{
           matiereId: q.matiereId,
           e: {
@@ -373,7 +379,7 @@ export function ModeInterro({
         const r = reponses[i];
         const m = matieres.find((x) => x.id === q.matiereId)?.nom;
         if (q.type === "cours") {
-          const note = notes[i] === null ? "pas notée" : notes[i] === 1 ? "juste" : notes[i] === 0.5 ? "à moitié" : "faux";
+          const note = notesVues[i] === null ? "pas notée" : notesVues[i] === 1 ? "juste" : notesVues[i] === 0.5 ? "à moitié" : "faux";
           return [
             `Question ${i + 1} (${m} · ${q.chapitre}, ${q.points} pts, auto-notée : ${note})`,
             `Consigne : ${consigneCours(q.def)}`,
@@ -469,7 +475,7 @@ export function ModeInterro({
                       <button
                         key={o.v}
                         role="radio"
-                        aria-checked={notes[i] === o.v}
+                        aria-checked={notesVues[i] === o.v}
                         onClick={() => {
                           // « Juste » alors que la moitié des mots clés du cours manque : on
                           // demande de confirmer (la note qu'on se met soi-même gonfle vite).
@@ -481,7 +487,7 @@ export function ModeInterro({
                           setNotes(notes.map((n, j) => (j === i ? o.v : n)));
                         }}
                         className={`min-h-10 rounded-xl text-[14px] font-semibold transition-colors duration-200 ${
-                          notes[i] === o.v
+                          notesVues[i] === o.v
                             ? o.v === 1
                               ? "bg-ok text-surface"
                               : o.v === 0
@@ -515,7 +521,7 @@ export function ModeInterro({
                     Ta réponse : {reponses[i].texte ? `${reponses[i].texte} ${reponses[i].unite}` : "pas de réponse"}
                   </p>
                   {verdicts[i] ? (
-                    <RetourAN verdict={verdicts[i]!} version={q.version} />
+                    <RetourAN verdict={verdicts[i]!} version={q.version} unite={q.calcul.unite} />
                   ) : (
                     <p className="mt-2 text-[14px] text-bad">Pas de valeur lisible. Ton prof attendait : {formule(q.calcul.litterale)}.</p>
                   )}

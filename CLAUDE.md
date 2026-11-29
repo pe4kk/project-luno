@@ -316,7 +316,12 @@ fiches de révision ; le slider règle la longueur de la fiche.
     `etapes()` (fiche, définitions, dates, flashcards ;
     pour « exos » série, calculs, problèmes ; la veille mes erreurs et interro
     blanche) et `repartir()`. Choix et étapes cochées dans `preparation` du DST
-    (`majDst`, synchronisé, fusion par union).
+    (`majDst`, synchronisé, fusion par union). Depuis le 2026-11-29 (évaluation exigeante, tour 1) : une
+    seule file « cours » (« Apprendre le cours (N notions) », définitions comprises ; les cartes du quiz ne sont
+    plus revues à part) ; hors sciences avec sujets à rédiger : sujet rédigé + plan express 20 min, et la veille
+    « Un sujet complet en conditions réelles » (durée du DST) au lieu de l'interro de cours ; charge équilibrée
+    sans changer l'ordre ; `autresEvals()` : les autres évals préparées et les jours d'éval comptent dans la charge
+    (« Avec tes autres évals : environ … »).
   - **Lecteur de PDF intégré** (2026-11-14, `components/LecteurPdf.tsx`, pdf.js
     `pdfjs-dist` 5.4, version « legacy » ; le worker est copié dans `public/` par
     `next.config.ts` à chaque build, non versionné). Dans l'app installée sur
@@ -408,7 +413,10 @@ fiches de révision ; le slider règle la longueur de la fiche.
     sans les exemples, avec synonymes (`SYNONYMES` de `lib/apprendre.ts`), flèches de vecteur
     et parenthésage exigés ; « C'était juste » demande une confirmation sous la moitié des
     mots clés ; « J'avais juste » (texte à trous) refusé si le mot écrit est un autre terme
-    du cours ou déjà dans la phrase.
+    du cours ou déjà dans la phrase. Le 2026-11-29 : jamais caché une préposition, un adverbe, un mot banal
+    (`JAMAIS_TROU`), un verbe conjugué hors vocabulaire des rectos, ni un mot écrit deux fois dans la réponse ;
+    les termes des rectos d'abord ; deux notions complétées plus tôt dans la journée reviennent « De tête » dès le
+    premier jour (sans compter comme maîtrise) ; correction De tête par racine (« votent » = « vote »).
   - **Saisie de formules au téléphone** (`components/SaisieFormule.tsx`,
     `lib/saisie.ts`) : raccourcis tapés (`del` → Δ, `sig` → Σ, `*` → ·, `^2` →
     ², `^-1` → ⁻¹, `=>` → ⇒, `->` → →, `<=` → ≤, `!=` → ≠, `~=` → ≈, `sqrt` → √,

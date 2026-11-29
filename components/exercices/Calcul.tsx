@@ -55,7 +55,7 @@ export function ChampAN({
 }
 
 /** Retour détaillé sur une A.N. : valeur, unité, chiffres significatifs. */
-export function RetourAN({ verdict, version }: { verdict: Verdict; version: Version }) {
+export function RetourAN({ verdict, version, unite }: { verdict: Verdict; version: Version; unite?: string }) {
   const tout = verdict.valeur && verdict.unite && verdict.cs;
   const lignes = [
     verdict.valeur ? "✓ Valeur juste." : "✗ La valeur ne correspond pas : reprends ton expression littérale et tes conversions.",
@@ -63,8 +63,8 @@ export function RetourAN({ verdict, version }: { verdict: Verdict; version: Vers
       ? "✓ Unité juste."
       : verdict.uniteEquivalente
         ? verdict.valeur
-          ? "✗ Unité : ta valeur est juste dans cette unité, mais ton prof attend l'unité du système international."
-          : "✗ Unité : ton prof attend l'unité du système international."
+          ? `✗ Unité : ta valeur est juste dans cette unité, mais on attend le résultat en ${unite ?? "l'unité demandée"}.`
+          : `✗ Unité : on attend le résultat en ${unite ?? "l'unité demandée"}.`
         : "✗ Unité : pense à celle de la grandeur cherchée.",
     verdict.cs
       ? `✓ ${version.cs} chiffres significatifs, comme la donnée la moins précise.`
@@ -174,7 +174,7 @@ export function LecteurCalcul({ calcul, quitter }: { calcul: Calcul; quitter: ()
           />
         </div>
         {illisible && <p className="mt-2 text-[13.5px] text-bad">Écris un nombre, par exemple 2,9 ou 7,5×10^3.</p>}
-        {verdict && <RetourAN verdict={verdict} version={version} />}
+        {verdict && <RetourAN verdict={verdict} version={version} unite={calcul.unite} />}
         <div className="mt-3 grid grid-cols-2 gap-2">
           <Bouton
             onClick={() => {

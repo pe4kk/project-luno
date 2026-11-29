@@ -96,8 +96,10 @@ export function ZoneAction({
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    // Laisse la carte s'afficher (animations d'entrée) avant de mesurer.
-    const t = window.setTimeout(() => {
+    // Laisse la carte s'afficher (animations d'entrée) avant de mesurer, puis vérifie encore
+    // une fois quand la correction a fini de s'ouvrir (un retour long poussait « Continuer »
+    // sous la barre du bas : évaluation exigeante, tour 1, P13).
+    const verifier = () => {
       const r = el.getBoundingClientRect();
       const telephone = window.matchMedia("(max-width: 1023px)").matches;
       const bas = window.innerHeight - (telephone ? 104 : 16);
@@ -105,8 +107,13 @@ export function ZoneAction({
         const depl = Math.min(r.bottom - bas, Math.max(0, r.top - 80));
         if (depl > 0) window.scrollBy({ top: depl, behavior: "smooth" });
       }
-    }, 120);
-    return () => window.clearTimeout(t);
+    };
+    const t1 = window.setTimeout(verifier, 120);
+    const t2 = window.setTimeout(verifier, 700);
+    return () => {
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+    };
   }, [cle]);
   return (
     <div ref={ref} className={className}>

@@ -161,7 +161,10 @@ export function etapes(
         minutes: 15,
       });
     const nbDefs = c.definitions?.length ?? 0;
-    if (nbDefs)
+    // Les définitions sont déjà des notions du mode Apprendre (même contenu) : une seule file
+    // « cours » au lieu de trois (évaluation exigeante, tour 1, P1).
+    const couvertes = c.flashcards.some((f) => dansLeQuiz(c, f));
+    if (nbDefs && !couvertes)
       liste.push({
         id: `defs:${c.id}`,
         titre: `Apprendre les ${nbDefs} définitions${nom(c)}`,
@@ -181,24 +184,33 @@ export function etapes(
   }
   const nbCartes = auProgramme.reduce((n, c) => n + c.flashcards.length, 0);
   const nbNotions = auProgramme.reduce((n, c) => n + c.flashcards.filter((f) => dansLeQuiz(c, f)).length, 0);
+  const nbDefsCouvertes = auProgramme.reduce(
+    (n, c) => n + (c.flashcards.some((f) => dansLeQuiz(c, f)) ? (c.definitions?.length ?? 0) : 0),
+    0,
+  );
   if (nbNotions)
     liste.push({
       id: "apprendre",
-      titre: `Apprendre les ${nbNotions} notions`,
-      detail: "Les compléter, puis les écrire de tête, par manches de 7. Une notion n'est maîtrisée qu'après une réussite de tête un autre jour.",
+      titre: `Apprendre le cours (${nbNotions} notions)`,
+      detail: `${nbDefsCouvertes ? "Définitions comprises, mot pour mot. " : ""}Les compléter, puis les écrire de tête, par manches de 7 : tes flashcards avancent en même temps. Une notion n'est maîtrisée qu'après une réussite de tête un autre jour.`,
       href: exos("apprendre"),
       // Environ 1,5 min par notion (deux ou trois paliers de 30 s), réparti sur les jours.
       minutes: Math.round(nbNotions * 1.5),
       recurrente: true,
     });
-  if (nbCartes)
+  // Les cartes du quiz avancent déjà avec « Apprendre » : on ne fait revoir à part que les
+  // autres (méthodes, exemples), pour ne pas apprendre deux fois le même contenu.
+  const nbAutres = nbCartes - nbNotions;
+  if (nbNotions ? nbAutres > 0 : nbCartes > 0)
     liste.push({
       id: "cartes",
-      titre: `Réviser les ${nbCartes} flashcards`,
-      detail: "Les cartes des chapitres au programme : dis honnêtement si tu les savais.",
+      titre: nbNotions ? `Revoir les ${nbAutres} autres cartes` : `Réviser les ${nbCartes} flashcards`,
+      detail: nbNotions
+        ? "Méthodes et exemples, hors quiz : dis honnêtement si tu les savais."
+        : "Les cartes des chapitres au programme : dis honnêtement si tu les savais.",
       href: lienTravail({ r: dst.id }),
       // Environ 20 s par carte (lire, chercher de tête, retourner, se noter), à chaque passage.
-      minutes: Math.max(10, Math.round(nbCartes / 3)),
+      minutes: Math.max(10, Math.round((nbNotions ? nbAutres : nbCartes) / 3)),
       recurrente: true,
       parJour: true,
     });
@@ -208,14 +220,26 @@ export function etapes(
     // Hors sciences (HGGSP, histoire), un DST « avec exercices », c'est une dissertation
     // ou une étude critique : on rédige un sujet, pas une série de QCM.
     const aRediger = auProgramme.some((c) => (c.problemes?.length ?? 0) > 0);
+    // Le DST n'est qu'un sujet à rédiger : l'essentiel du temps va à l'épreuve elle-même
+    // (évaluation exigeante, tour 1, P1) : un plan express, un sujet rédigé, puis la veille
+    // un sujet complet en temps réel à la place de l'interro de cours.
     if (!scientifique && aRediger)
-      liste.push({
-        id: "problemes",
-        titre: "Rédiger un sujet (introduction et plan détaillé)",
-        detail: "Introduction et plan détaillé au brouillon, puis compare au corrigé étape par étape. Relis d'abord la méthode dans Apprendre → Méthodes.",
-        href: exos("problemes"),
-        minutes: 60,
-      });
+      liste.push(
+        {
+          id: "problemes",
+          titre: "Rédiger un sujet (introduction et plan détaillé)",
+          detail: "Introduction et plan détaillé au brouillon, puis compare au corrigé étape par étape. Relis d'abord la méthode dans Apprendre → Méthodes.",
+          href: exos("problemes"),
+          minutes: 60,
+        },
+        {
+          id: "plan-express",
+          titre: "Plan express : un autre sujet en 20 minutes",
+          detail: "Problématique et plan (parties, sous-parties, un exemple daté par argument), chrono lancé, puis « Lire le corrigé complet » pour comparer.",
+          href: exos("problemes"),
+          minutes: 20,
+        },
+      );
     if (scientifique && auProgramme.some(peutSExercer))
       liste.push({
         id: "serie",
@@ -253,7 +277,17 @@ export function etapes(
       minutes: 10,
       veille: true,
     });
-  if (auProgramme.some((c) => (c.definitions?.length ?? 0) + (c.calculs?.length ?? 0) > 0))
+  const sujetBlanc = type === "exos" && !scientifique && auProgramme.some((c) => (c.problemes?.length ?? 0) > 0);
+  if (sujetBlanc)
+    liste.push({
+      id: "sujet-blanc",
+      titre: "Un sujet complet en conditions réelles",
+      detail: `Un sujet que tu n'as pas encore fait, en ${dst.dureeMin > 0 ? `${dst.dureeMin} min` : "temps limité"}, sans regarder le cours, puis compare au corrigé et coche le barème.`,
+      href: exos("problemes"),
+      minutes: dst.dureeMin > 0 ? dst.dureeMin : 90,
+      veille: true,
+    });
+  else if (auProgramme.some((c) => (c.definitions?.length ?? 0) + (c.calculs?.length ?? 0) > 0))
     liste.push({
       id: "interro",
       titre: "Faire une interro blanche",
@@ -279,7 +313,10 @@ export type JourPreparation = { date: string; etapes: EtapePreparation[] };
  * étapes de fin vont la veille. Une étape répétée a un identifiant par jour
  * (« apprendre@2026-11-16 »), pour être cochée jour par jour.
  */
-export function repartir(liste: EtapePreparation[], dateDst: string): JourPreparation[] {
+/** Ce que les autres évals préparées demandent déjà : minutes par jour et jours d'éval. */
+export type AutresEvals = { charge: Record<string, number>; joursEval: Record<string, string> };
+
+export function repartir(liste: EtapePreparation[], dateDst: string, autres?: AutresEvals): JourPreparation[] {
   const reste = joursAvant(dateDst);
   // Éval aujourd'hui ou déjà passée : tout tient en une journée.
   const nb = Math.max(1, Math.min(5, reste));
@@ -304,14 +341,51 @@ export function repartir(liste: EtapePreparation[], dateDst: string): JourPrepar
       });
     }
   });
-  const total = debut.reduce((n, e) => n + e.minutes, 0) || 1;
-  let cumul = 0;
+  // Charge déjà prise ce jour-là : les révisions de tête, plus les autres évals ; un jour
+  // d'éval compte comme une grosse séance, pour qu'on n'y pose rien de lourd (tour 1, P2).
+  const charge = jours.map(
+    (j) =>
+      j.etapes.reduce((n, e) => n + e.minutes, 0) +
+      (autres?.charge[j.date] ?? 0) +
+      (autres?.joursEval[j.date] ? 90 : 0),
+  );
+  // Équilibrer sans changer l'ordre (comprendre avant de s'entraîner) : on passe au jour
+  // suivant quand celui-ci dépasse la moyenne visée (tour 1, P1 : 2 h 04 puis 29 min).
+  const totalDebut = debut.reduce((n, e) => n + e.minutes, 0);
+  const cible = (totalDebut + charge.slice(0, libres).reduce((a, b) => a + b, 0)) / libres;
+  let d = 0;
   for (const e of debut) {
-    jours[Math.min(libres - 1, Math.floor((cumul / total) * libres))].etapes.push(e);
-    cumul += e.minutes;
+    // On passe au jour suivant si celui-ci déborderait, sauf s'il est encore peu rempli
+    // (une grosse étape, comme un sujet de 60 min, va alors sur le jour le plus léger).
+    while (d < libres - 1 && charge[d] >= cible * 0.7 && charge[d] + e.minutes > cible * 1.1) d++;
+    jours[d].etapes.push(e);
+    charge[d] += e.minutes;
   }
   // Jour 1 : on comprend le cours avant de se tester dessus.
   jours[0].etapes.sort((a, b) => Number(Boolean(a.recurrente)) - Number(Boolean(b.recurrente)));
   jours[nb - 1].etapes.push(...fin);
   return jours.filter((j) => j.etapes.length > 0);
+}
+
+/**
+ * Charge des autres évals préparées (minutes pas encore faites, par jour) et jours d'éval,
+ * pour que chaque programme tienne compte des autres (tour 1, P2).
+ */
+export function autresEvals(
+  dst: Dst,
+  tous: Dst[],
+  programme: (d: Dst) => JourPreparation[],
+): AutresEvals {
+  const charge: Record<string, number> = {};
+  const joursEval: Record<string, string> = {};
+  for (const d of tous) {
+    if (d.id === dst.id || joursAvant(d.date) < 0) continue;
+    joursEval[d.date] = d.titre;
+    if (!d.preparation) continue;
+    for (const j of programme(d))
+      charge[j.date] =
+        (charge[j.date] ?? 0) +
+        j.etapes.filter((e) => !d.preparation!.faits.includes(e.id)).reduce((n, e) => n + e.minutes, 0);
+  }
+  return { charge, joursEval };
 }

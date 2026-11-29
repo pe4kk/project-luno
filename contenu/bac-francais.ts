@@ -35,7 +35,7 @@ export const A_LA_MUSIQUE: TexteBac = {
     "Ce que Rimbaud reprend à Glatigny : quatre thèmes (la bourgeoisie, les femmes et les jeunes filles, l’orchestre militaire, la place) et ==la structure même du poème, une opposition entre les bourgeois et leurs femmes qui écoutent un orchestre guerrier sur la place, et le poète avec les jeunes filles==. Il en reprend presque à l’identique le début. Chez Glatigny, la critique du goût bourgeois reste une nuance péjorative peu exploitée ; Rimbaud en fait le cœur du poème.",
   ],
   problematique:
-    "Comment, dans ce poème satirique, Rimbaud oppose-t-il la bourgeoisie étriquée de Charleville-Mézières à l’esprit libre et espiègle d’un adolescent-poète ?",
+    "Comment, dans ce poème satirique, Rimbaud oppose-t-il la bourgeoisie étriquée de Charleville à l’esprit libre et espiègle d’un adolescent-poète ?",
   mouvements: [
     {
       titre: "La caricature des bourgeois, réifiés et animalisés",

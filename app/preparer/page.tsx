@@ -8,7 +8,7 @@ import { ArrowLeft, ArrowRight, BookOpen, CalendarDays, Check, ChevronRight, Pen
 import { Emoji } from "@/components/Emoji";
 import { Bouton, EnTete, EtatVide, pluriel } from "@/components/ui";
 import { compteARebours, dateLongue, dureeLisible, joursAvant } from "@/lib/dates";
-import { etapes as listerEtapes, repartir } from "@/lib/preparation";
+import { autresEvals, etapes as listerEtapes, repartir } from "@/lib/preparation";
 import { encre, pastel, useLuno } from "@/lib/store";
 import { useSynchro } from "@/lib/synchro";
 import { estScientifique } from "@/lib/saisie";
@@ -149,7 +149,17 @@ function Programme({ dst }: { dst: Dst }) {
   const type = dst.preparation?.type;
   const faits = dst.preparation?.faits ?? [];
   const nomMatiere = s.matieres.find((m) => m.id === dst.matiereId)?.nom;
-  const jours = repartir(type ? listerEtapes(dst, s.chapitres, s.erreurs, type, estScientifique(nomMatiere)) : [], dst.date);
+  // Les autres évals préparées comptent : pas de grosse séance le jour d'un autre DST, et la
+  // charge de la journée additionne tous les programmes (évaluation exigeante, tour 1, P2).
+  const programmeSeul = (d: Dst) =>
+    d.preparation
+      ? repartir(
+          listerEtapes(d, s.chapitres, s.erreurs, d.preparation.type, estScientifique(s.matieres.find((x) => x.id === d.matiereId)?.nom)),
+          d.date,
+        )
+      : [];
+  const autres = autresEvals(dst, s.dsts, programmeSeul);
+  const jours = repartir(type ? listerEtapes(dst, s.chapitres, s.erreurs, type, estScientifique(nomMatiere)) : [], dst.date, autres);
   // Les révisions de tête sont répétées chaque jour : on compte chaque séance.
   const liste = jours.flatMap((j) => j.etapes);
   const nbFaites = liste.filter((e) => faits.includes(e.id)).length;
@@ -337,13 +347,25 @@ function Programme({ dst }: { dst: Dst }) {
                       environ {dureeLisible(jour.etapes.reduce((n, e) => n + e.minutes, 0))}
                     </span>
                   </div>
-                  {jour.etapes.reduce((n, e) => n + e.minutes, 0) > 180 && (
+                  {(autres.charge[jour.date] > 0 || autres.joursEval[jour.date]) && (
+                    <p className="mb-1.5 text-[13px] leading-snug text-muted">
+                      {autres.joursEval[jour.date] ? `Jour d'éval : ${autres.joursEval[jour.date]}. ` : ""}
+                      {autres.charge[jour.date] > 0
+                        ? `Avec tes autres évals : environ ${dureeLisible(
+                            jour.etapes.reduce((n, e) => n + e.minutes, 0) + autres.charge[jour.date],
+                          )} ce jour-là.`
+                        : ""}
+                    </p>
+                  )}
+                  {jour.etapes.reduce((n, e) => n + e.minutes, 0) + (autres.charge[jour.date] ?? 0) > 180 && (
                     // Trop pour une journée (éval le lendemain) : ce qui rapporte le plus d'abord.
                     <p className="mb-1.5 rounded-lg bg-accent-soft px-3 py-2 text-[13px] leading-snug text-ink">
                       C&apos;est beaucoup pour une journée.{" "}
                       {jour.etapes.some((e) => e.id.startsWith("oeuvre-"))
                         ? "Priorité : l'immeuble et les familles, puis plusieurs manches du quiz « Qui est-ce ? »."
-                        : "Priorité : les définitions, puis une ou deux manches « Apprendre » et l'interro blanche."}{" "}
+                        : liste.some((e) => e.id === "sujet-blanc")
+                          ? "Priorité : rédiger un sujet, puis une manche « Apprendre » pour les exemples datés."
+                          : "Priorité : les définitions, puis une ou deux manches « Apprendre » et l'interro blanche."}{" "}
                       Se tester rapporte plus que relire.
                     </p>
                   )}

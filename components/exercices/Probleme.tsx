@@ -163,7 +163,14 @@ function LecteurEtapes({
         <p className="surtitre text-accent">Énoncé</p>
         <h2 className="mt-1 text-[24px] leading-tight">{probleme.titre}</h2>
         <p className="mt-2 whitespace-pre-line text-[15px] leading-relaxed">{formule(probleme.enonce)}</p>
-        <p className="mt-2 text-[15px] font-semibold leading-relaxed">{formule(probleme.question)}</p>
+        <p className="mt-2 text-[15px] font-semibold leading-relaxed">{formule(
+            developpe
+              ? probleme.question.replace(
+                  /[Rr]édige l['’]introduction et le plan détaillé[^.]*\./,
+                  "Rédige toute la copie : introduction, développement et conclusion.",
+                )
+              : probleme.question,
+          )}</p>
         {probleme.schema && <DessinSchema schema={probleme.schema} className="mt-3 max-w-[460px]" />}
         {selecteur}
         {selecteur && (

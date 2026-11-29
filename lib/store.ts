@@ -678,15 +678,21 @@ export const useLuno = create<Etat>()(
             ? s.dsts.find((d) => d.id.startsWith("cal-") && d.date === ev.date && d.matiereId === matiere!.id)
             : undefined;
           if (duLycee) {
+            // Un ancien import séparé (« pub-… », avant `calendrier: true`) est fondu dans le
+            // DST du lycée puis retiré : plus de doublon (évaluation exigeante, tour 1, P19).
+            const ancien = s.dsts.find((d) => d.id === `pub-${ev.id}`);
+            const notePerimee = (n: string) => !n || ev.notesPrecedentes?.includes(n);
             const complete: Dst = {
               ...duLycee,
               titre: !duLycee.titre || duLycee.titre === "DST" ? ev.titre : duLycee.titre,
-              notes: duLycee.notes || ev.notes || "",
-              chapitreIds: [...new Set([...duLycee.chapitreIds, ...chapitreIds])],
+              notes: (!notePerimee(duLycee.notes) ? duLycee.notes : "") || ev.notes || "",
+              heure: duLycee.heure || ancien?.heure || "",
+              chapitreIds: [...new Set([...duLycee.chapitreIds, ...(ancien?.chapitreIds ?? []), ...chapitreIds])],
+              preparation: duLycee.preparation ?? ancien?.preparation,
             };
             return {
               matieres,
-              dsts: s.dsts.map((d) => (d.id === duLycee.id ? complete : d)),
+              dsts: s.dsts.filter((d) => d.id !== ancien?.id).map((d) => (d.id === duLycee.id ? complete : d)),
               publies: { ...s.publies, [`evt:${ev.id}`]: ev.version },
             };
           }

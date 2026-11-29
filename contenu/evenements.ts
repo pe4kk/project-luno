@@ -71,7 +71,7 @@ export const EVENEMENTS: EvenementPublie[] = [
   },
   {
     id: "fr-dissertation-rimbaud-2026-12-10",
-    version: 1,
+    version: 2,
     matiere: francais,
     titre: "Dissertation : Rimbaud, Cahiers de Douai",
     date: "2026-12-10",
@@ -79,16 +79,20 @@ export const EVENEMENTS: EvenementPublie[] = [
     notes:
       "Parcours « Émancipations créatrices ». Révise avec « Préparer la dissertation » dans l'onglet Bac de Français.",
     chapitres: ["francais-1re-rimbaud-douai"],
+    calendrier: true,
   },
   {
     id: "hg-dst-revolution-2026-12-03",
-    version: 1,
+    version: 2,
     matiere: histoire,
     titre: "DST : question problématisée sur la Révolution et l'Empire",
     date: "2026-12-03",
     dureeMin: 90,
     notes:
+      "Introduction rédigée et plan détaillé rédigé (partie, sous-partie, argument + exemple daté + idée, transitions). Jusqu'au Code civil, sans les conquêtes ni l'Europe. Entraîne-toi dans S'exercer → Rédiger.",
+    notesPrecedentes: [
       "Introduction rédigée et plan détaillé rédigé (partie, sous-partie, argument + exemple daté + idée, transitions). Jusqu'au Code civil, sans les conquêtes ni l'Europe. Entraîne-toi dans S'exercer → Problèmes.",
+    ],
     chapitres: ["hg-1re-revolution-empire"],
     calendrier: true,
   },

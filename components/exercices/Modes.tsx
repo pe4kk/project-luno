@@ -3,7 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { motion } from "motion/react";
 import { Calculator, ChevronRight, PenLine } from "lucide-react";
-import { formule } from "@/components/Formule";
+import { formule, texteBrut } from "@/components/Formule";
 import { Emoji } from "@/components/Emoji";
 import { EtatVide, pluriel } from "@/components/ui";
 import { encre, useLuno } from "@/lib/store";
@@ -120,7 +120,7 @@ export function ModeCalculs({ entete, occupe }: { entete: ReactNode; occupe: (b:
       {liste.length === 0 ? (
         <EtatVide icone={<Calculator size={26} />} titre="Pas encore de calcul" texte="Ils arrivent avec les chapitres publiés." />
       ) : (
-        <ParChapitre liste={liste} choisir={(c) => setChoix(c)} detail={(c) => formule(c.litterale)} />
+        <ParChapitre liste={liste} choisir={(c) => setChoix(c)} detail={(c) => `Calcule ${texteBrut(c.inconnue)}, en ${c.unite}`} />
       )}
     </div>
   );

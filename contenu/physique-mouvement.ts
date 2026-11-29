@@ -524,7 +524,7 @@ export const PHYSIQUE_MOUVEMENT: ChapitrePublie[] = [
   },
   {
     id: "pc-1re-chap11-newton",
-    version: 14,
+    version: 15,
     cartesRetirees: ["Système ponctuel"],
     problemes: PROBLEMES_CHAP11,
     calculs: CALCULS_CHAP11,
@@ -611,7 +611,7 @@ export const PHYSIQUE_MOUVEMENT: ChapitrePublie[] = [
       {
         recto: "Que signifie concrètement la 2e loi de Newton ?",
         verso:
-          "Un système ne peut accélérer ou changer de direction que si des forces lui sont appliquées.",
+          "Un système ne peut accélérer ou changer de direction que si la somme des forces qui s’exercent sur lui n’est pas nulle.",
       },
       {
         recto: "D'après la 2e loi de Newton, de quoi dépend la variation de vitesse Δv pendant une même durée ?",

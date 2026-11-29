@@ -51,10 +51,27 @@ import { ModeInterro } from "@/components/exercices/Interro";
 import { ModeApprendre } from "@/components/exercices/Apprendre";
 import { classePastille, usePastille } from "@/lib/pastille";
 
-function ModeSerie({ entete, occupe }: { entete: ReactNode; occupe: (b: boolean) => void }) {
+function ModeSerie({
+  entete,
+  occupe,
+  initiaux = [],
+}: {
+  entete: ReactNode;
+  occupe: (b: boolean) => void;
+  initiaux?: string[];
+}) {
   const { matieres, chapitres, dsts, noterFlashcard } = useLuno();
   const [aide, setAide] = useState(false);
-  const [chapitreId, setChapitreId] = useState<string | null>(null);
+  // Le chapitre du prochain DST est déjà choisi, comme dans Apprendre (évaluation
+  // exigeante, tour 1, P18).
+  const [chapitreId, setChapitreId] = useState<string | null>(() => {
+    const possibles = trierParDst(chapitres.filter(peutSExercer), dsts);
+    return (
+      initiaux.find((id) => possibles.some((c) => c.id === id)) ??
+      possibles.find((c) => prochainDstDe(c.id, dsts))?.id ??
+      null
+    );
+  });
   const [nombre, setNombre] = useState(5);
   const [questions, setQuestions] = useState<Exercice[] | null>(null);
   const [index, setIndex] = useState(0);
@@ -771,7 +788,7 @@ function Exercices() {
       {mode === "apprendre" ? (
         <ModeApprendre entete={null} occupe={setOccupe} initiaux={initiaux} />
       ) : mode === "serie" ? (
-        <ModeSerie entete={null} occupe={setOccupe} />
+        <ModeSerie entete={null} occupe={setOccupe} initiaux={initiaux} />
       ) : mode === "problemes" ? (
         <ModeProblemes entete={null} occupe={setOccupe} />
       ) : mode === "calculs" ? (

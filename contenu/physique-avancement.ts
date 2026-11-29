@@ -248,16 +248,18 @@ export const CALCULS_AVANCEMENT: Calcul[] = [
       "L'aluminium réagit avec les ions H⁺ (équation de la synthèse du cours) :\n2 Al(s) + 6 H⁺(aq) → 2 Al³⁺(aq) + 3 H₂(g)\nÀ l'état initial : n₀(Al) = {nA} mmol et n₀(H⁺) = {nH} mmol. La transformation est totale.",
     question: "Trouve le réactif limitant, puis calcule la quantité de dihydrogène formée n_f(H₂), en mmol.",
     variables: [
+      // Le réactif limitant change selon le tirage (évaluation exigeante, tour 1, P16) :
+      // n₀(Al)/2 va de 1,0 à 2,0 mmol, n₀(H⁺)/6 de 1,0 à 3,0 mmol.
       { nom: "nA", min: 2.0, max: 4.0, pas: 0.1 },
-      { nom: "nH", min: 30, max: 40, pas: 1 },
+      { nom: "nH", min: 6.0, max: 18.0, pas: 0.1 },
     ],
-    litterale: "n_f(H₂) = 3 x_max = 3 × {{n₀(Al) // 2}}",
-    formule: "3 * nA / 2",
+    litterale: "n_f(H₂) = 3 x_max, avec x_max la plus petite des deux hypothèses",
+    formule: "3 * min(nA / 2, nH / 6)",
     inconnue: "n_f(H₂)",
     unite: "mmol",
     unitesProposees: ["mmol", "mol", "g", "mol·L⁻¹"],
     methode:
-      "Hypothèse 1 : si Al est limitant, {nA} − 2x_max = 0, soit x_max = {{{nA} // 2}} mmol.\nHypothèse 2 : si H⁺ est limitant, {nH} − 6x_max = 0, soit x_max = {{{nH} // 6}} mmol.\nLa plus petite valeur est la première : l'aluminium est le réactif limitant.\nD'après le tableau, n_f(H₂) = 3x_max = 3 × {{n₀(Al) // 2}}.\nA.N. : n_f(H₂) = {resultat} mmol.",
+      "Hypothèse 1 : si Al est limitant, {nA} − 2x_max = 0, soit x_max = {{{nA} // 2}} mmol.\nHypothèse 2 : si H⁺ est limitant, {nH} − 6x_max = 0, soit x_max = {{{nH} // 6}} mmol.\nx_max est la plus petite des deux valeurs : le réactif de cette hypothèse est le réactif limitant (compare-les toi-même).\nD'après le tableau, n_f(H₂) = 3x_max.\nA.N. : n_f(H₂) = {resultat} mmol.",
   },
   {
     id: "calc-avancement-stoechio",
@@ -284,7 +286,7 @@ export const CALCULS_AVANCEMENT: Calcul[] = [
 
 export const PHYSIQUE_AVANCEMENT: ChapitrePublie = {
   id: "pc-1re-chap3-avancement",
-  version: 1,
+  version: 2,
   matiere,
   titre: "Chap. 3 · Description de l'évolution d'un système chimique",
   documents: [],

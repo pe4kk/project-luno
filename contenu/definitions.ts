@@ -142,7 +142,7 @@ export const DEF_PC_CHAP11: DefinitionCours[] = [
     terme: "2e loi de Newton (principe fondamental de la dynamique)",
     texte:
       "Dans un référentiel galiléen, le vecteur variation de vitesse d'un point matériel est proportionnel à la somme vectorielle des forces auxquelles il est soumis : ΣF⃗ = m·{{Δv⃗ // Δt}}.",
-    precision: "Signification : un système ne peut accélérer ou changer de direction que si des forces lui sont appliquées.",
+    precision: "Signification : un système ne peut accélérer ou changer de direction que si la somme des forces qui s’exercent sur lui n’est pas nulle.",
   },
   p(
     "ΣF⃗ et Δv⃗",

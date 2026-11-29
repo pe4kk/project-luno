@@ -17,7 +17,7 @@ export const MAITRISEE = 3;
 export const TAILLE_MANCHE = 7;
 
 const VIDES = new Set(
-  "alors aussi avec avoir avant cela celle celui cette dans depuis donc elle elles entre est être fait font leur leurs mais même nous pour plus quand quel quelle qu'il sans selon sont tout tous toute toutes très vers une des les par sur qui que dont ou où son ses aux ils lui cet ces sous peut ainsi comme deux trois quatre cinq exemple exemples comment pourquoi quels quelles quoi faut signifie auquel lequel laquelle lesquels duquel chaque autre autres celles ceux partir obtenue obtenu obtient uniquement seulement toujours jamais notamment egalement exactement defini definie definis definit relation decompose decomposer succession appelle appele appelee correspond donne".split(
+  "alors aussi avec avoir avant cela celle celui cette dans depuis donc elle elles entre est être fait font leur leurs mais même nous pour plus quand quel quelle qu'il sans selon sont tout tous toute toutes très vers une des les par sur qui que dont ou où son ses aux ils lui cet ces sous peut ainsi comme deux trois quatre cinq exemple exemples comment pourquoi quels quelles quoi faut signifie auquel lequel laquelle lesquels duquel chaque autre autres celles ceux partir lorsqu lorsque dite dites parle parlent pendant placent place suffit suffisent date obtenue obtenu obtient uniquement seulement toujours jamais notamment egalement exactement defini definie definis definit relation decompose decomposer succession appelle appele appelee correspond donne".split(
     " ",
   ),
 );
@@ -230,25 +230,48 @@ const positionMot = (texte: string, mot: string, depuis = 0) => {
  * recto de la carte. Jamais un adverbe (« numériquement ») ni un mot banal. Rangés dans
  * l'ordre du texte.
  */
-function trousPour(carte: Flashcard, vocabulaire: Set<string>) {
+/**
+ * Jamais cachés dans un texte à trous : prépositions, adverbes et mots banals qui passaient
+ * pour du vocabulaire parce qu'ils reviennent souvent (évaluation exigeante, tour 1, P5).
+ */
+const JAMAIS_TROU = new Set(
+  "contre devant derriere environ pendant apres avant depuis jusqu durant lors place centre moitie partie parties membres membre debut cours suite propose proposent proclame proclames proclamee proclamees decide decident devient deviennent permet permettent entraine entrainent premier premiere premiers dernier derniere grand grande grands grandes nouveau nouvelle nouveaux nouvelles plusieurs certains certaines nombre ensemble rapport niveau maniere facon".split(
+    " ",
+  ),
+);
+/** Forme de verbe conjugué ou de participe (« proposent », « votaient », « décidées »). */
+const VERBE_CONJUGUE = /(ent|ait|aient|erent|ees|ee)$/;
+
+function trousPour(carte: Flashcard, vocabulaire: Set<string>, rectos: Set<string>) {
   const texte = sansMiseEnForme(carte.verso);
   const recto = [...motsDuRecto(carte)];
   const cles = motsCles(carte.verso);
-  const duCours = cles.filter(
-    (m) =>
+  // Un mot écrit deux fois dans la réponse se lirait dans la même phrase (« 27 ___ 1794 …
+  // (28 juillet 1794) ») : on ne le cache pas.
+  const fois = (m: string) => cles.filter((x) => memeMot(simplifier(x), simplifier(m))).length;
+  const duCours = cles.filter((m) => {
+    const s = simplifier(m);
+    const deRecto = [...rectos].some((v) => memeMot(s, v));
+    return (
       !/ment$/i.test(m) &&
-      !recto.some((r) => memeMot(simplifier(m), r)) &&
-      [...vocabulaire].some((v) => memeMot(simplifier(m), v)) &&
-      positionMot(texte, m) >= 0,
-  );
+      !JAMAIS_TROU.has(s) &&
+      (deRecto || !VERBE_CONJUGUE.test(s)) &&
+      fois(m) === 1 &&
+      !recto.some((r) => memeMot(s, r)) &&
+      [...vocabulaire].some((v) => memeMot(s, v)) &&
+      positionMot(texte, m) >= 0
+    );
+  });
   // Aucun mot du cours dans la réponse : pas de texte à trous (un mot pris au hasard
   // n'apprend rien), on passera à « De tête ».
   if (!duCours.length) return undefined;
   const nombre = Math.max(1, Math.min(4, Math.round(cles.length / 4)));
   // Un même mot ne sert qu'une fois (« force » et « forces »).
-  const distincts = melanger(duCours).filter(
-    (m, i, l) => l.findIndex((x) => memeMot(simplifier(x), simplifier(m))) === i,
-  );
+  // Les termes des rectos d'abord (Directoire, censitaire…) : ce sont eux qu'on doit savoir.
+  const deRecto = (m: string) => [...rectos].some((v) => memeMot(simplifier(m), v));
+  const distincts = melanger(duCours)
+    .sort((a, b) => Number(deRecto(b)) - Number(deRecto(a)))
+    .filter((m, i, l) => l.findIndex((x) => memeMot(simplifier(x), simplifier(m))) === i);
   return distincts
     .slice(0, nombre)
     .sort((a, b) => positionMot(texte, a) - positionMot(texte, b));
@@ -301,13 +324,16 @@ export function preparerNotion(
   const frequence = new Map<string, number>();
   for (const f of memeChapitre)
     for (const m of new Set(motsCles(f.verso).map(simplifier))) frequence.set(m, (frequence.get(m) ?? 0) + 1);
+  const rectos = new Set(
+    memeChapitre.flatMap((f) => [...motsDuRecto(f)]).filter((m) => m.length >= 5 && !/ment$/.test(m) && !motDePassage(m)),
+  );
   const vocabulaire = new Set(
     [
       ...memeChapitre.flatMap((f) => [...motsDuRecto(f)]),
       ...[...frequence].filter(([m, n]) => n >= 2 && m.length >= 6 && !motDePassage(m)).map(([m]) => m),
     ].filter((m) => m.length >= 5 && !/ment$/.test(m) && !motDePassage(m)),
   );
-  const trous = palier === 2 ? trousPour(carte, vocabulaire) : undefined;
+  const trous = palier === 2 ? trousPour(carte, vocabulaire, rectos) : undefined;
   // Aucun mot intéressant à cacher : on passe à « De tête ».
   if (palier === 2 && !trous) palier = 3;
   return { chapitreId, carte, palier, choix, trous };
@@ -345,10 +371,16 @@ export function composerManche(chapitres: Chapitre[], taille = TAILLE_MANCHE): N
       Number(vueAujourdhui(a.carte)) - Number(vueAujourdhui(b.carte)) || (b.carte.apprendre ?? 0) - (a.carte.apprendre ?? 0),
   );
   const nouvelles = melanger(toutes.filter((x) => !x.carte.apprendre));
+  // Un premier rappel de tête dès le premier jour (tour 1, P6) : deux notions complétées plus
+  // tôt aujourd'hui, donc dans une manche précédente, reviennent « De tête ». Ça ne les rend
+  // pas maîtrisées : il faudra encore une réussite un autre jour.
+  const aujourdhuiEnCours = enCours.filter((x) => vueAujourdhui(x.carte));
+  const deTete = aujourdhuiEnCours.filter((x) => (x.carte.apprendre ?? 0) >= 2).slice(0, 2);
   const ordre = [
     ...enCours.filter((x) => !vueAujourdhui(x.carte)),
+    ...deTete,
     ...nouvelles,
-    ...enCours.filter((x) => vueAujourdhui(x.carte)),
+    ...aujourdhuiEnCours.filter((x) => !deTete.includes(x)),
   ];
   return melanger(ordre.slice(0, taille)).map((x) => {
     const du = (meme: boolean) => toutes.filter((y) => (y.chapitreId === x.chapitreId) === meme).map((y) => y.carte);
@@ -425,6 +457,12 @@ export function formulesDe(verso: string): string[] {
     .filter((x) => /=|⟺/.test(x) && x.length >= 3);
 }
 
+/**
+ * Racine grossière d'un mot sans accents : pluriels et terminaisons de verbe retirés, pour
+ * que « votent » vaille « vote » et « proposent » « propose » (tour 1, P17).
+ */
+const racine = (m: string) => m.replace(/(aient|erent|ent|ait|ons|ez|ees|ee|es|e|s|x)$/, "");
+
 export function comparer(reponse: string, verso: string) {
   verso = sansExemples(verso);
   const dits = new Set(
@@ -444,7 +482,13 @@ export function comparer(reponse: string, verso: string) {
   const presents = new Set(
     cles.filter((m) => {
       const s = simplifier(m);
-      return [...dits].some((d) => proche(d, s) || synonymes(d, s) || (s.length >= 6 && (d.startsWith(s.slice(0, -1)) || s.startsWith(d.slice(0, -1)))));
+      return [...dits].some(
+        (d) =>
+          proche(d, s) ||
+          synonymes(d, s) ||
+          (racine(d).length >= 4 && racine(d) === racine(s)) ||
+          (s.length >= 6 && (d.startsWith(s.slice(0, -1)) || s.startsWith(d.slice(0, -1)))),
+      );
     }),
   );
   // Les formules comptent aussi : « Δv⃗ = 0⃗ » écrit tel quel, c'est l'essentiel de la réponse.
