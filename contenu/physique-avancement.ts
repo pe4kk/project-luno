@@ -149,7 +149,7 @@ const DEFINITIONS: DefinitionCours[] = [
     terme: "Mélange stœchiométrique",
     texte:
       "Pour la réaction a A + b B → c C + d D, un mélange initial est dit stœchiométrique si les quantités initiales des réactifs sont dans les mêmes proportions que leurs coefficients stœchiométriques :\n{{n₀(A) // a}} = {{n₀(B) // b}}",
-    precision: "Dans ce cas, les deux réactifs sont limitants : à l'état final, ils sont tous les deux entièrement consommés (n_f(A) = n_f(B) = 0 mol). Utile au chap. 5 pour les titrages.",
+    precision: "Si la transformation est totale, les deux réactifs sont limitants : à l'état final, ils sont tous les deux entièrement consommés (n_f(A) = n_f(B) = 0 mol). Utile au chap. 5 pour les titrages.",
   },
 ];
 
@@ -286,7 +286,7 @@ export const CALCULS_AVANCEMENT: Calcul[] = [
 
 export const PHYSIQUE_AVANCEMENT: ChapitrePublie = {
   id: "pc-1re-chap3-avancement",
-  version: 2,
+  version: 3,
   matiere,
   titre: "Chap. 3 · Description de l'évolution d'un système chimique",
   documents: [],
@@ -307,8 +307,8 @@ export const PHYSIQUE_AVANCEMENT: ChapitrePublie = {
     { recto: "Transformation totale", verso: "Elle s'arrête quand le réactif limitant est entièrement consommé : x_f = x_max. Équation écrite avec une flèche →." },
     { recto: "Transformation limitée", verso: "Elle s'arrête avant que les réactifs soient entièrement consommés : x_f < x_max, pas de réactif limitant. Équation écrite avec une double flèche ⇄." },
     { recto: "Comment savoir si une transformation est totale ou limitée ?", verso: "On compare l'avancement final mesuré x_f à l'avancement maximal x_max : x_f = x_max, totale ; x_f < x_max, limitée." },
-    { recto: "Mélange stœchiométrique", verso: "Les quantités initiales des réactifs sont dans les mêmes proportions que leurs coefficients stœchiométriques : n₀(A)/a = n₀(B)/b. Les deux réactifs sont limitants." },
-    { recto: "Dans un mélange stœchiométrique, que reste-t-il des réactifs à l'état final ?", verso: "Rien : les deux réactifs sont entièrement consommés, n_f(A) = n_f(B) = 0 mol." },
+    { recto: "Mélange stœchiométrique", verso: "Les quantités initiales des réactifs sont dans les mêmes proportions que leurs coefficients stœchiométriques : n₀(A)/a = n₀(B)/b. Si la transformation est totale, les deux réactifs sont limitants." },
+    { recto: "Dans un mélange stœchiométrique, que reste-t-il des réactifs à l'état final ?", verso: "Si la transformation est totale, rien : les deux réactifs sont entièrement consommés, n_f(A) = n_f(B) = 0 mol." },
   ],
   fiche: {
     sections: [
@@ -368,7 +368,7 @@ export const PHYSIQUE_AVANCEMENT: ChapitrePublie = {
     { question: "On mesure x_f = 0,67 mol alors que x_max = 1,0 mol. La transformation est :", choix: ["totale", "limitée", "stœchiométrique", "impossible"], bonneReponse: 1, explication: "x_f < x_max : la transformation est limitée, elle s'arrête avant que les réactifs soient entièrement consommés." },
     { type: "vraiFaux", affirmation: "Le réactif limitant est toujours celui dont la quantité initiale est la plus petite.", vrai: false, explication: "Il faut tenir compte des coefficients : c'est celui qui donne la plus petite valeur de x_max = n₀ / coefficient." },
     { type: "vraiFaux", affirmation: "À l'état initial, l'avancement est nul.", vrai: true, explication: "x = 0 à t = 0." },
-    { type: "vraiFaux", affirmation: "Dans un mélange stœchiométrique, les deux réactifs sont limitants.", vrai: true, explication: "Ils sont tous les deux entièrement consommés à l'état final." },
+    { type: "vraiFaux", affirmation: "Dans un mélange stœchiométrique, si la transformation est totale, les deux réactifs sont limitants.", vrai: true, explication: "Ils sont tous les deux entièrement consommés à l'état final." },
     { type: "vraiFaux", affirmation: "L'avancement s'exprime en mol·L⁻¹.", vrai: false, explication: "L'avancement est une quantité de matière : il s'exprime en mole (mol), ou en mmol." },
     { type: "vraiFaux", affirmation: "L'équation d'une transformation limitée s'écrit avec une double flèche.", vrai: true, explication: "Réactifs ⇄ produits ; une transformation totale s'écrit avec une seule flèche." },
     { type: "trou", texte: "Une transformation est totale si l'avancement final est égal à l'avancement ___.", reponses: ["maximal"], explication: "x_f = x_max." },

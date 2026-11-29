@@ -343,7 +343,10 @@ export function repartir(liste: EtapePreparation[], dateDst: string, autres?: Au
   // La répétition générale va la veille, sauf si la veille est le jour d'une autre éval :
   // elle passe alors l'avant-veille (tour 2, N3 : deux interros blanches le jour du DST
   // d'histoire).
-  const jourFin = nb > 2 && autres?.joursEval[jours[nb - 1].date] ? nb - 2 : nb - 1;
+  // Et si la veille est déjà très chargée par les autres évals, l'avant-veille, plus légère,
+  // la reçoit (tour 3, R2 : 4 h 22 la veille du DST d'histoire).
+  const poids = (i: number) => (autres?.charge[jours[i].date] ?? 0) + (autres?.joursEval[jours[i].date] ? 120 : 0);
+  const jourFin = nb > 2 && poids(nb - 1) > poids(nb - 2) + 30 ? nb - 2 : nb - 1;
   // Avec plusieurs jours, le jour de la répétition générale n'a rien d'autre.
   const libres = nb > 1 && fin.length ? jourFin : nb;
   // Révisions de tête : chaque jour (veille comprise), en tête de séance.

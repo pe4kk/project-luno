@@ -148,18 +148,21 @@ function Programme({ dst }: { dst: Dst }) {
   const [choix, setChoix] = useState(auProgramme.length === 0);
   const type = dst.preparation?.type;
   const faits = dst.preparation?.faits ?? [];
-  const nomMatiere = s.matieres.find((m) => m.id === dst.matiereId)?.nom;
   // Les autres évals préparées comptent : pas de grosse séance le jour d'un autre DST, et la
   // charge de la journée additionne tous les programmes (évaluation exigeante, tour 1, P2).
-  const programmeSeul = (d: Dst) =>
+  const etapesDe = (d: Dst) =>
     d.preparation
-      ? repartir(
-          listerEtapes(d, s.chapitres, s.erreurs, d.preparation.type, estScientifique(s.matieres.find((x) => x.id === d.matiereId)?.nom)),
-          d.date,
-        )
+      ? listerEtapes(d, s.chapitres, s.erreurs, d.preparation.type, estScientifique(s.matieres.find((x) => x.id === d.matiereId)?.nom))
       : [];
-  const autres = autresEvals(dst, s.dsts, programmeSeul);
-  const jours = repartir(type ? listerEtapes(dst, s.chapitres, s.erreurs, type, estScientifique(nomMatiere)) : [], dst.date, autres);
+  // Deux passes, pour que chaque page donne le même total d'un jour (tour 3, R3) : d'abord
+  // chaque plan seul, puis chaque plan compte les autres ; les totaux affichés additionnent
+  // les plans de la seconde passe, ceux qui s'affichent vraiment sur chaque page.
+  const seuls = new Map(s.dsts.map((d) => [d.id, repartir(etapesDe(d), d.date)]));
+  const ajustes = new Map(
+    s.dsts.map((d) => [d.id, repartir(etapesDe(d), d.date, autresEvals(d, s.dsts, (x) => seuls.get(x.id) ?? []))]),
+  );
+  const autres = autresEvals(dst, s.dsts, (x) => ajustes.get(x.id) ?? []);
+  const jours = type ? (ajustes.get(dst.id) ?? []) : [];
   // Les révisions de tête sont répétées chaque jour : on compte chaque séance.
   const liste = jours.flatMap((j) => j.etapes);
   const nbFaites = liste.filter((e) => faits.includes(e.id)).length;

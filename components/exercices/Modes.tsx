@@ -118,8 +118,19 @@ export function ModeProblemes({
 }
 
 /** Mode C : calculs à valeurs changeantes, vérifiés (valeur, unité, chiffres significatifs). */
-export function ModeCalculs({ entete, occupe }: { entete: ReactNode; occupe: (b: boolean) => void }) {
-  const chapitres = useLuno((s) => s.chapitres);
+export function ModeCalculs({
+  entete,
+  occupe,
+  initiaux = [],
+}: {
+  entete: ReactNode;
+  occupe: (b: boolean) => void;
+  initiaux?: string[];
+}) {
+  const tous = useLuno((s) => s.chapitres);
+  // Depuis un plan de révision (`?dst=`) : les calculs de cette éval seulement (tour 3, R6).
+  const avecCalculs = tous.filter((c) => initiaux.includes(c.id) && c.calculs?.length);
+  const chapitres = avecCalculs.length ? avecCalculs : tous;
   const [choix, setChoix] = useState<Calcul | null>(null);
   useEffect(() => occupe(choix !== null), [choix, occupe]);
   if (choix) return <LecteurCalcul key={choix.id} calcul={choix} quitter={() => setChoix(null)} />;

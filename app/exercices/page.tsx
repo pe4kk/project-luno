@@ -792,7 +792,7 @@ function Exercices() {
       ) : mode === "problemes" ? (
         <ModeProblemes entete={null} occupe={setOccupe} initiaux={initiaux} />
       ) : mode === "calculs" ? (
-        <ModeCalculs entete={null} occupe={setOccupe} />
+        <ModeCalculs entete={null} occupe={setOccupe} initiaux={initiaux} />
       ) : (
         <ModeInterro entete={null} occupe={setOccupe} initiaux={initiaux} />
       )}

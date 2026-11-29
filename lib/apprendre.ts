@@ -34,6 +34,7 @@ const SYNONYMES: string[][] = [
   ["oppose", "opposee", "opposes", "opposees", "contraire", "inverse"],
   ["colineaires", "paralleles", "colineaire", "parallele"],
   ["intervalle", "duree"],
+  ["maximal", "maximale", "max", "xmax"],
   ["instant", "moment", "date"],
 ];
 const GROUPE = new Map<string, number>(SYNONYMES.flatMap((g, i) => g.map((m) => [m, i] as const)));

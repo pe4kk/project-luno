@@ -145,7 +145,15 @@ function LecteurEtapes({
   // Une étape sans vraie réponse ne compte pas : cocher le barème sur une copie vide donnait
   // « 21 / 21, tout y est » (évaluation exigeante, tour 2, N1, principe 11).
   const seuil = (e: Probleme["etapes"][number]) => (scientifique ? 1 : /^Analyser/.test(e.titre) ? 5 : 15);
-  const vide = probleme.etapes.map((e, i) => reponses[i].trim().split(/\s+/).filter(Boolean).length < seuil(e));
+  // Et pas de remplissage : des mots variés, et dans une partie au moins une date ou une
+  // citation (« 16 bla » passait : tour 3, R1).
+  const vide = probleme.etapes.map((e, i) => {
+    const mots = reponses[i].trim().toLowerCase().split(/\s+/).filter(Boolean);
+    if (mots.length < seuil(e)) return true;
+    if (scientifique) return false;
+    if (new Set(mots).size < mots.length * 0.5) return true;
+    return /^Partie/.test(e.titre) && !/\b1[0-9]{3}\b|«/.test(reponses[i]);
+  });
   // Chrono qui tourne depuis l'ouverture, comparé à la durée de l'épreuve (tour 2, N2).
   const [debut] = useState(() => Date.now());
   const [secondes, setSecondes] = useState(0);
@@ -242,7 +250,9 @@ function LecteurEtapes({
           <p className="mt-2 text-[13px] leading-snug text-muted">
             {developpe
               ? "Toute la copie rédigée : paragraphes argumentés, transitions et conclusion."
-              : "Le format du DST : introduction rédigée et plan détaillé, sans conclusion."}
+              : probleme.etapes.some((e) => /^Conclusion/.test(e.titre))
+                ? "Introduction rédigée, plan détaillé et conclusion courte, comme au brouillon de l'épreuve."
+                : "Le format du DST : introduction rédigée et plan détaillé, sans conclusion."}
           </p>
         )}
         {selecteur && (
@@ -342,8 +352,9 @@ function LecteurEtapes({
                       )}
                       {vide[etape] ? (
                         <p className="mt-4 rounded-xl bg-ink/5 px-3.5 py-2.5 text-[14px] leading-snug text-muted">
-                          Tu n&apos;as presque rien écrit à cette étape : elle compte 0. Pour être noté, rédige avant de
-                          regarder le corrigé.
+                          Cette étape compte 0 : presque rien d&apos;écrit
+                          {/^Partie/.test(e.titre) ? ", ou aucun exemple daté ni citation" : ""}. Pour être noté, rédige
+                          avant de regarder le corrigé.
                         </p>
                       ) : (
                         <p className="mt-4 text-[14px] font-semibold">Coche ce que tu as écrit :</p>
