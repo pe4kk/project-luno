@@ -145,12 +145,19 @@ export function distance(a: string, b: string): number {
 }
 
 /** Réponse d'un texte à trous : une faute de frappe est tolérée sur les mots de cinq lettres et plus. */
+/** Écritures équivalentes d'une même réponse (« x_max » pour « avancement maximal »). */
+const EQUIVALENTS = [["avancementmaximal", "xmax", "x_max"]];
+
 export function reponseJuste(saisie: string, attendues: string[]): boolean {
   const s = simplifier(saisie).replace(/ /g, "");
   if (!s) return false;
   return attendues.some((r) => {
     const a = simplifier(r).replace(/ /g, "");
-    return a === s || (a.length >= 5 && distance(a, s) <= 1);
+    return (
+      a === s ||
+      (a.length >= 5 && distance(a, s) <= 1) ||
+      EQUIVALENTS.some((g) => g.includes(a) && g.includes(s))
+    );
   });
 }
 

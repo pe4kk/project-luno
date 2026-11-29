@@ -198,9 +198,9 @@ const DATES: DateCle[] = [
   { date: "5-6 octobre 1789", tri: "1789-10-05", evenement: "Marche des femmes sur Versailles", precision: "7 000 Parisiennes ramènent la famille royale à Paris ; le roi approuve la DDHC.", importance: 1 },
   { date: "14 juillet 1790", tri: "1790-07-14", evenement: "Fête de la Fédération", precision: "Serments du roi et de La Fayette à la nation et à la Constitution : unité nationale.", importance: 1 },
   { date: "Septembre 1791", tri: "1791-09", evenement: "Constitution de 1791 : monarchie constitutionnelle", precision: "Suffrage censitaire, assemblée législative, roi des Français.", importance: 1 },
-  { date: "20-21 juin 1791", tri: "1791-06-21", evenement: "Fuite du roi et arrestation à Varennes", precision: "Louis XVI tente de fuir Paris avec sa famille ; arrêté à Varennes, il est ramené à Paris : la confiance entre le roi et la nation est rompue. Exemple attendu en question problématisée (échec de la monarchie constitutionnelle).", importance: 1 },
-  { date: "20 avril 1792", tri: "1792-04-20", evenement: "L'Assemblée législative déclare la guerre au roi de Bohême et de Hongrie", precision: "La guerre contre l'Autriche commence ; les premières défaites font soupçonner le roi de trahison. Exemple attendu en question problématisée (échec de la monarchie constitutionnelle).", importance: 1 },
-  { date: "10 août 1792", tri: "1792-08-10", evenement: "Prise des Tuileries : chute de la monarchie", precision: "Les sans-culottes et les fédérés prennent le palais des Tuileries à Paris ; le roi est suspendu, une Convention est élue au suffrage universel masculin. Exemple attendu en question problématisée (fin de la monarchie constitutionnelle).", importance: 1 },
+  { date: "20-21 juin 1791", tri: "1791-06-21", evenement: "Fuite du roi et arrestation à Varennes", precision: "Louis XVI tente de fuir Paris avec sa famille ; arrêté à Varennes, il est ramené à Paris : la confiance entre le roi et la nation est rompue. Exemple attendu en question problématisée (échec de la monarchie constitutionnelle).", importance: 2 },
+  { date: "20 avril 1792", tri: "1792-04-20", evenement: "L'Assemblée législative déclare la guerre au roi de Bohême et de Hongrie", precision: "La guerre contre l'Autriche commence ; les premières défaites font soupçonner le roi de trahison. Exemple attendu en question problématisée (échec de la monarchie constitutionnelle).", importance: 2 },
+  { date: "10 août 1792", tri: "1792-08-10", evenement: "Prise des Tuileries : chute de la monarchie", precision: "Les sans-culottes et les fédérés prennent le palais des Tuileries à Paris ; le roi est suspendu, une Convention est élue au suffrage universel masculin. Exemple attendu en question problématisée (fin de la monarchie constitutionnelle).", importance: 2 },
   // Faits utilisés dans les sujets corrigés, à savoir aussi (évaluation exigeante, tour 2, N9 et N12).
   { date: "23 août 1793", tri: "1793-08-23", evenement: "Levée en masse", precision: "Tous les Français célibataires de 18 à 25 ans sont mobilisés contre les puissances coalisées. Exemple attendu en question problématisée.", importance: 2 },
   { date: "3 novembre 1793", tri: "1793-11-03", evenement: "Olympe de Gouges guillotinée", precision: "Autrice de la Déclaration des droits de la femme et de la citoyenne (1791), proche des Girondins. Exemple attendu en question problématisée.", importance: 2 },
@@ -725,7 +725,7 @@ const DATES_TERREUR = (T.dates ?? []).filter((t) => !["1792-09-21", "1793-01-21"
 
 export const HISTOIRE_REVOLUTION_EMPIRE: ChapitrePublie = {
   id: "hg-1re-revolution-empire",
-  version: 8,
+  version: 9,
   matiere,
   titre: "H1 · La Révolution française et l'Empire",
   documents: [

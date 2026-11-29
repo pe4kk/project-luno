@@ -552,7 +552,7 @@ function priorite(e: EtapePreparation): number {
     "exos-types": 2,
     interro: 2,
     "diss-sujets": 2,
-    apprendre: 3,
+    apprendre: 2,
     calculs: 3,
     "oeuvre-quiz": 3,
     "diss-citations": 3,
@@ -589,12 +589,19 @@ export function ajusterAuBudget(liste: EtapePreparation[], budget: number | unde
   const ordre = liste.map((e, i) => ({ e, i })).sort((a, b) => priorite(a.e) - priorite(b.e) || a.i - b.i);
   let reste = budget;
   const gardees = new Map<number, EtapePreparation>();
-  for (const { e, i } of ordre) {
+  for (const { e: brute, i } of ordre) {
+    // Une révision de tête ne prend pas plus du tiers du temps choisi : il en faut pour
+    // s'entraîner à l'épreuve.
+    const plafondTete = budget * 0.35;
+    const e =
+      brute.recurrente && cout(brute, nbJours) > plafondTete
+        ? { ...brute, minutes: Math.max(5, Math.round((brute.minutes * plafondTete) / cout(brute, nbJours))) }
+        : brute;
     const c = cout(e, nbJours);
     if (c <= reste) {
       gardees.set(i, e);
       reste -= c;
-    } else if (e.recurrente && reste >= 10 * nbJours) {
+    } else if (e.recurrente && reste >= 5 * nbJours) {
       // Une révision de tête raccourcie vaut mieux que pas de révision du tout.
       const part = reste / c;
       gardees.set(i, { ...e, minutes: Math.max(5, Math.round(e.minutes * part)) });

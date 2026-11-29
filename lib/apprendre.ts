@@ -250,7 +250,7 @@ function trousPour(carte: Flashcard, vocabulaire: Set<string>, rectos: Set<strin
   // Un mot écrit deux fois dans la réponse se lirait dans la même phrase (« 27 ___ 1794 …
   // (28 juillet 1794) ») : on ne le cache pas.
   // (compté dans tout le texte : `cles` est déjà dédoublonné ; tour 2, N10).
-  const motsTexte = simplifier(texte).split(" ");
+  const motsTexte = simplifier(texte).split(/[^a-z0-9]+/).filter(Boolean);
   const fois = (m: string) => motsTexte.filter((x) => memeMot(x, simplifier(m))).length;
   const duCours = cles.filter((m) => {
     const s = simplifier(m);

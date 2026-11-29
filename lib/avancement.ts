@@ -93,7 +93,9 @@ export function corriger(t: TableauAvancement, g: Grille): Verdicts {
   t.especes.forEach((e, k) => {
     v[cleInitial(k)] = nombreJuste(g[cleInitial(k)] ?? "", e.n0);
     v[cleEnCours(k)] = expressionJuste(g[cleEnCours(k)] ?? "", e);
-    v[cleFinal(k)] = nombreJuste(g[cleFinal(k)] ?? "", quantiteEnCours(e, x));
+    // L'état final s'écrit en valeur (« 0,5 ») ou en x_f (« 3,0 − x_f »), comme la correction.
+    const f = g[cleFinal(k)] ?? "";
+    v[cleFinal(k)] = /x/i.test(f) ? expressionJuste(f, e) : nombreJuste(f, quantiteEnCours(e, x));
   });
   v.xmax = nombreJuste(g.xmax ?? "", xmaxDe(t));
   const lim = limitants(t);

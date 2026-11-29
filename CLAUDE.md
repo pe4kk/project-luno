@@ -340,6 +340,11 @@ fiches de révision ; le slider règle la longueur de la fiche.
     générale avant un jour d'éval, reste posé dans l'ordre sous le **temps visé par jour** `reglages.plafondJour`,
     90 min par défaut, réglable 1 h à 3 h, un jour d'éval à moitié ; surplus étalé sur le jour le moins chargé) ;
     vue « Ta semaine » en tête de `/preparer` (minutes par jour et par matière, barre cuivre, rouge au-delà).
+    **Temps choisi par éval** (2026-11-29, demandé : « combien de temps je veux passer pour réviser une éval ») :
+    `preparation.budget` (1 h à 8 h en tout, ou sans limite) ; `ajusterAuBudget()` garde les étapes par rendement
+    (`priorite()` : sujet complet, rédaction, exos types, interro, Apprendre d'abord ; fiches et cartes en dernier),
+    une révision de tête au plus 35 % du temps et raccourcie plutôt que retirée ; le reste en « Si tu as plus de temps »
+    (repliable, non planifié).
   - **Lecteur de PDF intégré** (2026-11-14, `components/LecteurPdf.tsx`, pdf.js
     `pdfjs-dist` 5.4, version « legacy » ; le worker est copié dans `public/` par
     `next.config.ts` à chaque build, non versionné). Dans l'app installée sur
