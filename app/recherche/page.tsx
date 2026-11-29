@@ -209,7 +209,17 @@ export default function Recherche() {
       { nom: "DST", icone: CalendarDays, resultats: gDsts },
       { nom: "À faire", icone: ListTodo, resultats: gTaches },
       { nom: "Leçons", icone: GraduationCap, resultats: gLecons },
-    ].filter((g) => g.resultats.length > 0);
+    ]
+      // Les correspondances exactes (sans accents) avant celles trouvées avec une faute tolérée :
+      // « derivee » donnait d'abord « dérive » (tour 4, S15).
+      .map((g) => {
+        const exact = (r: Resultat) => {
+          const t = simplifier(`${r.titre} ${r.detail}`);
+          return mots.every((m) => new RegExp(`(^|[^a-z0-9])${m}`).test(t));
+        };
+        return { ...g, resultats: [...g.resultats].sort((a, b) => Number(exact(b)) - Number(exact(a))) };
+      })
+      .filter((g) => g.resultats.length > 0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [requete, matieres, chapitres, dsts, taches]);
 

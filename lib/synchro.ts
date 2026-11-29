@@ -73,7 +73,7 @@ function ecrireRepere(r: Repere | null) {
   } catch {}
 }
 
-function lesDonnees(): DonneesSynchro {
+export function lesDonnees(): DonneesSynchro {
   const s = useLuno.getState();
   return {
     matieres: s.matieres,
@@ -84,6 +84,7 @@ function lesDonnees(): DonneesSynchro {
     notes: s.notes,
     journal: s.journal,
     exos: s.exos,
+    redige: s.redige,
     revisions: s.revisions,
     reglages: s.reglages,
     connues: s.connues,
@@ -215,6 +216,7 @@ export function demarrerSynchro() {
       s.notes === avant.notes &&
       s.journal === avant.journal &&
       s.exos === avant.exos &&
+      s.redige === avant.redige &&
       s.revisions === avant.revisions &&
       s.reglages === avant.reglages &&
       s.connues === avant.connues &&

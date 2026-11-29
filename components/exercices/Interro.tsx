@@ -153,15 +153,30 @@ export function ModeInterro({
       ),
     )
       .slice(0, 1)
-      .map(({ c, exo, tableau }): Question => ({
-        type: "tableau",
-        matiereId: c.matiereId,
-        chapitre: c.titre,
-        titre: exo.titre,
-        enonce: exo.enonce,
-        tableau,
-        points: 4,
-      }));
+      .map(({ c, exo, tableau }): Question => {
+        // D'autres quantités que l'exo type déjà corrigé (tour 4, S15) : chaque réactif × 0,6 à 1,6,
+        // arrondi à 2 chiffres significatifs ; l'énoncé donne les nouvelles valeurs.
+        const arrondi = (x: number) => Number(x.toPrecision(2));
+        const t = {
+          ...tableau,
+          xf: undefined,
+          sansBilan: undefined,
+          especes: tableau.especes.map((e) => (e.reactif ? { ...e, n0: arrondi(e.n0 * (0.6 + Math.random())) } : e)),
+        };
+        const quantites = t.especes
+          .filter((e) => e.reactif)
+          .map((e) => `n₀(${e.nom}) = ${String(e.n0).replace(".", ",")} ${t.unite}`)
+          .join(" et ");
+        return {
+          type: "tableau",
+          matiereId: c.matiereId,
+          chapitre: c.titre,
+          titre: exo.titre,
+          enonce: `${exo.enonce.split("\n").filter((l) => !/état initial|données|n₀|m =|V =/i.test(l)).join("\n")}\nÀ l'état initial : ${quantites}. La transformation est totale.`,
+          tableau: t,
+          points: 4,
+        };
+      });
     const qs = [...tableaux, ...cours, ...calculs];
     setQuestions(qs);
     setReponses(qs.map(() => ({ texte: "", unite: "" })));

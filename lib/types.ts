@@ -108,6 +108,8 @@ export type DateCle = {
   precision?: string;
   /** 1 = indispensable, 2 = utile. */
   importance: 1 | 2;
+  /** Exemple « bonus », pas dans le cours du prof (pointillés, comme dans les corrigés). */
+  bonus?: boolean;
 };
 
 /**
@@ -201,7 +203,12 @@ export type Fiche = {
    * `groupe` et `resume` : pour le sommaire en grille des chapitres à 6 fiches ou plus (maquette A
    * choisie le 2026-11-27).
    */
-  decoupage?: { titre: string; sujet: string; sections: number[]; groupe?: string; resume?: string }[];
+  /**
+   * `pour` : publieIds des chapitres que cette fiche sert ; « Préparer une éval » ne la propose
+   * que si l'un d'eux est au programme (une fiche de dilutions n'a rien à faire dans un DST de
+   * mécanique ; tour 4, S5). Absent : toujours proposée.
+   */
+  decoupage?: { titre: string; sujet: string; sections: number[]; groupe?: string; resume?: string; pour?: string[] }[];
 };
 
 export type Qcm = {
@@ -484,6 +491,8 @@ export type Donnees = {
   journal?: EntreeQuiz[];
   /** Exos types : copie et note de chaque question, clé « chapitre publié/exo/numéro ». */
   exos?: Record<string, ProgresQuestion>;
+  /** Rédiger : meilleur résultat de chaque sujet (« Fait · 18/21 »), clé = id du sujet (+ « -dev »). */
+  redige?: Record<string, { score: number; total: number; le: string }>;
   /** Historique des révisions de flashcards (statistiques, ajustement de FSRS). */
   revisions?: EntreeRevision[];
   reglages?: Reglages;
@@ -547,6 +556,8 @@ export type TableauAvancement = {
   unite: string;
   /** Avancement final mesuré ; absent : transformation totale (x_f = x_max). */
   xf?: number;
+  /** Sans les cases x_max et réactif limitant, quand une autre question les demande. */
+  sansBilan?: boolean;
 };
 
 export type QuestionExo = {

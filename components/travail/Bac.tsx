@@ -475,6 +475,7 @@ function TexteAnnote({ texte, foncee }: { texte: TexteBac; foncee: string }) {
     } catch {}
   };
 
+  const [legende, setLegende] = useState(false);
   const blocs = useMemo(
     () => numeroter(texte, (a) => (!essentiel || a.cle === true) && (!filtre || a.cat === filtre)),
     [texte, essentiel, filtre],
@@ -517,12 +518,23 @@ function TexteAnnote({ texte, foncee }: { texte: TexteBac; foncee: string }) {
           className="inline-flex min-h-9 items-center gap-1.5 rounded-full px-2.5 text-[13px] font-semibold text-muted transition-colors hover:bg-ink/5 hover:text-ink"
         >
           {visibles ? <EyeOff size={15} /> : <Eye size={15} />}
-          {visibles ? "Cacher les annotations" : "Afficher les annotations"}
+          <span className="sm:hidden">{visibles ? "Cacher" : "Afficher"}</span>
+          <span className="max-sm:hidden">{visibles ? "Cacher les annotations" : "Afficher les annotations"}</span>
+        </button>
+        {/* Sur téléphone, la légende des couleurs se replie : le poème commence dès le premier
+            écran (évaluation exigeante, tour 4, S9). */}
+        <button
+          type="button"
+          onClick={() => setLegende((v) => !v)}
+          aria-expanded={legende}
+          className="inline-flex min-h-9 items-center rounded-full px-2.5 text-[13px] font-semibold text-muted transition-colors hover:bg-ink/5 hover:text-ink lg:hidden"
+        >
+          Couleurs{filtre ? " · 1 famille" : ""}
         </button>
         </div>
         <Legende
           categories={categories}
-          className={visibles ? "" : "opacity-40"}
+          className={`${visibles ? "" : "opacity-40"} ${legende ? "" : "max-lg:hidden"}`}
           filtre={filtre}
           choisir={(c) => {
             setFiltre(c);

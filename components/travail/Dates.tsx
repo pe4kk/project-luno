@@ -125,8 +125,13 @@ function Frise({ dates, matiere }: { dates: DateCle[]; matiere: Matiere }) {
                         essentielle
                       </span>
                     )}
+                    {d.bonus && (
+                      <span className="ml-2 rounded-full border border-dashed border-copper px-2 py-0.5 text-[11px] font-semibold text-muted">
+                        bonus, pas dans ton cours
+                      </span>
+                    )}
                   </p>
-                  <p className="mt-0.5 font-display text-[18px] leading-snug">{formule(d.evenement)}</p>
+                  <p className={`mt-0.5 font-display text-[18px] leading-snug ${d.bonus ? "bonus" : ""}`}>{formule(d.evenement)}</p>
                   {d.precision && (
                     <p className="mt-1 text-[14.5px] leading-relaxed text-ink/75">{formule(d.precision)}</p>
                   )}

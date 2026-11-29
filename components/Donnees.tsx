@@ -11,7 +11,8 @@ import { CALENDRIER_MATIERES } from "@/contenu/calendrier";
 import { todayISO } from "@/lib/dates";
 import { Bouton, Fenetre, pluriel } from "./ui";
 import { CompteSynchro, PastilleSynchro } from "./Synchro";
-import { useSynchro } from "@/lib/synchro";
+import { lesDonnees, useSynchro } from "@/lib/synchro";
+import { alleger, regonfler } from "@/lib/fusion";
 
 /** Reprend les chapitres publiés que ce navigateur n'a pas encore (ou dans une version plus ancienne). */
 export function SynchroBibliotheque() {
@@ -59,6 +60,27 @@ export function SynchroBibliotheque() {
         CALENDRIER_MATIERES.filter((m) => m.parDefaut).map((m) => m.nom),
         true,
       );
+    }
+    // Une matière du calendrier du lycée dont l'élève a des chapitres (maths, par exemple) y est
+    // ajoutée une fois, pour que ses DST apparaissent (tour 4, S15) ; s'il la retire ensuite
+    // dans la page Calendrier, elle ne revient pas.
+    {
+      const st = useLuno.getState();
+      const choix = st.calendrier;
+      if (choix) {
+        const nomsAvecChapitres = new Set(
+          st.chapitres.map((c) => st.matieres.find((m) => m.id === c.matiereId)?.nom).filter(Boolean),
+        );
+        const ajouts = CALENDRIER_MATIERES.filter(
+          (m) => !choix.includes(m.nom) && !st.publies[`cal-auto:${m.nom}`] && nomsAvecChapitres.has(m.nom),
+        ).map((m) => m.nom);
+        if (ajouts.length) {
+          st.importerCalendrier([...choix, ...ajouts], true);
+          useLuno.setState((x) => ({
+            publies: { ...x.publies, ...Object.fromEntries(ajouts.map((n) => [`cal-auto:${n}`, 1])) },
+          }));
+        }
+      }
     }
     // LVA et LVB ont maintenant les drapeaux anglais et espagnol (2026-11-12) : on met à
     // jour les matières créées avec les anciens symboles, sans toucher à un choix perso.
@@ -130,27 +152,9 @@ export function BoutonDonnees() {
     s.matieres.length === 0 && s.dsts.length === 0 && s.taches.length === 0;
 
   const exporter = () => {
-    const contenu = JSON.stringify(
-      {
-        application: "luno",
-        version: 2,
-        matieres: s.matieres,
-        chapitres: s.chapitres,
-        dsts: s.dsts,
-        taches: s.taches,
-        erreurs: s.erreurs,
-        notes: s.notes,
-        journal: s.journal,
-        exos: s.exos,
-        revisions: s.revisions,
-        reglages: s.reglages,
-        connues: s.connues,
-        publies: s.publies,
-        calendrier: s.calendrier,
-      },
-      null,
-      2,
-    );
+    // Sans le contenu publié, que le site reconstruit tout seul à la restauration : la sauvegarde
+    // passe d'environ 1,2 Mo à quelques dizaines de Ko (évaluation exigeante, tour 4, S15).
+    const contenu = JSON.stringify({ application: "luno", version: 2, ...alleger(lesDonnees(), BIBLIOTHEQUE) });
     const url = URL.createObjectURL(
       new Blob([contenu], { type: "application/json" }),
     );
@@ -167,7 +171,7 @@ export function BoutonDonnees() {
       const d = JSON.parse(await f.text());
       if (d?.application !== "luno" || !Array.isArray(d.matieres))
         throw new Error("format");
-      s.remplacerTout(normaliser(d));
+      s.remplacerTout(normaliser(regonfler(d, BIBLIOTHEQUE, PUBLIES_RETIRES)));
       setOuverte(false);
     } catch {
       setErreur(

@@ -97,6 +97,7 @@ export function corriger(t: TableauAvancement, g: Grille): Verdicts {
     const f = g[cleFinal(k)] ?? "";
     v[cleFinal(k)] = /x/i.test(f) ? expressionJuste(f, e) : nombreJuste(f, quantiteEnCours(e, x));
   });
+  if (t.sansBilan) return v;
   v.xmax = nombreJuste(g.xmax ?? "", xmaxDe(t));
   const lim = limitants(t);
   v.lim = (g.lim ?? "") === (lim.length > 1 ? "deux" : lim[0]);

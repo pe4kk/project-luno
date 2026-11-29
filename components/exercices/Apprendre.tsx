@@ -261,6 +261,9 @@ export function ModeApprendre({
   const vocabulaire = new Set(
     (chapitre?.flashcards ?? []).flatMap((f) => motsCles(`${f.recto} ${f.verso}`).map((m) => simplifier(m))),
   );
+  // Les termes du chapitre (mots des rectos) : s'il en manque un dans une réponse de tête,
+  // l'idée centrale manque sans doute (tour 4, S7 : le serment sans « constitution »).
+  const termes = new Set((chapitre?.flashcards ?? []).flatMap((f) => motsCles(f.recto).map((m) => simplifier(m))));
 
   /** Garde la réponse dans le journal (lu par Claude) ; renvoie son identifiant. */
   const repondre = (reussi: boolean, reponse: string): { id: string; etat: EtatReponse } => {
@@ -353,6 +356,7 @@ export function ModeApprendre({
             couleur={matiere?.couleur ?? "#888"}
             repondre={repondre}
             vocabulaire={vocabulaire}
+            termes={termes}
             signaler={signalerQuiz}
             suivant={() => setIndex((i) => i + 1)}
           />
@@ -371,6 +375,7 @@ function Question({
   couleur,
   repondre,
   vocabulaire,
+  termes,
   suivant,
   signaler,
 }: {
@@ -382,6 +387,7 @@ function Question({
   couleur: string;
   repondre: (reussi: boolean, reponse: string) => { id: string; etat: EtatReponse };
   vocabulaire: Set<string>;
+  termes: Set<string>;
   signaler: (id: string, signal: NonNullable<EntreeQuiz["signal"]>, remarque?: string) => void;
   suivant: () => void;
 }) {
@@ -685,9 +691,9 @@ function Question({
                   <ZoneAction cle={resultat} className="flex flex-wrap items-center gap-2">
                     {confirmer && (
                       <p className="w-full text-[13.5px] font-semibold text-bad" role="alert">
-                        Tu n&apos;as retrouvé que {resultat.presents.size} mot{resultat.presents.size > 1 ? "s" : ""} clé
-                        {resultat.presents.size > 1 ? "s" : ""} sur {resultat.cles.length}. Ton prof compterait-il
-                        vraiment juste ? Si oui, confirme.
+                        {resultat.presents.size} mot{resultat.presents.size > 1 ? "s" : ""} clé
+                        {resultat.presents.size > 1 ? "s" : ""} sur {resultat.cles.length}, et il manque « {resultat.manquants.slice(0, 3).join(" », « ")} ». Ton prof
+                        compterait-il vraiment juste ? Si oui, confirme.
                       </p>
                     )}
                     <Bouton
@@ -696,7 +702,9 @@ function Question({
                         // demande une confirmation (l'élève se surnote facilement ; tour 2, N8 : à 5 sur
                         // 10, l'idée centrale manquait).
                         const formuleOk = resultat.formules.length > 0 && resultat.formules.every((f) => f.trouvee);
-                        if (!confirmer && !formuleOk && resultat.cles.length >= 3 && resultat.part < 0.7) setConfirmer(true);
+                        const duRecto = new Set(motsCles(carte.recto).map((m) => simplifier(m)));
+                        const termeManque = resultat.manquants.some((m) => termes.has(simplifier(m)) && !duRecto.has(simplifier(m)));
+                        if (!confirmer && !formuleOk && resultat.cles.length >= 3 && (resultat.part < 0.7 || termeManque)) setConfirmer(true);
                         else decider(true);
                       }}
                     >

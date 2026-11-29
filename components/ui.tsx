@@ -87,15 +87,26 @@ export function ZoneAction({
   cle,
   className = "",
   children,
+  pasAuDebut = false,
 }: {
   cle: unknown;
   className?: string;
   children: ReactNode;
+  /**
+   * Ne pas faire défiler à l'ouverture de l'écran, seulement aux changements suivants (la
+   * révision du jour défilait dès l'arrivée et son titre passait sous la barre du haut).
+   */
+  pasAuDebut?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  const premier = useRef(true);
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
+    if (pasAuDebut && premier.current) {
+      premier.current = false;
+      return;
+    }
     // Laisse la carte s'afficher (animations d'entrée) avant de mesurer, puis vérifie encore
     // une fois quand la correction a fini de s'ouvrir (un retour long poussait « Continuer »
     // sous la barre du bas : évaluation exigeante, tour 1, P13).
@@ -114,7 +125,7 @@ export function ZoneAction({
       window.clearTimeout(t1);
       window.clearTimeout(t2);
     };
-  }, [cle]);
+  }, [cle, pasAuDebut]);
   return (
     <div ref={ref} className={className}>
       {children}

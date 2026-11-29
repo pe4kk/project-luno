@@ -7,6 +7,7 @@ import { encre, pastel, useLuno } from "@/lib/store";
 import { revisionDuJour } from "@/lib/revision";
 import { compteARebours, dateLongue, dureeLisible, joursAvant, todayISO } from "@/lib/dates";
 import { lienTravail } from "@/lib/liens";
+import { estScientifique } from "@/lib/saisie";
 import { Carte, pluriel } from "@/components/ui";
 import { Emoji } from "@/components/Emoji";
 import { DecouverteDuJour } from "@/components/Decouverte";
@@ -51,6 +52,10 @@ export default function Accueil() {
   // définitions ou calculs le permettent, sinon leurs flashcards.
   const auProgramme = prochain ? chapitres.filter((c) => prochain.chapitreIds.includes(c.id)) : [];
   const interroPossible = auProgramme.some((c) => (c.definitions?.length ?? 0) + (c.calculs?.length ?? 0) > 0);
+  // Un DST de rédaction (histoire, dissertation) se prépare avec un sujet, pas avec une interro
+  // de définitions (évaluation exigeante, tour 4, S10).
+  const redaction =
+    !estScientifique(s.matieres.find((m) => m.id === prochain?.matiereId)?.nom) && auProgramme.some((c) => (c.problemes?.length ?? 0) > 0);
   const cartesDst = auProgramme.reduce((n, c) => n + c.flashcards.length, 0);
   const jourJ = prochain ? joursAvant(prochain.date) === 0 : false;
 
@@ -118,7 +123,14 @@ export default function Accueil() {
                         {prochain.preparation ? "Continuer mon programme" : "Préparer cette éval"} <ArrowRight size={16} />
                       </Link>
                     )}
-                    {interroPossible ? (
+                    {redaction ? (
+                      <Link
+                        href={`/exercices?mode=problemes&dst=${encodeURIComponent(prochain.id)}&sujet=suivant`}
+                        className="inline-flex min-h-11 items-center gap-1.5 text-[14.5px] font-semibold text-accent"
+                      >
+                        Faire un sujet <ArrowRight size={15} />
+                      </Link>
+                    ) : interroPossible ? (
                       <Link
                         href={`/exercices?mode=interro&dst=${encodeURIComponent(prochain.id)}`}
                         className="inline-flex min-h-11 items-center gap-1.5 text-[14.5px] font-semibold text-accent"
@@ -126,7 +138,7 @@ export default function Accueil() {
                         Interro blanche <ArrowRight size={15} />
                       </Link>
                     ) : null}
-                    {cartesDst > 0 && (
+                    {cartesDst > 0 && !prochain.preparation && (
                       <Link
                         href={lienTravail({ r: prochain.id })}
                         className="inline-flex min-h-11 items-center gap-1.5 text-[14.5px] font-semibold text-accent"
@@ -189,6 +201,13 @@ export default function Accueil() {
                         "Les autres nouvelles arrivent au fil des jours"
                       : pluriel(dues, "carte", "cartes")}
             </p>
+            {prochain?.preparation && dues > 0 && (
+              // Le programme de l'éval fait déjà avancer ces cartes : pas deux chemins pour la même
+              // chose sans le dire (évaluation exigeante, tour 4, S11).
+              <p className="mt-1 text-[12.5px] leading-snug text-muted">
+                Déjà comprises dans « Apprendre le cours » de ton programme.
+              </p>
+            )}
             {revuesAujourdhui > 0 && (
               <Link href="/statistiques" className="mt-1.5 text-[13px] font-semibold text-accent underline-offset-2 hover:underline">
                 Mes statistiques
@@ -212,8 +231,14 @@ export default function Accueil() {
               {(semaine.length > 0 ? semaine.slice(0, 3) : aVenir.slice(0, 2)).map((d) => (
                 <div key={d.id} className="flex items-center gap-2 text-[13.5px]">
                   <span className="size-2 shrink-0 rounded-full" style={{ background: matiere(d.matiereId)?.couleur }} />
-                  {/* Le titre du DST, pour distinguer l'interro du DM de la même matière. */}
-                  <span className="truncate">{d.titre || matiere(d.matiereId)?.nom}</span>
+                  {/* Le titre du DST sans « DST : », pour distinguer l'interro du DM de la même
+                      matière ; sous 360 px, la matière seule (« DST : q… » illisible, tour 4, S15). */}
+                  <span className="truncate">
+                    <span className="max-[360px]:hidden">
+                      {d.titre && d.titre !== "DST" ? d.titre.replace(/^(DST|Éval|Interro|Devoir)\s*:\s*/i, "") : matiere(d.matiereId)?.nom}
+                    </span>
+                    <span className="min-[361px]:hidden">{matiere(d.matiereId)?.nom}</span>
+                  </span>
                   <span className="ml-auto shrink-0 text-muted">{compteARebours(d.date)}</span>
                 </div>
               ))}

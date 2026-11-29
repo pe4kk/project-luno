@@ -3,14 +3,14 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { motion } from "motion/react";
 import { Calculator, ChevronRight, PenLine } from "lucide-react";
-import { formule, texteBrut } from "@/components/Formule";
+import { texteBrut } from "@/components/Formule";
 import { Emoji } from "@/components/Emoji";
 import { EtatVide, pluriel } from "@/components/ui";
 import { encre, useLuno } from "@/lib/store";
 import type { Calcul, Chapitre, Probleme } from "@/lib/types";
 import { prochainDstDe, trierParDst } from "@/lib/revision";
 import { compteARebours } from "@/lib/dates";
-import { aDeuxModes, LecteurProbleme, lireResultats } from "./Probleme";
+import { aDeuxModes, LecteurProbleme, resultatsRedige, vocabulaireDe } from "./Probleme";
 import { LecteurCalcul } from "./Calcul";
 
 /** Liste des éléments (problèmes ou calculs) rangés par chapitre. */
@@ -72,19 +72,39 @@ export function ModeProblemes({
   entete,
   occupe,
   initiaux = [],
+  suivant = false,
+  chrono,
 }: {
   entete: ReactNode;
   occupe: (b: boolean) => void;
   initiaux?: string[];
+  /** Ouvrir tout de suite un sujet pas encore fait (lien d'un plan de révision). */
+  suivant?: boolean;
+  /** Durée visée en minutes, à la place de celle du sujet (plan express : 20). */
+  chrono?: number;
 }) {
   const tous = useLuno((s) => s.chapitres);
+  const redige = useLuno((s) => s.redige);
   // Depuis un plan de révision (`?dst=`) : seulement les chapitres de cette éval (tour 2, N2).
   const chapitres = initiaux.length ? tous.filter((c) => initiaux.includes(c.id)) : tous;
-  const [choix, setChoix] = useState<{ p: Probleme; c: Chapitre } | null>(null);
+  const [choix, setChoix] = useState<{ p: Probleme; c: Chapitre } | null>(() => {
+    if (!suivant) return null;
+    const faits = resultatsRedige(redige);
+    const tousSujets = chapitres.flatMap((c) => (c.problemes ?? []).map((p) => ({ p, c })));
+    return tousSujets.find(({ p }) => !faits[p.id] && !faits[`${p.id}-dev`]) ?? tousSujets[0] ?? null;
+  });
   useEffect(() => occupe(choix !== null), [choix, occupe]);
   if (choix)
-    return <LecteurProbleme key={choix.p.id} probleme={choix.p} matiereId={choix.c.matiereId} quitter={() => setChoix(null)} />;
-  const resultats = lireResultats();
+    return (
+      <LecteurProbleme
+        key={choix.p.id}
+        probleme={chrono ? { ...choix.p, duree: `${chrono} min` } : choix.p}
+        matiereId={choix.c.matiereId}
+        vocabulaire={vocabulaireDe(choix.c)}
+        quitter={() => setChoix(null)}
+      />
+    );
+  const resultats = resultatsRedige(redige);
   const liste = chapitres
     .filter((c) => c.problemes?.length)
     .map((c) => ({ chapitre: c, elements: c.problemes! }));

@@ -148,6 +148,8 @@ type Etat = Donnees & {
   marquerConnue: (id: string, connue: boolean) => void;
   /** Exos types : enregistre la copie ou la note d'une question (clé « publié/exo/numéro »). */
   majExo: (cle: string, p: Partial<Omit<ProgresQuestion, "date">>) => void;
+  /** Garde le meilleur résultat d'un sujet de Rédiger (synchronisé). */
+  garderRedige: (id: string, r: { score: number; total: number; le: string }) => void;
   /** Mode Apprendre : enregistre le palier atteint par une carte. */
   majPalier: (chapitreId: string, carteId: string, palier: number) => void;
 
@@ -310,6 +312,7 @@ const photo = (s: Donnees & { calendrier: string[] | null }) => ({
   notes: s.notes,
   journal: s.journal,
   exos: s.exos,
+  redige: s.redige,
   revisions: s.revisions,
   reglages: s.reglages,
   connues: s.connues,
@@ -327,6 +330,7 @@ export const useLuno = create<Etat>()(
       notes: [],
       journal: [],
       exos: {},
+      redige: {},
       revisions: [],
       reglages: {},
       connues: [],
@@ -343,6 +347,12 @@ export const useLuno = create<Etat>()(
       suspendreCarte: (id, carteId, suspendue) =>
         set((s) => ({ chapitres: majCarte(s.chapitres, id, carteId, (f) => ({ ...f, suspendue: suspendue || undefined })) })),
       majReglages: (r) => set((s) => ({ reglages: { ...(s.reglages ?? {}), ...r } })),
+      garderRedige: (id, r) =>
+        set((s) => {
+          const avant = (s.redige ?? {})[id];
+          if (avant && avant.score / avant.total > r.score / r.total) return {};
+          return { redige: { ...(s.redige ?? {}), [id]: r } };
+        }),
       majExo: (cle, p) =>
         set((s) => ({
           exos: { ...(s.exos ?? {}), [cle]: { ...(s.exos ?? {})[cle], ...p, date: new Date().toISOString() } },
@@ -471,6 +481,9 @@ export const useLuno = create<Etat>()(
               salle: avant?.salle ?? "",
               notes: avant?.notes ?? "",
               chapitreIds: avant?.chapitreIds ?? [],
+              // Le programme de révision et un titre complété restent (un nouvel import les effaçait).
+              ...(avant?.preparation ? { preparation: avant.preparation } : {}),
+              ...(avant?.titre && avant.titre !== "DST" ? { titre: avant.titre } : {}),
             });
           });
           return {
@@ -803,6 +816,7 @@ export const useLuno = create<Etat>()(
           notes: [],
           journal: [],
           exos: {},
+          redige: {},
           revisions: [],
           reglages: {},
           connues: [],
@@ -827,6 +841,7 @@ export const useLuno = create<Etat>()(
         notes: s.notes,
         journal: s.journal,
         exos: s.exos,
+        redige: s.redige,
         revisions: s.revisions,
         reglages: s.reglages,
         connues: s.connues,
@@ -890,6 +905,7 @@ export function normaliser(
     notes: (d.notes ?? []).map((n) => ({ ...n, documents: n.documents ?? [], modifie: n.modifie ?? 0 })),
     journal: (d.journal ?? []).slice(-JOURNAL_MAX),
     exos: d.exos ?? {},
+    redige: d.redige ?? {},
     revisions: (d.revisions ?? []).slice(-HISTORIQUE_MAX),
     reglages: d.reglages ?? {},
     connues: d.connues ?? [],

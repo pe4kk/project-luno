@@ -20,7 +20,7 @@ const matiere = { nom: "Physique-Chimie", couleur: "#6f8fae", emoji: "⚗️" };
 
 export const PHYSIQUE_METHODE: ChapitrePublie = {
   id: "pc-1re-methode-redaction",
-  version: 13,
+  version: 14,
   definitions: DEF_PC_METHODE,
   matiere,
   titre: "Méthode · Rédiger comme ton prof l'attend",
@@ -395,8 +395,8 @@ export const PHYSIQUE_METHODE: ChapitrePublie = {
     // Une fiche par méthode, jamais fondues (principe 1) : la générale, puis celles d'un chapitre.
     decoupage: [
       { titre: "La méthode générale", sujet: "Ce qui ne change jamais : titre, « Par définition », A.N., conclusion, schémas.", sections: [0, 1, 5, 6, 8, 9] },
-      { titre: "Les lois de Newton", sujet: "Système, bilan des forces, projection, et les deux axes du plan incliné : la méthode des chap. 9 et 13.", sections: [2, 3, 4] },
-      { titre: "Dilutions et dosages", sujet: "La méthode descendante, de la formule de base à une seule A.N.", sections: [7] },
+      { titre: "Les lois de Newton", sujet: "Système, bilan des forces, projection, et les deux axes du plan incliné : la méthode des chap. 9 et 13.", sections: [2, 3, 4], pour: ["pc-1re-chap9-mouvement", "pc-1re-chap11-newton", "pc-1re-forces", "pc-1re-chap11-exercices"] },
+      { titre: "Dilutions et dosages", sujet: "La méthode descendante, de la formule de base à une seule A.N.", sections: [7], pour: ["pc-1re-chap3-avancement", "pc-1re-chap4-oxydoreduction"] },
     ],
     aRetenir: [
       "Titre souligné",

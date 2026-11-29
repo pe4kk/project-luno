@@ -797,7 +797,13 @@ function Exercices() {
       ) : mode === "serie" ? (
         <ModeSerie entete={null} occupe={setOccupe} initiaux={initiaux} />
       ) : mode === "problemes" ? (
-        <ModeProblemes entete={null} occupe={setOccupe} initiaux={initiaux} />
+        <ModeProblemes
+          entete={null}
+          occupe={setOccupe}
+          initiaux={initiaux}
+          suivant={params.get("sujet") === "suivant"}
+          chrono={Number(params.get("chrono")) || undefined}
+        />
       ) : mode === "calculs" ? (
         <ModeCalculs entete={null} occupe={setOccupe} initiaux={initiaux} />
       ) : (

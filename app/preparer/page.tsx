@@ -8,7 +8,7 @@ import { ArrowLeft, ArrowRight, BookOpen, CalendarDays, Check, ChevronRight, Pen
 import { Emoji } from "@/components/Emoji";
 import { Bouton, EnTete, EtatVide, pluriel } from "@/components/ui";
 import { compteARebours, dateLongue, dureeLisible, joursAvant } from "@/lib/dates";
-import { ajusterAuBudget, etapes as listerEtapes, planifierSemaine, PLAFOND_PAR_DEFAUT, type EtapePreparation, type PlanSemaine } from "@/lib/preparation";
+import { ajusterAuBudget, budgetAuto, etapes as listerEtapes, planifierSemaine, PLAFOND_PAR_DEFAUT, type EtapePreparation, type PlanSemaine } from "@/lib/preparation";
 import { encre, pastel, useLuno } from "@/lib/store";
 import { useSynchro } from "@/lib/synchro";
 import { estScientifique } from "@/lib/saisie";
@@ -41,11 +41,21 @@ const TYPES = [
  * Le planning commun de toutes les évals préparées (évaluation exigeante, tour 3) : chaque
  * page « Préparer » et la vue « Ta semaine » en lisent la même version.
  */
+/**
+ * Le temps d'une éval : celui que l'élève a choisi ; sinon sa part du temps visé par jour
+ * (« Auto ») ; `budget: 0` = sans limite.
+ */
+function budgetDe(d: Dst, s: ReturnType<typeof useLuno.getState>): number | undefined {
+  const b = d.preparation?.budget;
+  if (b === 0) return undefined;
+  return b ?? budgetAuto(d, s.dsts, s.reglages?.plafondJour ?? PLAFOND_PAR_DEFAUT);
+}
+
 /** Les étapes d'une éval préparée, ajustées au temps que l'élève veut y passer. */
 function etapesAjustees(d: Dst, s: ReturnType<typeof useLuno.getState>): EtapePreparation[] {
   if (!d.preparation) return [];
   const brutes = listerEtapes(d, s.chapitres, s.erreurs, d.preparation.type, estScientifique(s.matieres.find((x) => x.id === d.matiereId)?.nom));
-  return ajusterAuBudget(brutes, d.preparation.budget, d.date);
+  return ajusterAuBudget(brutes, budgetDe(d, s), d.date);
 }
 
 function usePlanSemaine(): PlanSemaine {
@@ -65,13 +75,16 @@ function TaSemaine({ plan }: { plan: PlanSemaine }) {
     .sort()
     .slice(0, 7);
   if (!jours.length) return null;
+  // Le nom court de l'éval (« Physique-Chimie · tableau d'avancement »), pour distinguer deux
+  // évals de la même matière (tour 4, S12).
+  const nomEval = (d: Dst) =>
+    `${s.matieres.find((m) => m.id === d.matiereId)?.nom ?? ""} · ${d.titre.replace(/^(DST|Éval|Interro|Devoir)\s*:\s*/i, "").replace(/\s*\(.*\)$/, "")}`;
   const parEval = (date: string) =>
     [...plan.parEval].flatMap(([id, js]) => {
       const d = s.dsts.find((x) => x.id === id);
-      const min = (js.find((j) => j.date === date)?.etapes ?? [])
-        .filter((e) => !d?.preparation?.faits.includes(e.id))
-        .reduce((n, e) => n + e.minutes, 0);
-      return d && min > 0 ? [{ d, min }] : [];
+      const etapes = (js.find((j) => j.date === date)?.etapes ?? []).filter((e) => !d?.preparation?.faits.includes(e.id));
+      const min = etapes.reduce((n, e) => n + e.minutes, 0);
+      return d && etapes.length ? [{ d, min, etapes }] : [];
     });
   return (
     <section className="mb-5 rounded-[18px] border border-line bg-surface p-4 shadow-card sm:p-5">
@@ -83,27 +96,42 @@ function TaSemaine({ plan }: { plan: PlanSemaine }) {
         {jours.map((date) => {
           const total = plan.charge[date];
           return (
-            <li key={date} className="border-t border-line py-2.5 first:border-t-0">
-              <div className="flex items-baseline justify-between gap-3">
-                <span className="text-[14.5px] font-semibold">
-                  {jourLisible(date)}
-                  {plan.joursEval[date] && <span className="font-normal text-muted"> · jour d&apos;éval</span>}
-                </span>
-                <span className={`text-[13px] tabular-nums ${total > plafond + 30 ? "font-semibold text-bad" : "text-muted"}`}>
-                  {dureeLisible(total)}
-                </span>
-              </div>
-              <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-line" aria-hidden>
-                <div
-                  className={`h-full origin-left rounded-full ${total > plafond + 30 ? "bg-bad" : "bg-copper"}`}
-                  style={{ transform: `scaleX(${Math.min(1, total / Math.max(plafond, total))})` }}
-                />
-              </div>
-              <p className="mt-1 text-[12.5px] leading-snug text-muted">
-                {parEval(date)
-                  .map(({ d, min }) => `${s.matieres.find((m) => m.id === d.matiereId)?.nom ?? ""} ${dureeLisible(min)}`)
-                  .join(" · ")}
-              </p>
+            <li key={date} className="border-t border-line first:border-t-0">
+              <details className="group py-2.5">
+                <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span className="text-[14.5px] font-semibold">
+                      {jourLisible(date)}
+                      {plan.joursEval[date] && <span className="font-normal text-muted"> · jour d&apos;éval</span>}
+                    </span>
+                    <span className={`text-[13px] tabular-nums ${total > plafond + 30 ? "font-semibold text-bad" : "text-muted"}`}>
+                      {dureeLisible(total)}
+                    </span>
+                  </div>
+                  <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-line" aria-hidden>
+                    <div
+                      className={`h-full origin-left rounded-full ${total > plafond + 30 ? "bg-bad" : "bg-copper"}`}
+                      style={{ transform: `scaleX(${Math.min(1, total / Math.max(plafond, total))})` }}
+                    />
+                  </div>
+                  <p className="mt-1 text-[12.5px] leading-snug text-muted">
+                    {parEval(date)
+                      .map(({ d, min }) => `${nomEval(d)} ${min ? dureeLisible(min) : "(comptée ailleurs)"}`)
+                      .join(" · ")}
+                    <span className="ml-1 text-accent group-open:hidden">· voir le détail</span>
+                  </p>
+                </summary>
+                <div className="mt-2 grid gap-2">
+                  {parEval(date).map(({ d, etapes }) => (
+                    <Link key={d.id} href={`/preparer?d=${encodeURIComponent(d.id)}`} className="block rounded-xl bg-bg/60 px-3 py-2">
+                      <span className="block text-[13px] font-semibold">{nomEval(d)}</span>
+                      <span className="block text-[12.5px] leading-snug text-muted">
+                        {etapes.map((e) => `${e.titre} (${e.minutes} min)`).join(" · ")}
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+              </details>
             </li>
           );
         })}
@@ -375,7 +403,10 @@ function Programme({ dst }: { dst: Dst }) {
                   </span>
                   <span className="min-w-0">
                     <span className="block font-display text-[18px] leading-snug">{t}</span>
-                    <span className="mt-0.5 block text-[13.5px] leading-snug text-muted">{texte}</span>
+                    <span className="mt-0.5 block text-[13.5px] leading-snug text-muted">
+                      {/* Hors sciences, pas de séries ni de calculs : des sujets à rédiger (tour 4, S15). */}
+                      {id === "exos" && !estScientifique(m?.nom) ? "Le cours, puis des sujets à rédiger comme le jour J." : texte}
+                    </span>
                   </span>
                 </button>
               );
@@ -397,31 +428,35 @@ function Programme({ dst }: { dst: Dst }) {
               <div className="rounded-[18px] border border-line bg-surface p-4 shadow-card">
                 <p className="text-[15px] font-semibold">Combien de temps veux-tu passer sur cette éval ?</p>
                 <div role="radiogroup" aria-label="Temps pour cette éval" className="mt-2 flex flex-wrap gap-1.5">
-                  {[60, 120, 180, 300, 480, 0].map((v) => {
-                    const actif = (dst.preparation?.budget ?? 0) === v;
+                  {[undefined, 60, 120, 180, 300, 480, 0].map((v) => {
+                    const actif = dst.preparation?.budget === v;
                     return (
                       <button
-                        key={v}
+                        key={String(v)}
                         role="radio"
                         aria-checked={actif}
                         onClick={() =>
-                          type && s.majDst(dst.id, { preparation: { type, faits, ...(v ? { budget: v } : {}) } })
+                          type && s.majDst(dst.id, { preparation: { type, faits, ...(v !== undefined ? { budget: v } : {}) } })
                         }
                         className={`min-h-10 rounded-full border px-3.5 text-[14px] font-semibold transition-colors duration-200 ${
                           actif ? "border-ink bg-ink text-bg" : "border-line text-muted hover:text-ink"
                         }`}
                       >
-                        {v ? `${dureeLisible(v)} en tout` : "Sans limite"}
+                        {v === undefined ? "Auto" : v ? `${dureeLisible(v)} en tout` : "Sans limite"}
                       </button>
                     );
                   })}
                 </div>
                 <p className="mt-2 text-[13px] leading-snug text-muted">
-                  {dst.preparation?.budget
-                    ? `Luno garde ce qui rapporte le plus de points dans ce temps : faire l'épreuve et se tester d'abord, relire ensuite.${
+                  {dst.preparation?.budget === 0
+                    ? "Tout le programme, réparti sur les jours qui restent."
+                    : `${
+                        dst.preparation?.budget === undefined
+                          ? `Auto : ta part de ton temps par jour, partagé avec tes autres évals, soit environ ${dureeLisible(budgetDe(dst, s) ?? 0)} en tout. `
+                          : ""
+                      }Luno garde ce qui rapporte le plus de points dans ce temps : faire l'épreuve et se tester d'abord, relire ensuite.${
                         facultatives.length ? ` ${pluriel(facultatives.length, "étape")} en plus, plus bas, si tu as le temps.` : ""
-                      }`
-                    : "Tout le programme, réparti sur les jours qui restent."}
+                      }`}
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2 text-[13.5px] text-muted">
@@ -507,7 +542,7 @@ function Programme({ dst }: { dst: Dst }) {
                                 {e.titre}
                               </span>
                               <span className="block text-[12.5px] leading-snug text-muted">
-                                {e.detail} · {e.minutes} min
+                                {e.detail} · {e.minutes ? `${e.minutes} min` : "temps déjà compté dans l'autre éval"}
                               </span>
                             </span>
                             <ArrowRight size={16} className="shrink-0 text-muted transition-transform group-hover:translate-x-0.5" />
@@ -544,7 +579,7 @@ function Programme({ dst }: { dst: Dst }) {
                                 {e.titre}
                               </span>
                               <span className="block text-[12.5px] leading-snug text-muted">
-                                {e.detail} · {e.minutes} min
+                                {e.detail} · {e.minutes ? `${e.minutes} min` : "temps déjà compté dans l'autre éval"}
                               </span>
                             </span>
                             <ArrowRight size={16} className="shrink-0 text-muted transition-transform group-hover:translate-x-0.5" />

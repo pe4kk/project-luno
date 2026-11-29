@@ -137,16 +137,19 @@ export function etapes(
   // 1. Le cours, chapitre par chapitre : comprendre (fiche), puis apprendre par cœur.
   for (const c of auProgramme) {
     const parties = c.fiche?.decoupage && c.fiche.decoupage.length > 1 ? c.fiche.decoupage : null;
+    // Une fiche liée à d'autres chapitres (`pour`) n'est proposée que si l'un d'eux est au programme.
+    const publies = new Set(auProgramme.map((x) => x.publieId).filter(Boolean));
     if (parties)
-      parties.forEach((p, i) =>
+      parties.forEach((p, i) => {
+        if (p.pour && !p.pour.some((id) => publies.has(id))) return;
         liste.push({
           id: `fiche:${c.id}:${i}`,
           titre: `Comprendre la fiche « ${p.titre} »${nom(c)}`,
           detail: `${p.sujet} Lis-la, puis ferme-la et redis de tête l'essentiel.`,
           href: lienTravail({ m: c.matiereId, c: c.id, o: "fiche", f: i || (c.fiche?.decoupage?.length ?? 0) >= 6 ? String(i) : undefined }),
           minutes: 10,
-        }),
-      );
+        });
+      });
     else if (c.fiche)
       liste.push({
         id: `fiche:${c.id}`,
@@ -240,7 +243,8 @@ export function etapes(
           id: "plan-express",
           titre: "Plan express : un autre sujet en 20 minutes",
           detail: "Problématique et plan (parties, sous-parties, un exemple daté par argument), chrono lancé, puis « Lire le corrigé complet » pour comparer.",
-          href: exos("problemes"),
+          // Un sujet pas encore fait, chrono de 20 min (tour 4, S13).
+          href: `${exos("problemes")}&sujet=suivant&chrono=20`,
           minutes: 20,
         },
       );
@@ -300,7 +304,7 @@ export function etapes(
       id: "sujet-blanc",
       titre: "Un sujet complet en conditions réelles",
       detail: `Un sujet que tu n'as pas encore fait, en ${dst.dureeMin > 0 ? `${dst.dureeMin} min` : "temps limité"}, sans regarder le cours, puis compare au corrigé et coche le barème.`,
-      href: exos("problemes"),
+      href: `${exos("problemes")}&sujet=suivant${dst.dureeMin > 0 ? `&chrono=${dst.dureeMin}` : ""}`,
       minutes: dst.dureeMin > 0 ? dst.dureeMin : 90,
       veille: true,
     });
@@ -491,8 +495,9 @@ export function planifierSemaine(
   const jourFin = new Map<string, number>();
   for (const { dst, etapes } of ordre) {
     const jours = fenetres.get(dst.id)!;
-    let k = jours.length - 1;
-    while (k > 0 && joursEval[jours[k].date] && jours[k].date !== dst.date) k--;
+    // La veille, même si c'est le jour d'une autre éval : le soir, après ce DST, reste du temps
+    // (tour 4, S1 : l'interro de physique tombait l'avant-veille, déjà la plus chargée).
+    const k = jours.length - 1;
     jourFin.set(dst.id, k);
     const cle = `${dst.matiereId}|${dst.date}`;
     const groupe = interroCommune.get(cle) ?? [];
@@ -500,9 +505,10 @@ export function planifierSemaine(
       if (e.id === "interro" && groupe.length > 1) {
         const titres = groupe.map((id) => evals.find((x) => x.dst.id === id)!.dst.titre);
         const premier = groupe[0] === dst.id;
+        const autre = titres.find((_, n) => groupe[n] !== dst.id) ?? "";
         ajouter(dst, jours[k], {
           ...e,
-          titre: "Faire une interro blanche commune",
+          titre: premier ? "Faire une interro blanche commune" : `Interro blanche commune (comptée avec « ${autre} »)`,
           detail: `Une seule interro pour les évals du même jour : ${titres.map((t) => `« ${t} »`).join(" et ")}.`,
           href: `/exercices?mode=interro&dst=${groupe.map(encodeURIComponent).join(",")}`,
           // Comptée une seule fois dans la journée.
@@ -610,4 +616,22 @@ export function ajusterAuBudget(liste: EtapePreparation[], budget: number | unde
     }
   }
   return liste.map((e, i) => gardees.get(i) ?? { ...e, facultatif: true });
+}
+
+/**
+ * Temps « automatique » d'une éval sans temps choisi : sa part du temps visé par jour, sur les
+ * jours de sa fenêtre, partagée avec les autres évals préparées en même temps (tour 4, S1 : le
+ * temps visé par jour ne réduisait rien).
+ */
+export function budgetAuto(dst: Dst, tous: Dst[], plafond: number): number {
+  const fenetre = (d: Dst) => {
+    const reste = joursAvant(d.date);
+    const nb = Math.max(1, Math.min(5, reste));
+    const premier = Math.max(0, reste - nb);
+    return Array.from({ length: nb }, (_, i) => dansJours(premier + i));
+  };
+  const autres = tous.filter((d) => d.preparation && joursAvant(d.date) >= 0).map(fenetre);
+  return Math.round(
+    fenetre(dst).reduce((n, jour) => n + plafond / Math.max(1, autres.filter((f) => f.includes(jour)).length), 0),
+  );
 }

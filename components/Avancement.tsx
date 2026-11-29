@@ -2,6 +2,7 @@
 
 import { attendus, cleEnCours, cleFinal, cleInitial, corriger, type Grille } from "@/lib/avancement";
 import type { TableauAvancement } from "@/lib/types";
+import { formule } from "@/components/Formule";
 
 /**
  * Tableau d'avancement à remplir case par case, comme sur la copie : état initial, en cours,
@@ -78,7 +79,7 @@ export function GrilleAvancement({
               <tr key={l.titre}>
                 <th className="whitespace-nowrap pr-1 text-left align-top font-normal">
                   <span className="block font-semibold leading-tight">{l.titre}</span>
-                  <span className="text-[12px] text-muted">{l.sous}</span>
+                  <span className="text-[12px] text-muted">{formule(l.sous)}</span>
                 </th>
                 {tableau.especes.map((e, k) => (
                   <td key={e.nom} className="align-top">
@@ -90,9 +91,10 @@ export function GrilleAvancement({
           </tbody>
         </table>
       </div>
+      {!tableau.sansBilan && (
       <div className="flex flex-wrap items-start gap-x-5 gap-y-3">
         <label className="flex items-start gap-2 text-[14px]">
-          <span className="whitespace-nowrap pt-2 font-semibold">x_max =</span>
+          <span className="whitespace-nowrap pt-2 font-semibold">{formule("x_max =")}</span>
           {caseDe("xmax", "Avancement maximal", "valeur")}
           <span className="pt-2 text-muted">{tableau.unite}</span>
         </label>
@@ -130,6 +132,7 @@ export function GrilleAvancement({
           )}
         </div>
       </div>
+      )}
       {verdicts && (
         <p className="text-[13.5px] font-semibold">
           {Object.values(verdicts).filter(Boolean).length} cases justes sur {Object.keys(verdicts).length}

@@ -345,6 +345,8 @@ export const EXOS_TYPES: Record<string, ExosTypes> = {
             types: ["tableau"],
             tableau: {
               unite: "mol",
+              // x_max et le limitant sont demandés à la question 2 (tour 4, S3).
+              sansBilan: true,
               especes: [
                 { nom: "CH₄", coef: 1, reactif: true, n0: 3.0 },
                 { nom: "O₂", coef: 2, reactif: true, n0: 5.0 },
@@ -375,6 +377,7 @@ export const EXOS_TYPES: Record<string, ExosTypes> = {
             types: ["stoechio"],
             correction:
               "Mélange stœchiométrique : {{n₀(CH₄) // 1}} = {{n₀(O₂) // 2}}, donc n₀(O₂) = 2 × 3,0 = __6,0 mol__. Les deux réactifs auraient alors été entièrement consommés.",
+            points: 2,
           },
         ],
       },

@@ -226,6 +226,13 @@ export function fusionner(a: DonneesSynchro, b: DonneesSynchro): DonneesSynchro 
     exos[k] = { ...recent, note };
   }
 
+  // Rédiger : pour chaque sujet, le meilleur résultat des deux appareils.
+  const redige = { ...(b.redige ?? {}) };
+  for (const [k, x] of Object.entries(a.redige ?? {})) {
+    const y = redige[k];
+    if (!y || x.score / x.total > y.score / y.total) redige[k] = x;
+  }
+
   // Historique des révisions : union par identifiant, dans l'ordre des dates.
   const revisions = new Map((b.revisions ?? []).map((r) => [r.id, r]));
   for (const r of a.revisions ?? []) revisions.set(r.id, r);
@@ -242,6 +249,7 @@ export function fusionner(a: DonneesSynchro, b: DonneesSynchro): DonneesSynchro 
     notes,
     journal: [...journal.values()].sort((x, y) => x.date.localeCompare(y.date)).slice(-400),
     exos,
+    redige,
     revisions: [...revisions.values()].sort((x, y) => x.date.localeCompare(y.date)).slice(-6000),
     reglages: { ...(b.reglages ?? {}), ...(a.reglages ?? {}) },
     connues: [...new Set([...(b.connues ?? []), ...(a.connues ?? [])])],

@@ -344,7 +344,17 @@ fiches de révision ; le slider règle la longueur de la fiche.
     `preparation.budget` (1 h à 8 h en tout, ou sans limite) ; `ajusterAuBudget()` garde les étapes par rendement
     (`priorite()` : sujet complet, rédaction, exos types, interro, Apprendre d'abord ; fiches et cartes en dernier),
     une révision de tête au plus 35 % du temps et raccourcie plutôt que retirée ; le reste en « Si tu as plus de temps »
-    (repliable, non planifié).
+    (repliable, non planifié). **« Auto » par défaut** (budget absent ; `budget: 0` = sans limite) : `budgetAuto()` = la
+    part de l'éval dans le temps visé par jour, partagé avec les évals préparées les mêmes jours ; la répétition
+    générale reste la veille même si c'est un jour d'éval ; « Ta semaine » nomme chaque éval et déplie le détail d'un
+    jour ; les fiches d'un découpage peuvent porter `pour` (publieIds) : la fiche « Dilutions » ne sort plus pour Newton.
+    Rédiger (tour 4) : une étape doit contenir des mots du cours du chapitre (`vocabulaireDe()` : 3 par partie, 2 en
+    intro ou conclusion) ; un sujet bouclé en moins d'un dixième de sa durée n'est pas « Fait » ; résultats synchronisés
+    (`redige` des données, le meilleur gagne à la fusion) ; plan express et sujet blanc ouvrent un sujet pas encore fait
+    avec leur chrono (`&sujet=suivant&chrono=20`). Dates `bonus: true` (pointillés, « bonus, pas dans ton cours »).
+    Sauvegarde allégée (`alleger()` à l'export, `regonfler()` à la restauration : 117 Ko au lieu de 1,2 Mo).
+    Une matière du calendrier du lycée dont l'élève a des chapitres y est ajoutée une fois (`publies["cal-auto:…"]`) ;
+    réimporter le calendrier garde le programme de révision des DST.
   - **Lecteur de PDF intégré** (2026-11-14, `components/LecteurPdf.tsx`, pdf.js
     `pdfjs-dist` 5.4, version « legacy » ; le worker est copié dans `public/` par
     `next.config.ts` à chaque build, non versionné). Dans l'app installée sur

@@ -25,7 +25,7 @@ const matiere = { nom: "Mathématiques", couleur: "#b5573d", emoji: "📐" };
 
 export const MATHS_DERIVATION: ChapitrePublie = {
   id: "maths-1re-derivation",
-  version: 6,
+  version: 7,
   definitions: DEF_MATHS_DERIVATION,
   matiere,
   titre: "Séquence 2 · Dérivation",
@@ -101,12 +101,10 @@ export const MATHS_DERIVATION: ChapitrePublie = {
     },
     { recto: "Dérivée de √u", verso: "{{u' // 2√u}}, là où u > 0." },
     { recto: "Dérivée de uⁿ", verso: "nu'uⁿ⁻¹" },
-    {
-      recto: "Qui a inventé le calcul différentiel ?",
-      verso:
-        "Leibniz (1646-1716) et Newton (1642-1727), au XVIIe siècle. Lagrange (1736-1813) a introduit la notation f'(a).",
-    },
   ],
+  // Anecdote d'histoire des sciences : rien qu'un prof demande en éval (principe 2 ; évaluation
+  // exigeante, tours 1 à 4). L'information reste dans la fiche.
+  cartesRetirees: ["Qui a inventé le calcul différentiel ?"],
   fiche: {
     sections: [
       {

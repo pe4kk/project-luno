@@ -352,7 +352,7 @@ export function Revision({
       )}
       {/* Quatre réponses, comme Anki : le délai affiché sous chaque bouton dit quand la
           carte reviendra. « Difficile » la ramène plus tôt, « Facile » l'espace plus vite. */}
-      <ZoneAction cle={retournee ? carte.id + "r" : carte.id} className="mt-6 grid grid-cols-4 gap-2">
+      <ZoneAction cle={retournee ? carte.id + "r" : carte.id} pasAuDebut className="mt-6 grid grid-cols-4 gap-2">
         {NOTES.map(({ note, label, classe }) => (
           <Bouton
             key={note}

@@ -7,6 +7,7 @@ import { ArrowLeft, Check, ChevronRight, Clock, Eye, PencilLine } from "lucide-r
 import { formule } from "@/components/Formule";
 import { DessinSchema } from "@/components/Schema";
 import { SaisieFormule } from "@/components/SaisieFormule";
+import { useSynchro } from "@/lib/synchro";
 import { ecrireGrille, GrilleAvancement, lireGrille } from "@/components/Avancement";
 import { Bouton, Carte, ZoneAction, pluriel } from "@/components/ui";
 import { EXOS_TYPES } from "@/contenu/exos-types";
@@ -171,6 +172,7 @@ const VUES = [
 type Vue = (typeof VUES)[number]["id"];
 
 function VueExo({ chapitre, matiere, et, exo }: { chapitre: Chapitre; matiere: Matiere; et: ExosTypes; exo: ExoType }) {
+  const connecte = useSynchro((e) => Boolean(e.session));
   const router = useRouter();
   const params = useSearchParams();
   const vue: Vue = (VUES.find((v) => v.id === params.get("v"))?.id ?? "sujet") as Vue;
@@ -250,7 +252,8 @@ function VueExo({ chapitre, matiere, et, exo }: { chapitre: Chapitre; matiere: M
       {vue === "copie" && (
         <div className="grid grid-cols-1 gap-4">
           <p className="text-[14px] leading-relaxed text-muted">
-            Rédige comme sur ta copie. Tout est enregistré au fur et à mesure, sur tous tes appareils.
+            Rédige comme sur ta copie. Tout est enregistré au fur et à mesure
+            {connecte ? ", sur tous tes appareils." : " dans ce navigateur (connecte-toi dans « Mes données » pour le retrouver ailleurs)."}
           </p>
           {exo.questions.map((q, i) => (
             <div key={i} className="grid min-w-0 grid-cols-1 gap-2 rounded-[16px] border border-line bg-surface p-4">

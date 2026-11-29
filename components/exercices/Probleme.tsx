@@ -7,10 +7,10 @@ import { BookOpen, Check, CheckCircle2, ChevronRight, Eye, PenLine, RotateCcw, X
 import { aDesBonus, aEncadre, formule } from "@/components/Formule";
 import { DessinSchema } from "@/components/Schema";
 import { SaisieFormule } from "@/components/SaisieFormule";
-import { Bouton, BoutonIcone } from "@/components/ui";
+import { Bouton, BoutonIcone, ZoneAction } from "@/components/ui";
 import { estScientifique, versNotation } from "@/lib/saisie";
 import { useLuno } from "@/lib/store";
-import type { Probleme } from "@/lib/types";
+import type { Chapitre, Probleme } from "@/lib/types";
 
 const pointsEtape = (e: Probleme["etapes"][number]) => e.points ?? 1;
 
@@ -35,15 +35,36 @@ export function lireResultats(): Record<string, ResultatSujet> {
     return {};
   }
 }
-function garderResultat(id: string, r: ResultatSujet) {
-  try {
-    const tous = lireResultats();
-    if (!tous[id] || r.score / r.total >= tous[id].score / tous[id].total) tous[id] = r;
-    localStorage.setItem(CLE_RESULTATS, JSON.stringify(tous));
-  } catch {
-    /* stockage indisponible : on n'affiche simplement pas « Fait » */
-  }
+/**
+ * Les résultats de Rédiger : ceux des données synchronisées (`redige`, depuis le 2026-11-29 :
+ * tour 4, ils restaient dans un seul navigateur), plus les anciens gardés dans ce navigateur.
+ */
+export function resultatsRedige(redige: Record<string, ResultatSujet> | undefined): Record<string, ResultatSujet> {
+  const tous = { ...lireResultats() };
+  for (const [k, r] of Object.entries(redige ?? {})) if (!tous[k] || r.score / r.total >= tous[k].score / tous[k].total) tous[k] = r;
+  return tous;
 }
+/** Sans accents ni majuscules, pour comparer des mots. */
+const plat = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const MOTS_COURANTS = new Set("comment quelle quelles quels pourquoi qu'est entre apres avant depuis contre pendant toute toutes leurs autres cette elles notre votre".split(" "));
+
+/**
+ * Le vocabulaire d'un chapitre : mots de 5 lettres et plus des rectos, des termes définis et
+ * des dates. Une étape de rédaction doit en contenir pour compter (tour 4, S2 : du faux texte
+ * avec « 1789 » obtenait 21/21).
+ */
+export function vocabulaireDe(c: Chapitre): string[] {
+  const textes = [
+    ...c.flashcards.map((f) => f.recto),
+    ...(c.definitions ?? []).map((d) => d.terme),
+    ...(c.dates ?? []).map((d) => d.evenement),
+  ];
+  const mots = new Set<string>();
+  for (const t of textes)
+    for (const m of plat(t).split(/[^a-z0-9]+/)) if (m.length >= 5 && !MOTS_COURANTS.has(m)) mots.add(m);
+  return [...mots];
+}
+
 const chrono = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
 /** Un sujet a deux modes s'il a des étapes propres à un mode ou une version développée. */
@@ -75,10 +96,13 @@ export function LecteurProbleme({
   probleme,
   matiereId,
   quitter,
+  vocabulaire = [],
 }: {
   probleme: Probleme;
   matiereId: string;
   quitter: () => void;
+  /** Mots du cours du chapitre (`vocabulaireDe`) : une étape rédigée doit en contenir. */
+  vocabulaire?: string[];
 }) {
   const deuxModes = aDeuxModes(probleme);
   const [mode, setMode] = useState<Mode>("plan");
@@ -89,6 +113,7 @@ export function LecteurProbleme({
       probleme={vue}
       matiereId={matiereId}
       quitter={quitter}
+      vocabulaire={vocabulaire}
       developpe={mode === "developpe"}
       selecteur={
         deuxModes ? (
@@ -124,14 +149,17 @@ function LecteurEtapes({
   quitter,
   developpe,
   selecteur,
+  vocabulaire,
 }: {
   probleme: Probleme;
   matiereId: string;
   quitter: () => void;
   developpe: boolean;
   selecteur: ReactNode;
+  vocabulaire: string[];
 }) {
   const ajouterErreurs = useLuno((s) => s.ajouterErreurs);
+  const garderRedige = useLuno((s) => s.garderRedige);
   const scientifique = estScientifique(useLuno((s) => s.matieres.find((m) => m.id === matiereId)?.nom));
   const n = probleme.etapes.length;
   const [etape, setEtape] = useState(0);
@@ -152,7 +180,13 @@ function LecteurEtapes({
     if (mots.length < seuil(e)) return true;
     if (scientifique) return false;
     if (new Set(mots).size < mots.length * 0.5) return true;
-    return /^Partie/.test(e.titre) && !/\b1[0-9]{3}\b|«/.test(reponses[i]);
+    if (/^Partie/.test(e.titre) && !/\b1[0-9]{3}\b|«/.test(reponses[i])) return true;
+    // Des mots du cours : 3 dans une partie, 2 dans l'introduction ou la conclusion, 1 ailleurs.
+    if (!vocabulaire.length) return false;
+    const dits = new Set(plat(reponses[i]).split(/[^a-z0-9]+/));
+    const duCours = vocabulaire.filter((m) => dits.has(m)).length;
+    const attendu = /^Partie/.test(e.titre) ? 3 : /^(Rédiger l|Conclusion)/.test(e.titre) ? 2 : 1;
+    return duCours < attendu;
   });
   // Chrono qui tourne depuis l'ouverture, comparé à la durée de l'épreuve (tour 2, N2).
   const [debut] = useState(() => Date.now());
@@ -181,10 +215,12 @@ function LecteurEtapes({
     e.criteres.filter((_, k) => vide[i] || !coches[i][k]).map((c) => ({ critere: c, etape: e })),
   );
   const etapesVides = probleme.etapes.filter((_, i) => vide[i]).map((e) => e.titre);
+  // Un sujet bâclé (moins d'un dixième de la durée de l'épreuve) n'est pas compté comme fait.
+  const tropRapide = !scientifique && cibleMin !== null && finEn !== null && finEn < cibleMin * 6;
   // Le résultat est gardé pour la liste des sujets (« Fait · 18/21 »).
   useEffect(() => {
-    if (!fini) return;
-    garderResultat(`${probleme.id}${developpe ? "-dev" : ""}`, {
+    if (!fini || tropRapide) return;
+    garderRedige(`${probleme.id}${developpe ? "-dev" : ""}`, {
       score: Math.round(obtenu * 2) / 2,
       total,
       le: new Date().toISOString().slice(0, 10),
@@ -354,7 +390,7 @@ function LecteurEtapes({
                       )}
                       {vide[etape] ? (
                         <p className="mt-4 rounded-xl bg-ink/5 px-3.5 py-2.5 text-[14px] leading-snug text-muted">
-                          Cette étape compte 0 : presque rien d&apos;écrit
+                          Cette étape compte 0 : trop peu écrit, pas assez de mots du cours
                           {/^Partie/.test(e.titre) ? ", ou aucun exemple daté ni citation" : ""}. Pour être noté, rédige
                           avant de regarder le corrigé.
                         </p>
@@ -390,6 +426,8 @@ function LecteurEtapes({
                           );
                         })}
                       </ul>
+                      {/* Le bouton redéfile au-dessus de la barre du bas quand on coche (tour 4, S14). */}
+                      <ZoneAction cle={`${etape}-${vu[etape]}-${coches[etape].filter(Boolean).length}`}>
                       <Bouton
                         className="mt-4 w-full"
                         onClick={() => {
@@ -405,6 +443,7 @@ function LecteurEtapes({
                           "Voir mon résultat"
                         )}
                       </Bouton>
+                      </ZoneAction>
                     </motion.div>
                   )}
                 </>
@@ -426,7 +465,13 @@ function LecteurEtapes({
             {!scientifique && finEn !== null && (
               <p className="mt-2 text-[13.5px] text-muted">
                 Temps : {chrono(finEn)}
-                {cibleMin ? (finEn > cibleMin * 60 ? ` · plus que les ${probleme.duree?.replace(/\s*\(.*\)/, "")} de l'épreuve` : " · dans le temps de l'épreuve") : ""}
+                {tropRapide
+                  ? " · trop rapide pour compter : ce sujet n'est pas marqué « Fait »"
+                  : cibleMin
+                    ? finEn > cibleMin * 60
+                      ? ` · plus que les ${probleme.duree?.replace(/\s*\(.*\)/, "")} de l'épreuve`
+                      : " · dans le temps de l'épreuve"
+                    : ""}
               </p>
             )}
             {etapesVides.length > 0 && (
