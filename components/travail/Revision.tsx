@@ -4,13 +4,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { Check, EyeOff, HelpCircle, Undo2, X } from "lucide-react";
-import { chargeParJour, cleCarte, encre, estSangsue, optionsDe, pastel, prochaineRevision, useLuno, type NoteCarte } from "@/lib/store";
+import { chargeParJour, cleCarte, encre, estSangsue, limiteAvantEval, optionsDe, pastel, prochaineRevision, useLuno, type NoteCarte } from "@/lib/store";
 import { FenetreExplication } from "./Explications";
 import { Bouton, BoutonIcone, ZoneAction, pluriel } from "@/components/ui";
 import { formule } from "@/components/Formule";
 import { DessinSchema } from "@/components/Schema";
 import { Emoji } from "@/components/Emoji";
 import { Curseur } from "@/components/Curseur";
+import { importanceDe } from "@/lib/importance";
 
 /** Mélange de Fisher-Yates : chaque ordre a la même chance. */
 function melanger<T>(liste: T[]): T[] {
@@ -43,7 +44,7 @@ export function Revision({
   cartes: CarteARevoir[];
   terminer: () => void;
 }) {
-  const { chapitres, matieres, noterFlashcard, annulerRevision, suspendreCarte, importanceCarte, reglages } = useLuno();
+  const { chapitres, matieres, dsts, noterFlashcard, annulerRevision, suspendreCarte, importanceCarte, reglages } = useLuno();
   // Délais affichés sous les boutons : mêmes réglages et même étalement que la vraie réponse.
   const options = useMemo(() => ({ ...optionsDe(reglages), charge: chargeParJour(chapitres) }), [reglages, chapitres]);
   const [explication, setExplication] = useState<string | null>(null);
@@ -105,6 +106,9 @@ export function Revision({
   const chapitre =
     courant && chapitres.find((c) => c.id === courant.chapitreId);
   const carte = chapitre?.flashcards.find((f) => f.id === courant.carteId);
+  // La veille de l'éval de son chapitre au plus tard (demandé le 2026-11-30).
+  const avantEval = carte ? limiteAvantEval(carte, chapitres, dsts) : undefined;
+  const optionsCarte = { ...options, limite: avantEval?.jours };
   const matiere = chapitre && matieres.find((m) => m.id === chapitre.matiereId);
   const couleur = matiere?.couleur ?? "#b5573d";
   const fini = index >= paquet.length;
@@ -118,7 +122,7 @@ export function Revision({
       // Le retour ne compte pas une deuxième fois dans la répétition espacée : il sert
       // seulement à revoir la carte tant qu'elle est fraîche.
       if (!courant.retour) {
-        const revient = carte && prochaineRevision(carte, note, options).intervalle === 0;
+        const revient = carte && prochaineRevision(carte, note, optionsCarte).intervalle === 0;
         noterFlashcard(courant.chapitreId, courant.carteId, note);
         // « Difficile » n'est pas « su du premier coup ».
         if (note >= 2) setSues((n) => n + 1);
@@ -364,7 +368,7 @@ export function Revision({
           >
             <span className="text-[14px] font-semibold leading-tight">{label}</span>
             <span className="text-[11.5px] font-normal leading-tight opacity-80">
-              {delai(prochaineRevision(carte, note, options).intervalle)}
+              {delai(prochaineRevision(carte, note, optionsCarte).intervalle)}
             </span>
           </Bouton>
         ))}
@@ -375,21 +379,29 @@ export function Revision({
         <div className="mt-4 rounded-xl border border-line bg-surface px-3.5 py-3">
           <div className="flex items-baseline justify-between gap-3">
             <span className="text-[13.5px] font-semibold">Importance de cette carte</span>
-            <span className="text-[13.5px] font-semibold text-accent">{IMPORTANCES[(carte.importance ?? 2) - 1].nom}</span>
+            <span className="text-[13.5px] font-semibold text-accent">{IMPORTANCES[importanceDe(carte) - 1].nom}</span>
           </div>
           <Curseur
             key={carte.id}
             min={1}
             max={3}
-            value={carte.importance ?? 2}
+            value={importanceDe(carte)}
             onChange={(v) => importanceCarte(courant.chapitreId, courant.carteId, v as 1 | 2 | 3)}
             label="Importance de cette carte"
-            valueText={IMPORTANCES[(carte.importance ?? 2) - 1].nom}
+            valueText={IMPORTANCES[importanceDe(carte) - 1].nom}
             reperes
             className="mt-2"
           />
-          <p className="mt-2 text-[12.5px] leading-snug text-muted">{IMPORTANCES[(carte.importance ?? 2) - 1].aide}</p>
+          <p className="mt-2 text-[12.5px] leading-snug text-muted">
+            {carte.importance === undefined && importanceDe(carte) !== 2 ? "Choisie par Luno, d'après ton cours. " : ""}
+            {IMPORTANCES[importanceDe(carte) - 1].aide}
+          </p>
         </div>
+      )}
+      {retournee && avantEval && (
+        <p className="mt-2 text-[12.5px] leading-snug text-muted">
+          Éval de ce chapitre dans {avantEval.jours + 1} jours : la carte reviendra au plus tard la veille.
+        </p>
       )}
       {/* Raccourcis clavier, seulement avec une souris (évaluation exigeante, tour 1, P20). */}
       <p className="mt-2 hidden text-center text-[12px] text-muted [@media(hover:hover)_and_(pointer:fine)]:block">

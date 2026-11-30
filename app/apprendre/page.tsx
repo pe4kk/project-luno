@@ -72,8 +72,8 @@ function Apprendre() {
   return (
     <div>
       <EnTete
-        titre="Apprendre"
-        sousTitre="Des leçons pas à pas, rédigées pour toi sur le sujet de ton choix."
+        titre="Leçons"
+        sousTitre="Des leçons pas à pas et des méthodes, rédigées pour toi sur le sujet de ton choix."
       />
       <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
         <div>

@@ -23,6 +23,7 @@ import type {
 import { dansJours, joursAvant, todayISO } from "./dates";
 import { delaiPour, reviser, type EtatFsrs, type Grade } from "./fsrs";
 import { reconnaitreDate } from "./echeance";
+import { importanceDe } from "./importance";
 import {
   CALENDRIER_EVENEMENTS,
   CALENDRIER_MATIERES,
@@ -201,7 +202,29 @@ export type OptionsRevision = {
   retention?: number;
   /** Nombre de cartes déjà prévues par date (AAAA-MM-JJ), pour étaler la charge. */
   charge?: Map<string, number>;
+  /**
+   * Délai le plus long permis, en jours : la carte revient au plus tard la veille de l'éval de
+   * son chapitre (`limiteAvantEval()`, demandé le 2026-11-30).
+   */
+  limite?: number;
 };
+
+/**
+ * Jours avant la veille de la prochaine éval qui porte sur cette carte (un de ses chapitres,
+ * ou une carte identique d'un autre chapitre). `undefined` s'il n'y en a pas, ou si l'éval
+ * est demain : la carte revient alors comme d'habitude.
+ */
+export function limiteAvantEval(f: Flashcard, chapitres: Chapitre[], dsts: Dst[]): { jours: number; dst: Dst } | undefined {
+  const cle = cleCarte(f);
+  const ids = new Set(chapitres.filter((c) => c.flashcards.some((x) => x.id === f.id || cleCarte(x) === cle)).map((c) => c.id));
+  let meilleur: { jours: number; dst: Dst } | undefined;
+  for (const d of dsts) {
+    const reste = joursAvant(d.date);
+    if (reste < 2 || !d.chapitreIds.some((id) => ids.has(id))) continue;
+    if (!meilleur || reste - 1 < meilleur.jours) meilleur = { jours: reste - 1, dst: d };
+  }
+  return meilleur;
+}
 
 /**
  * Étalement de la charge (comme Anki) : un délai de 3 jours ou plus peut bouger d'environ
@@ -227,9 +250,10 @@ function etaler(intervalle: number, charge?: Map<string, number>) {
  * Taux de réussite visé pour une carte : celui des réglages (90 % par défaut), plus haut pour
  * une carte essentielle (elle revient plus souvent), plus bas pour une carte secondaire.
  */
-export function retentionCarte(f: Pick<Flashcard, "importance">, base = 0.9) {
-  if (f.importance === 3) return Math.min(0.97, base + 0.05);
-  if (f.importance === 1) return Math.max(0.75, base - 0.1);
+export function retentionCarte(f: Pick<Flashcard, "importance" | "recto">, base = 0.9) {
+  const i = importanceDe(f);
+  if (i === 3) return Math.min(0.97, base + 0.05);
+  if (i === 1) return Math.max(0.75, base - 0.1);
   return base;
 }
 
@@ -254,7 +278,9 @@ export function prochaineRevision(f: Flashcard, note: boolean | NoteCarte, o: Op
     revueLe: aujourdhui,
   };
   if (g === 1) return { ...base, niveau: 1 as const, intervalle: 0, echeance: aujourdhui };
-  const intervalle = etaler(delaiPour(suivant.stabilite, retentionCarte(f, o.retention)), o.charge);
+  let intervalle = etaler(delaiPour(suivant.stabilite, retentionCarte(f, o.retention)), o.charge);
+  // Toujours une révision avant l'éval de son chapitre, au plus tard la veille.
+  if (o.limite !== undefined && o.limite >= 1 && intervalle > o.limite) intervalle = o.limite;
   return { ...base, niveau: 2 as const, intervalle, echeance: dansJours(intervalle) };
 }
 
@@ -358,7 +384,7 @@ export const useLuno = create<Etat>()(
       },
       importanceCarte: (id, carteId, importance) =>
         set((s) => ({
-          chapitres: majCarte(s.chapitres, id, carteId, (f) => ({ ...f, importance: importance === 2 ? undefined : importance })),
+          chapitres: majCarte(s.chapitres, id, carteId, (f) => ({ ...f, importance })),
         })),
       suspendreCarte: (id, carteId, suspendue) =>
         set((s) => ({ chapitres: majCarte(s.chapitres, id, carteId, (f) => ({ ...f, suspendue: suspendue || undefined })) })),
@@ -644,7 +670,11 @@ export const useLuno = create<Etat>()(
           pileAnnulation.push({ chapitres: s.chapitres, jour: s.jour, revisions: s.revisions ?? [] });
           if (pileAnnulation.length > 30) pileAnnulation.shift();
           const n: NoteCarte = note === true ? 2 : note === false ? 0 : note;
-          const suite = prochaineRevision(carte, n, { ...optionsDe(s.reglages), charge: chargeParJour(s.chapitres) });
+          const suite = prochaineRevision(carte, n, {
+            ...optionsDe(s.reglages),
+            charge: chargeParJour(s.chapitres),
+            limite: limiteAvantEval(carte, s.chapitres, s.dsts)?.jours,
+          });
           const chapitre = s.chapitres.find((c) => c.id === id);
           const entree: EntreeRevision = {
             id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`,

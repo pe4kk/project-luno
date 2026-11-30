@@ -51,9 +51,20 @@ export function revisionDuJour(
 
   const revues: CarteDuJour[] = [];
   const nouvelles: CarteDuJour[] = [];
+  // La veille d'une éval, une carte de ses chapitres déjà sue mais prévue après l'éval revient
+  // quand même, si elle n'a pas été revue depuis 3 jours (demandé le 2026-11-30 : chaque carte
+  // doit revenir au moins une fois avant l'éval).
+  const veille = new Map<string, string>();
+  for (const d of dsts) if (joursAvant(d.date) === 1) for (const id of d.chapitreIds) veille.set(id, d.date);
+  const aRattraper = (c: Chapitre, f: Chapitre["flashcards"][number]) => {
+    const date = veille.get(c.id);
+    return (
+      !!date && !f.suspendue && f.niveau > 0 && f.echeance >= date && (!f.revueLe || -joursAvant(f.revueLe) >= 3)
+    );
+  };
   for (const c of ordonnes)
     for (const f of c.flashcards) {
-      if (!estDue(f)) continue;
+      if (!estDue(f) && !aRattraper(c, f)) continue;
       (f.niveau === 0 ? nouvelles : revues).push({ chapitreId: c.id, carteId: f.id });
     }
 

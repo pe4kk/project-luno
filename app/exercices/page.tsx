@@ -269,13 +269,13 @@ function ModeSerie({
         <EtatVide
           icone={<Target size={26} />}
           titre="Pas encore de quoi s'exercer"
-          texte={`Il faut un chapitre avec des exercices rédigés par Claude, ou au moins ${MIN_CARTES_QCM} flashcards. Tout part de ton cours, dans l'onglet Travail.`}
+          texte={`Il faut un chapitre avec des exercices rédigés par Claude, ou au moins ${MIN_CARTES_QCM} flashcards. Tout part de ton cours, dans l'onglet Matières.`}
           action={
             <Link
               href="/travail"
               className="inline-flex min-h-11 items-center rounded-[10px] bg-ink px-4 text-[14.5px] font-medium text-bg"
             >
-              Aller dans Travail
+              Aller dans Matières
             </Link>
           }
         />

@@ -34,8 +34,8 @@ const ONGLETS = [
   { href: "/", label: "Accueil", icone: Home },
   { href: "/calendrier", label: "Calendrier", icone: CalendarDays },
   { href: "/taches", label: "À faire", icone: ListTodo },
-  { href: "/travail", label: "Travail", icone: BookOpen },
-  { href: "/apprendre", label: "Apprendre", icone: GraduationCap },
+  { href: "/travail", label: "Matières", icone: BookOpen },
+  { href: "/apprendre", label: "Leçons", icone: GraduationCap },
   { href: "/exercices", label: "S'exercer", icone: Target },
 ];
 

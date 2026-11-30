@@ -289,7 +289,7 @@ export function etapes(
         {
           id: "problemes",
           titre: "Rédiger un sujet (introduction et plan détaillé)",
-          detail: "Introduction et plan détaillé au brouillon, puis compare au corrigé étape par étape. Relis d'abord la méthode dans Apprendre → Méthodes.",
+          detail: "Introduction et plan détaillé au brouillon, puis compare au corrigé étape par étape. Relis d'abord la méthode dans Leçons → Méthodes.",
           href: exos("problemes"),
           // 45 min de rédaction, 20 pour comparer au corrigé et corriger son plan.
           minutes: 65,

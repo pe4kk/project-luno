@@ -15,8 +15,8 @@ import { DecouverteDuJour } from "@/components/Decouverte";
 const RACCOURCIS = [
   { href: "/calendrier", titre: "Calendrier", texte: "Note tes DST", icone: CalendarDays, couleur: "#b5573d" },
   { href: "/taches", titre: "À faire", texte: "Tes devoirs à ne pas oublier", icone: ListTodo, couleur: "#7d9a84" },
-  { href: "/travail", titre: "Travail", texte: "Cours, flashcards et fiches", icone: BookOpen, couleur: "#55555c" },
-  { href: "/apprendre", titre: "Apprendre", texte: "Des leçons pas à pas", icone: GraduationCap, couleur: "#c98b6b" },
+  { href: "/travail", titre: "Matières", texte: "Cours, flashcards et fiches", icone: BookOpen, couleur: "#55555c" },
+  { href: "/apprendre", titre: "Leçons", texte: "Des leçons pas à pas et des méthodes", icone: GraduationCap, couleur: "#c98b6b" },
   { href: "/exercices", titre: "S'exercer", texte: "Des exercices corrigés", icone: Target, couleur: "#8a5a78" },
   { href: "/preparer", titre: "Préparer une éval", texte: "Ton programme jour par jour", icone: ClipboardCheck, couleur: "#6f8fae" },
 ];

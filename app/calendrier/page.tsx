@@ -98,7 +98,7 @@ export default function Calendrier() {
         <EtatVide
           icone={<CalendarDays size={26} />}
           titre="Commence par créer une matière"
-          texte="Chaque DST est rattaché à une matière. Reprends le calendrier du lycée ci-dessus, ou crée tes matières dans l'onglet Travail."
+          texte="Chaque DST est rattaché à une matière. Reprends le calendrier du lycée ci-dessus, ou crée tes matières dans l'onglet Matières."
           action={
             <>
               <Link

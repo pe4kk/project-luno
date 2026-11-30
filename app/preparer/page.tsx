@@ -328,7 +328,7 @@ function Programme({ dst }: { dst: Dst }) {
         <p className="rounded-[18px] border border-dashed border-line px-5 py-4 text-[14.5px] text-muted">
           Il n&apos;y a pas encore de chapitre en {m?.nom}. Ajoute ton cours dans{" "}
           <Link href="/travail" className="font-semibold text-accent underline-offset-2 hover:underline">
-            Travail
+            Matières
           </Link>{" "}
           (ou envoie-le à Claude), puis reviens ici.
         </p>

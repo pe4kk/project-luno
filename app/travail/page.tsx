@@ -380,7 +380,7 @@ function Travail() {
         ) : (
           <motion.div key="matieres" {...glisse}>
             <EnTete
-              titre="Travail"
+              titre="Matières"
               sousTitre="Tes matières, leurs chapitres, tes cours, flashcards et fiches."
               action={
                 <div className="flex flex-wrap gap-2">

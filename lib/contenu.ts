@@ -190,7 +190,7 @@ export function demandeLecon(
     `Sujet : ${sujet}`,
     `Niveau : ${niveau}`,
     precision.trim() ? `Précision : ${precision.trim()}` : "",
-    "Demande : une leçon pas à pas pour l'onglet Apprendre.",
+    "Demande : une leçon pas à pas pour l'onglet Leçons.",
   ]
     .filter(Boolean)
     .join("\n");
