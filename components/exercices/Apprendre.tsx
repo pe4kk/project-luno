@@ -432,6 +432,8 @@ function Question({
   const [justes, setJustes] = useState<boolean[] | null>(null);
   // Trous faux : l'élève peut dire qu'il avait un mot de même sens avant que ça compte.
   const [aTrancher, setATrancher] = useState(false);
+  // « Mots pas pertinents » : on montre les mots cachés, l'élève touche ceux qui ne vont pas.
+  const [choixExclus, setChoixExclus] = useState<Set<number> | null>(null);
   const carte = q.carte;
   const resultat = useMemo(() => (compare ? comparer(saisie, carte.verso, carte.recto) : null), [compare, saisie, carte.verso, carte.recto]);
   useEffect(() => {
@@ -605,18 +607,68 @@ function Question({
               </div>
             </ZoneAction>
           )}
-          {verdict === null && !aTrancher && (
+          {verdict === null && !aTrancher && !choixExclus && (
             <div className="mt-3 flex flex-wrap gap-2">
               <Bouton type="submit">Vérifier</Bouton>
               <Bouton type="button" variante="fantome" onClick={() => verifierTrous(true)}>
                 Je ne sais pas
               </Bouton>
               {/* Demandé le 2026-11-30 : des mots cachés qu'on ne peut pas deviner ni qu'il faut
-                  savoir (« unité nationale », « la Constitution ») ; d'autres mots, ou « De tête ». */}
-              <Bouton type="button" variante="fantome" className="!text-muted" onClick={() => pasPertinents(q.trous!)}>
+                  savoir (« unité nationale », « la Constitution ») ; l'élève choisit lesquels. */}
+              <Bouton
+                type="button"
+                variante="fantome"
+                className="!text-muted"
+                onClick={() => setChoixExclus(new Set(q.trous!.length === 1 ? [0] : []))}
+              >
                 Mots pas pertinents
               </Bouton>
             </div>
+          )}
+          {verdict === null && choixExclus && (
+            <ZoneAction cle="exclus" className="mt-3 grid gap-2.5 rounded-xl border border-line p-3.5">
+              <p className="text-[13.5px] font-semibold">Touche les mots qui ne sont pas pertinents à apprendre :</p>
+              <div className="flex flex-wrap gap-2">
+                {q.trous.map((t, i) => {
+                  const choisi = choixExclus.has(i);
+                  return (
+                    <button
+                      key={t + i}
+                      type="button"
+                      aria-pressed={choisi}
+                      onClick={() =>
+                        setChoixExclus((s) => {
+                          const n = new Set(s);
+                          if (n.has(i)) n.delete(i);
+                          else n.add(i);
+                          return n;
+                        })
+                      }
+                      className={`min-h-10 rounded-full border px-3.5 text-[14.5px] font-semibold transition-colors ${
+                        choisi ? "border-bad bg-bad/10 text-bad line-through" : "border-line text-ink"
+                      }`}
+                    >
+                      {t}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Bouton
+                  type="button"
+                  disabled={choixExclus.size === 0}
+                  onClick={() => pasPertinents(q.trous!.filter((_, i) => choixExclus.has(i)))}
+                >
+                  Ne plus les cacher
+                </Bouton>
+                <Bouton type="button" variante="fantome" onClick={() => setChoixExclus(null)}>
+                  Annuler
+                </Bouton>
+              </div>
+              <p className="text-[12.5px] leading-snug text-muted">
+                Luno ne cachera plus ces mots sur cette carte et repose la question. Rien ne compte comme raté.
+              </p>
+            </ZoneAction>
           )}
           {verdict !== null && justes && q.trous.length > 1 && (
             <p className="mt-2 text-[13.5px] text-muted">

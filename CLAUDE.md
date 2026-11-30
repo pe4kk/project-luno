@@ -23,7 +23,10 @@ ouverte sur ce dépôt. Il sert de mémoire entre les conversations.
   <date de la dernière lecture>` (signalements « pas claire / inutile / trop facile /
   corrigé faux », cartes souvent ratées, réponses fausses). Corriger les cartes visées
   (reformuler, `renommages.ts`, `hors-quiz.ts`, verso), en tirer une règle si le défaut
-  se répète, puis noter ici la date de lecture. Dernière lecture : 2026-11-14 (vide) ; le 2026-11-22, des réponses de physique y attendent (pas encore traitées).
+  se répète, puis noter ici la date de lecture. **Signalements « Mots pas pertinents »** (remarque « Mots cachés
+  pas pertinents : … ») : ajouter les mots à `contenu/trous-exclus.ts` (pour tout le monde), se demander pourquoi
+  ces mots étaient mauvais, et quand une raison revient, en faire une règle dans `trousPour()` (noter la règle et
+  ses exemples en tête de `trous-exclus.ts`). Dernière lecture : 2026-11-14 (vide) ; le 2026-11-22, des réponses de physique y attendent (pas encore traitées).
 
 ## Objectif du projet
 
@@ -476,6 +479,9 @@ fiches de révision ; le slider règle la longueur de la fiche.
     d'autres mots ou passe à « De tête », rien ne compte comme raté, signal « inutile » dans le journal) ; une
     question de date (« Quand… ? », `demandeUneDate()`) est juste si la réponse contient la bonne date (`datesDe()`,
     « 28 juillet 1794 » ou « 28/07/1794 », `dateJuste` de `comparer()`), le cours complet reste affiché.
+    « Mots pas pertinents » montre les mots cachés en pastilles : l'élève touche ceux qui ne vont pas, puis « Ne
+    plus les cacher » (seulement ceux-là). Liste commune `contenu/trous-exclus.ts` ; première règle : jamais un mot
+    entre parenthèses.
     **À voir plus tard (dit par lui)** : certaines définitions devraient rester au texte à trous au lieu d'être
     récitées en entier.
   - **Saisie de formules au téléphone** (`components/SaisieFormule.tsx`,

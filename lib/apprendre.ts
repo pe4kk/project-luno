@@ -1,5 +1,6 @@
 import { todayISO } from "./dates";
 import { melanger, simplifier } from "./contenu";
+import { TROUS_EXCLUS } from "@/contenu/trous-exclus";
 import { sansMiseEnForme } from "@/components/Formule";
 import type { Chapitre, Flashcard } from "./types";
 import { CARTES_HORS_QUIZ, CHAPITRES_HORS_QUIZ } from "@/contenu/hors-quiz";
@@ -252,10 +253,18 @@ function trousPour(carte: Flashcard, vocabulaire: Set<string>, rectos: Set<strin
   // (compté dans tout le texte : `cles` est déjà dédoublonné ; tour 2, N10).
   const motsTexte = simplifier(texte).split(/[^a-z0-9]+/).filter(Boolean);
   const fois = (m: string) => motsTexte.filter((x) => memeMot(x, simplifier(m))).length;
-  const exclus = new Set(carte.trousExclus ?? []);
+  // Mots écartés par l'élève (« Mots pas pertinents ») ou par Claude après ses signalements.
+  const exclus = new Set([...(carte.trousExclus ?? []), ...(TROUS_EXCLUS[carte.recto.trim().toLowerCase()] ?? [])]);
+  // Règle tirée des signalements : jamais un mot entre parenthèses (détail ou exemple).
+  const entreParentheses = (m: string) => {
+    const i = positionMot(texte, m);
+    if (i < 0) return false;
+    const avant = texte.slice(0, i);
+    return avant.lastIndexOf("(") > avant.lastIndexOf(")");
+  };
   const duCours = cles.filter((m) => {
     const s = simplifier(m);
-    if (exclus.has(s)) return false;
+    if (exclus.has(s) || entreParentheses(m)) return false;
     const deRecto = [...rectos].some((v) => memeMot(s, v));
     return (
       !/ment$/i.test(m) &&
