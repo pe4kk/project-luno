@@ -25,6 +25,7 @@ import {
   decouperTrous,
   estQuestion,
   motsCles,
+  sansExemples,
   preparerNotion,
   repartition,
   synonymes,
@@ -405,7 +406,6 @@ function Question({
   couleur,
   repondre,
   vocabulaire,
-  termes,
   suivant,
   signaler,
   pasPertinents,
@@ -442,7 +442,6 @@ function Question({
 
   const [idJournal, setIdJournal] = useState<string | null>(null);
   const [etat, setEtat] = useState<EtatReponse | null>(null);
-  const [confirmer, setConfirmer] = useState(false);
   const decider = (reussi: boolean, reponse = saisie) => {
     if (verdict !== null) return;
     setVerdict(reussi);
@@ -774,38 +773,23 @@ function Question({
                       </p>
                     )
                   ) : (
-                    <p className="text-[13.5px] text-muted">
-                      Mots clés retrouvés : {resultat.presents.size} / {resultat.cles.length}
-                      {resultat.manquants.length > 0 && (
-                        <>
-                          {" "}· il manque <span className="font-semibold text-bad">{resultat.manquants.slice(0, 6).join(", ")}</span>
-                        </>
-                      )}
-                    </p>
+                    <div className="grid gap-1 text-[13.5px] text-muted">
+                      <p>Mots clés retrouvés : {resultat.presents.size} / {resultat.cles.length}</p>
+                      {/* Les idées oubliées en entier plutôt qu'une liste de mots (« tend », « assimiler »
+                          seuls ne disent rien ; « il tend à assimiler sa volonté à la loi », si). */}
+                      {ideesOubliees(carte.verso, resultat.manquants).map((idee) => (
+                        <p key={idee}>
+                          Idée oubliée : <span className="font-semibold text-bad">« {idee} »</span>
+                        </p>
+                      ))}
+                    </div>
                   ))}
                 {verdict === null && (
                   <ZoneAction cle={resultat} className="flex flex-wrap items-center gap-2">
-                    {confirmer && (
-                      <p className="w-full text-[13.5px] font-semibold text-bad" role="alert">
-                        {resultat.presents.size} mot{resultat.presents.size > 1 ? "s" : ""} clé
-                        {resultat.presents.size > 1 ? "s" : ""} sur {resultat.cles.length}, et il manque « {resultat.manquants.slice(0, 3).join(" », « ")} ». Ton prof
-                        compterait-il vraiment juste ? Si oui, confirme.
-                      </p>
-                    )}
-                    <Bouton
-                      onClick={() => {
-                        // Auto-validation encadrée : sous 70 % des mots clés et sans la formule, on
-                        // demande une confirmation (l'élève se surnote facilement ; tour 2, N8 : à 5 sur
-                        // 10, l'idée centrale manquait).
-                        const formuleOk =
-                          resultat.dateJuste || (resultat.formules.length > 0 && resultat.formules.every((f) => f.trouvee));
-                        const duRecto = new Set(motsCles(carte.recto).map((m) => simplifier(m)));
-                        const termeManque = resultat.manquants.some((m) => termes.has(simplifier(m)) && !duRecto.has(simplifier(m)));
-                        if (!confirmer && !formuleOk && resultat.cles.length >= 3 && (resultat.part < 0.7 || termeManque)) setConfirmer(true);
-                        else decider(true);
-                      }}
-                    >
-                      <Check size={17} /> {confirmer ? "Oui, c'était juste" : "C'était juste"}
+                    {/* Plus de confirmation (demandé le 2026-11-30 : « je suis déjà honnête avec moi-même ») :
+                        les idées oubliées restent affichées au-dessus, l'élève tranche en un geste. */}
+                    <Bouton onClick={() => decider(true)}>
+                      <Check size={17} /> C&apos;était juste
                     </Bouton>
                     <Bouton variante="contour" onClick={() => decider(false)}>
                       Presque : à revoir
@@ -1006,4 +990,21 @@ function Ligne({ couleur, label, n }: { couleur: string; label: string; n: numbe
       <span className="font-semibold tabular-nums">{n}</span>
     </li>
   );
+}
+
+/**
+ * Les morceaux du cours (séparés par la ponctuation) où l'élève a oublié l'essentiel : au moins
+ * deux mots clés manquants et plus de manquants que de retrouvés dans le morceau.
+ */
+function ideesOubliees(verso: string, manquants: string[]): string[] {
+  const manque = new Set(manquants.map((m) => simplifier(m)));
+  return sansExemples(sansMiseEnForme(verso))
+    .split(/[;:.!?]|,\s+|\s+et\s+/)
+    .map((m) => m.trim())
+    .filter((m) => {
+      const cles = motsCles(m).map((x) => simplifier(x));
+      const absents = cles.filter((x) => manque.has(x)).length;
+      return absents >= 2 && absents > cles.length - absents;
+    })
+    .slice(0, 3);
 }

@@ -469,7 +469,8 @@ fiches de révision ; le slider règle la longueur de la fiche.
     vocabulaire, notions voisines (« terrestre », « héliocentrique ») ; correction De tête
     sans les exemples, avec synonymes (`SYNONYMES` de `lib/apprendre.ts`), flèches de vecteur
     et parenthésage exigés ; « C'était juste » demande une confirmation sous la moitié des
-    mots clés ; « J'avais juste » (texte à trous) refusé si le mot écrit est un autre terme
+    mots clés (**confirmation retirée le 2026-11-30**, demandé : « je suis déjà honnête avec moi-même » ; à la place,
+    « Idée oubliée : « … » », le morceau du cours où l'essentiel manque, `ideesOubliees()`) ; « J'avais juste » (texte à trous) refusé si le mot écrit est un autre terme
     du cours ou déjà dans la phrase. Le 2026-11-29 : jamais caché une préposition, un adverbe, un mot banal
     (`JAMAIS_TROU`), un verbe conjugué hors vocabulaire des rectos, ni un mot écrit deux fois dans la réponse ;
     les termes des rectos d'abord ; deux notions complétées plus tôt dans la journée reviennent « De tête » dès le
