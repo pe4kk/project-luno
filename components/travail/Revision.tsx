@@ -3,7 +3,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
-import { Check, EyeOff, HelpCircle, Undo2, X } from "lucide-react";
+import { Check, ChevronDown, EyeOff, HelpCircle, Undo2, X } from "lucide-react";
+import { comparer, estQuestion } from "@/lib/apprendre";
+import { contexteCarte, joursReussis } from "@/lib/parties";
+import { estScientifique } from "@/lib/saisie";
 import { chargeParJour, cleCarte, encre, estSangsue, limiteAvantEval, optionsDe, pastel, prochaineRevision, useLuno, type NoteCarte } from "@/lib/store";
 import { FenetreExplication } from "./Explications";
 import { Bouton, BoutonIcone, ZoneAction, pluriel } from "@/components/ui";
@@ -44,7 +47,7 @@ export function Revision({
   cartes: CarteARevoir[];
   terminer: () => void;
 }) {
-  const { chapitres, matieres, dsts, noterFlashcard, annulerRevision, suspendreCarte, importanceCarte, reglages } = useLuno();
+  const { chapitres, matieres, dsts, revisions, noterFlashcard, annulerRevision, suspendreCarte, importanceCarte, reglages } = useLuno();
   // Délais affichés sous les boutons : mêmes réglages et même étalement que la vraie réponse.
   const options = useMemo(() => ({ ...optionsDe(reglages), charge: chargeParJour(chapitres) }), [reglages, chapitres]);
   const [explication, setExplication] = useState<string | null>(null);
@@ -109,6 +112,12 @@ export function Revision({
   // La veille de l'éval de son chapitre au plus tard (demandé le 2026-11-30).
   const avantEval = carte ? limiteAvantEval(carte, chapitres, dsts) : undefined;
   const optionsCarte = { ...options, limite: avantEval?.jours };
+  // Le passage de la fiche, ouvert d'office pour une carte ratée qui revient.
+  const [ouvertPour, setOuvertPour] = useState<string | null>(null);
+  const contexte = carte && chapitre ? contexteCarte(chapitre.fiche, carte) : null;
+  const contexteOuvert = carte ? (ouvertPour === carte.id ? true : ouvertPour === `x${carte.id}` ? false : !!courant?.retour) : false;
+  const reussis = carte ? Math.min(3, joursReussis(revisions ?? [], cleCarte(carte))) : 0;
+  const verifie = carte && essai.trim() ? comparer(essai, carte.verso) : null;
   const matiere = chapitre && matieres.find((m) => m.id === chapitre.matiereId);
   const couleur = matiere?.couleur ?? "#b5573d";
   const fini = index >= paquet.length;
@@ -258,9 +267,22 @@ export function Revision({
           <X size={18} />
         </BoutonIcone>
       </div>
-      <p className="mb-3 truncate text-[13px] text-muted">
-        <Emoji e={matiere?.emoji} /> {matiere?.nom} · {chapitre?.titre}
-      </p>
+      <div className="mb-3 flex items-center gap-3">
+        <p className="min-w-0 flex-1 truncate text-[13px] text-muted">
+          <Emoji e={matiere?.emoji} /> {matiere?.nom} · {chapitre?.titre}
+        </p>
+        {/* Jauge (demandé le 2026-11-30) : réussie de tête sur 3 jours différents = vraiment sue. */}
+        <span
+          className="flex shrink-0 items-center gap-1 text-[12px] font-semibold text-muted"
+          title="Jours où tu l'as sue de tête, depuis ton dernier oubli : à 3, elle est vraiment sue."
+          aria-label={`Sue de tête ${reussis} jour${reussis > 1 ? "s" : ""} sur 3`}
+        >
+          {[0, 1, 2].map((i) => (
+            <span key={i} className={`size-2 rounded-full ${i < reussis ? "bg-accent" : "border border-line bg-transparent"}`} />
+          ))}
+          <span className="ml-0.5">{reussis >= 3 ? "Sue" : `${reussis}/3`}</span>
+        </span>
+      </div>
 
       <AnimatePresence mode="wait">
         <motion.div
@@ -352,6 +374,16 @@ export function Revision({
           <p className="mt-4 rounded-xl bg-ink/5 px-3.5 py-2.5 text-[14.5px]">
             <span className="mr-1.5 text-[12px] font-semibold uppercase tracking-wider text-muted">Tu as écrit</span>
             {essai}
+            {verifie && verifie.cles.length > 0 && (
+              <span className="mt-1.5 block text-[13px] leading-snug">
+                <span className={verifie.part >= 0.6 ? "font-semibold text-ok" : "font-semibold text-bad"}>
+                  {verifie.presents.size} mot{verifie.presents.size > 1 ? "s" : ""} clé{verifie.presents.size > 1 ? "s" : ""} sur {verifie.cles.length}
+                </span>
+                {verifie.manquants.length > 0 && (
+                  <span className="text-muted"> · oublié{verifie.manquants.length > 1 ? "s" : ""} : {verifie.manquants.slice(0, 6).join(", ")}</span>
+                )}
+              </span>
+            )}
           </p>
         )
       )}
@@ -373,6 +405,41 @@ export function Revision({
           </Bouton>
         ))}
       </ZoneAction>
+      {/* « Pourquoi ? » (demandé à l'essai le 2026-11-30) : hors sciences, sur une réponse
+          développée, se dire pourquoi ou un exemple fait mieux retenir (interrogation élaborative). */}
+      {retournee && !estScientifique(matiere?.nom) && estQuestion(carte.recto) && carte.verso.split(/\s+/).length >= 12 && (
+        <p className="mt-3 text-center text-[13px] leading-snug text-muted">
+          Avant de te noter : peux-tu dire <strong className="font-semibold text-ink">pourquoi</strong>, avec un exemple daté ?
+        </p>
+      )}
+      {/* La carte dans son cours, sans quitter la révision (demandé le 2026-11-30). */}
+      {retournee && contexte && (
+        <div className="mt-4 rounded-xl border border-line bg-surface">
+          <button
+            type="button"
+            onClick={() => setOuvertPour(contexteOuvert ? `x${carte.id}` : carte.id)}
+            aria-expanded={contexteOuvert}
+            className="flex w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left text-[13.5px] font-semibold"
+          >
+            <span className="min-w-0">
+              Dans ta fiche <span className="font-normal text-muted">· {formule(contexte.titre)}</span>
+            </span>
+            <ChevronDown size={16} className={`shrink-0 transition-transform ${contexteOuvert ? "rotate-180" : ""}`} />
+          </button>
+          <div className="repli" data-ouvert={contexteOuvert}>
+            <div>
+              <ul className="grid gap-1.5 px-3.5 pb-3 text-[14px] leading-relaxed">
+                {contexte.points.map((t) => (
+                  <li key={t} className="flex gap-2">
+                    <span className="mt-[9px] size-1.5 shrink-0 rounded-full bg-accent" />
+                    <span>{formule(t)}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </div>
+      )}
       {/* Importance de la carte (demandé le 2026-11-30) : elle change le taux de réussite visé,
           donc les délais affichés sous les boutons, tout de suite. */}
       {retournee && courant && (

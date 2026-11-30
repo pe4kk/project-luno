@@ -79,3 +79,52 @@ export function aRetenirDe(fiche: Fiche, p: Partie | null | undefined): string[]
     return max > 0 && fois[ici] === max;
   });
 }
+
+/**
+ * Le passage de la fiche d'où vient une carte (demandé le 2026-11-30 : voir la carte dans son
+ * contexte sans quitter la révision) : la section qui partage le plus de mots rares avec la
+ * carte, et ses deux points les plus proches. `null` si rien ne correspond vraiment.
+ */
+export function contexteCarte(fiche: Fiche | null | undefined, carte: Flashcard) {
+  if (!fiche?.sections.length) return null;
+  const siens = new Set(mots(`${carte.recto} ${carte.verso}`));
+  if (!siens.size) return null;
+  // Un mot présent dans beaucoup de points compte peu.
+  const frequence = new Map<string, number>();
+  for (const s of fiche.sections)
+    for (const p of s.points) for (const m of new Set(mots(p.t))) frequence.set(m, (frequence.get(m) ?? 0) + 1);
+  const score = (t: string) => {
+    let n = 0;
+    for (const m of new Set(mots(t))) if (siens.has(m)) n += 1 / (frequence.get(m) ?? 1);
+    return n;
+  };
+  let meilleur: { section: Fiche["sections"][number]; points: { t: string; s: number }[]; total: number } | null = null;
+  for (const section of fiche.sections) {
+    const points = section.points.map((p) => ({ t: p.t, s: score(p.t) })).filter((p) => p.s > 0);
+    const total = points.reduce((n, p) => n + p.s, 0) + score(section.titre);
+    if (!meilleur || total > meilleur.total) meilleur = { section, points, total };
+  }
+  if (!meilleur || meilleur.total < 0.6) return null;
+  const garder = new Set(
+    [...meilleur.points].sort((a, b) => b.s - a.s).slice(0, 2).map((p) => p.t),
+  );
+  return {
+    titre: meilleur.section.titre,
+    // Dans l'ordre de la fiche.
+    points: meilleur.section.points.map((p) => p.t).filter((t) => garder.has(t)),
+  };
+}
+
+/**
+ * Réussites de tête d'une carte sur des jours différents, depuis son dernier oubli (pour la
+ * jauge de la révision : une carte est vraiment sue après 3 jours réussis, Rawson et Dunlosky).
+ */
+export function joursReussis(revisions: { carte: string; date: string; note: number }[], cle: string) {
+  const siennes = revisions.filter((r) => r.carte === cle).sort((a, b) => a.date.localeCompare(b.date));
+  const jours = new Set<string>();
+  for (const r of siennes) {
+    if (r.note === 0) jours.clear();
+    else jours.add(r.date.slice(0, 10));
+  }
+  return jours.size;
+}
