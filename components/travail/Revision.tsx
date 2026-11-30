@@ -5,7 +5,8 @@ import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { Check, ChevronDown, EyeOff, HelpCircle, Undo2, X } from "lucide-react";
 import { comparer, estQuestion } from "@/lib/apprendre";
-import { contexteCarte, joursReussis } from "@/lib/parties";
+import { contexteCarte, estDefinitionDuCours, joursReussis } from "@/lib/parties";
+import { MotPourMot } from "@/components/MotPourMot";
 import { estScientifique } from "@/lib/saisie";
 import { chargeParJour, cleCarte, encre, estSangsue, limiteAvantEval, optionsDe, pastel, prochaineRevision, useLuno, type NoteCarte } from "@/lib/store";
 import { FenetreExplication } from "./Explications";
@@ -330,6 +331,7 @@ export function Revision({
             >
               {/* La question reste visible au dos : on sait à quoi on répondait. */}
               <span className="text-[13px] font-semibold leading-snug text-muted">{formule(carte.recto)}</span>
+              {chapitre && estDefinitionDuCours(chapitre, carte) && <MotPourMot />}
               <span
                 className={
                   carte.schema

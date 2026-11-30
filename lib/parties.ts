@@ -128,3 +128,20 @@ export function joursReussis(revisions: { carte: string; date: string; note: num
   }
   return jours.size;
 }
+
+/**
+ * La carte reprend-elle mot pour mot une définition du cours (onglet Déf) ? Toute la
+ * définition, ou un passage exact de celle-ci (demandé le 2026-11-30 : un petit signe pour
+ * savoir quand c'est « une vraie définition du cours, mot pour mot »). Une reformulation, même
+ * fidèle, ne compte pas.
+ */
+export function estDefinitionDuCours(c: Pick<Chapitre, "definitions">, carte: Pick<Flashcard, "verso">) {
+  const net = (t: string) =>
+    t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[=_[\]{}*]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+  const v = net(carte.verso);
+  if (v.length < 12) return false;
+  return (c.definitions ?? []).some((d) => {
+    const t = net(d.texte);
+    return t === v || (t.length > 20 && t.includes(v));
+  });
+}

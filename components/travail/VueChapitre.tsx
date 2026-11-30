@@ -43,7 +43,8 @@ import {
   pluriel,
 } from "@/components/ui";
 import { Revision, type CarteARevoir } from "./Revision";
-import { aRetenirDe, partiesDuChapitre } from "@/lib/parties";
+import { aRetenirDe, estDefinitionDuCours, partiesDuChapitre } from "@/lib/parties";
+import { MotPourMot } from "@/components/MotPourMot";
 import { formule } from "@/components/Formule";
 import { DessinSchema } from "@/components/Schema";
 import { Curseur } from "@/components/Curseur";
@@ -652,6 +653,7 @@ function OngletFlashcards({
                   <span className="mt-1 block text-[14px] leading-snug text-muted">
                     {formule(c.verso)}
                   </span>
+                  {estDefinitionDuCours(chapitre, c) && <MotPourMot className="mt-2" />}
                   {c.schema && (
                     <DessinSchema
                       schema={c.schema}

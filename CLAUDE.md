@@ -719,6 +719,11 @@ fiches de révision ; le slider règle la longueur de la fiche.
     Pot-Bouille…) ; secondaire = `SECONDAIRES` (anecdotes, sondage, ressort, personnages de second plan) ; le choix
     de l'élève (`importance` 1 | 2 | 3) passe devant, avec « Choisie par Luno » tant qu'il n'a rien changé. Critère :
     « est-ce que ça tombera ? », pas la difficulté. Toute nouvelle carte : la marquer si elle n'est pas normale.
+  - **« Mot pour mot du cours »** (2026-11-30, demandé : un mini signe pour les vraies définitions du cours) :
+    `estDefinitionDuCours()` (`lib/parties.ts`, verso égal à une définition de l'onglet Déf ou passage exact de
+    celle-ci), `components/MotPourMot.tsx` (guillemets cuivrés, 11,5 px) sous la carte dans la liste et au dos en
+    révision. 57 cartes sur 354 seulement : 46 cartes-définitions reformulent la définition du prof (ex. Ancien
+    Régime, Absolutisme), à aligner si l'élève le veut.
   - **Toujours une révision avant l'éval** (2026-11-30, demandé) : `limiteAvantEval()` borne le délai à la veille de
     la prochaine éval d'un de ses chapitres (message sous la carte) ; la veille, `revisionDuJour()` reprend aussi
     les cartes déjà sues de ces chapitres prévues après l'éval et pas revues depuis 3 jours.
