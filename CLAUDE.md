@@ -898,7 +898,11 @@ un PDF ou une photo directement dans le chat.
   `physique-mouvement.ts`, `physique-methode.ts` (fiche « Rédiger comme ton
   prof l'attend » et leçon guidée du même nom), `maths-derivation.ts`
   (chapitre et leçon guidée ; schémas calculés dans `schemas-maths.ts`),
-  `histoire-terreur.ts` (Histoire-Géo, « La Convention et la Terreur
+  `maths-calculatrice.ts` (leçon méthode « Calculatrice · TI-83 Premium CE », 2026-11-30 : sa calculatrice est une
+  TI-83 Premium CE Édition Python ; chaque étape refaite par lui sur photos et vidéo : touche (−), PlySmlt2, menu
+  « CALCULER » (image, racine, minimum, maximum, dy/dx ; « Borne gauche ? », « Borne droite ? », « Valeur initiale ? »,
+  résultat « Zéro »), dessin › Tangente( ; taper la valeur au clavier plutôt que les flèches ; touche « résol », table et
+  effacement des dessins pas encore testés), `histoire-terreur.ts` (Histoire-Géo, « La Convention et la Terreur
   (1792-1794) », 2026-11-13, d'une vidéo du PDF du prof : 18 définitions, 16 dates,
   18 flashcards, 19 exercices, carte du manuel et 4 gravures ; précisions signalées :
   calendrier républicain décrété le 5 octobre 1793, esclavage rétabli le 20 mai
