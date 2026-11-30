@@ -82,6 +82,8 @@ export const RECTOS_RENOMMES: Record<string, string> = {
   "combiner deux demi-équations": "Comment combiner deux demi-équations ?",
   "équation i⁻ + mno₄⁻": "Quelle est l'équation de la réaction entre les ions I⁻ et MnO₄⁻ ?",
   "simplifier une équation-bilan": "Comment simplifier une équation-bilan ?",
+  // H1 : sans le calendrier républicain (2026-11-30)
+  "qu'est-ce que le coup d'état du 18 brumaire an viii ?": "Qu'est-ce que le coup d'État du 18 brumaire ?",
   "demi-équation ou équation-bilan ?": "Où apparaissent les électrons : dans une demi-équation ou dans une équation-bilan ?",
   // maths-derivation
   "interprétation géométrique du taux de variation": "Que représente graphiquement le taux de variation de f entre a et a + h ?",

@@ -838,6 +838,12 @@ fiches de révision ; le slider règle la longueur de la fiche.
     correction ; un sujet blanc = la durée de l'épreuve + 20 min), jamais une durée fixe ; un titre dit ce qui tient
     dans ce temps (« 7 notions sur 51 »), et si le temps choisi ne suffit pas, on le dit. Vaut aussi pour la `duree`
     des leçons (environ 2 à 3 min par étape).
+16. **Dates en calendrier grégorien** (2026-11-30 : « enlève floréal, thermidor… ; si je connais 28 juillet 1794,
+    ça devrait être assez ») : jamais de date du calendrier républicain (ni « 9 thermidor an II », ni « 18 floréal
+    an II », ni « 28 floréal an XII ») ; seulement la date grégorienne. Exceptions : quand c'est le nom de
+    l'événement (« coup d'État du 18 brumaire », avec sa date grégorienne), le nom d'une constitution (« de l'an
+    III ») ou d'un groupe (« thermidoriens »). Appliqué le jour même au H1 (fiches, Express, cartes, Déf, dates,
+    exercices, sujets corrigés ; version 13).
 13ter. **Accorder les mots de l'interface** avec ce qu'ils désignent (2026-11-24 : « Ce qu'il fait »
     pour Mme Juzeur) : féminin, pluriel pour un couple ou une famille (`pronoms()` dans `Oeuvre.tsx`).
 13bis. **Fiches : une par sujet seulement si le chapitre est lourd** (2026-11-24) : sinon une seule

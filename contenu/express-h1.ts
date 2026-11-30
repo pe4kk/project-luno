@@ -66,7 +66,7 @@ export const COURTS_H1: (string | null)[][] = [
     "Guerre de Vendée (1793-1796) : bleus contre blancs, gagnée par les républicains.",
     "Plus de 180 000 morts côté royaliste, 120 000 côté républicain.",
     "Danton (Indulgents) exécuté en avril 1794.",
-    "==9-10 thermidor an II (28 juillet 1794) : Robespierre exécuté, fin de la Terreur.==",
+    "==27-28 juillet 1794 : Robespierre arrêté puis exécuté, fin de la Terreur.==",
     "Sont aussi poursuivis Girondins (Olympe de Gouges) et modérés (Danton).",
     "Puis la Convention thermidorienne, jusqu'au Directoire (octobre 1795).",
   ],
@@ -75,7 +75,7 @@ export const COURTS_H1: (string | null)[][] = [
     "==Directoire (1795-1799)== : République conservatrice, Constitution de l'an III.",
     "But : empêcher les excès ; cinq directeurs, Conseil des Cinq-Cents (propose les lois), Conseil des Anciens (les vote).",
     "Suffrage censitaire restreint ; misère, royalistes et jacobins menacent.",
-    "==18 brumaire an VIII (9 novembre 1799) : coup d'État de Bonaparte== (Saint-Cloud, le 19).",
+    "==9 novembre 1799 : coup d'État de Bonaparte== (Saint-Cloud, le lendemain).",
   ],
   // 8 · III.A Un nouvel ordre politique
   [
