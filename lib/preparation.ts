@@ -44,7 +44,36 @@ export type EtapePreparation = {
   parJour?: boolean;
   /** Hors du temps choisi pour l'éval : proposée « si tu as plus de temps », pas planifiée. */
   facultatif?: boolean;
+  /** « Apprendre le cours » : nombre de notions en tout, réparties sur les jours. */
+  notions?: number;
 };
+
+/** Environ 1,5 min par notion (deux ou trois paliers de 30 s) : une manche de 7 ≈ 10 min. */
+const MIN_PAR_NOTION = 1.5;
+
+/**
+ * La part du jour `i` (sur `nb`) d'une révision de tête. Pour « Apprendre le cours », le titre
+ * dit combien de notions ce jour-là, pas le total : « 51 notions » en 10 min ne se fait pas
+ * (vu le 2026-11-30). Si le temps ne suffit pas pour tout voir, l'étape le dit.
+ */
+function partDuJour(e: EtapePreparation, i: number, nb: number): EtapePreparation {
+  const minutes = e.parJour ? (i === 0 ? e.minutes : Math.max(5, Math.round(e.minutes / 2))) : Math.max(10, Math.round(e.minutes / nb));
+  const suite = (t: string) => (nb > 1 && i > 0 ? t.replace(/^Apprendre/, "Continuer d'apprendre").replace(/^Réviser/, "Revoir") : t);
+  if (!e.notions) return { ...e, titre: suite(e.titre), minutes };
+  const total = e.notions;
+  const parJour = Math.min(total, Math.max(1, Math.round(minutes / MIN_PAR_NOTION)));
+  const vues = Math.min(total, parJour * nb);
+  const dejaVues = Math.min(total, parJour * i);
+  let titre: string;
+  if (parJour >= total) titre = i === 0 ? `Apprendre le cours (${total} notions)` : `Revoir de tête les ${total} notions`;
+  else if (dejaVues >= total) titre = `Revoir de tête les notions apprises`;
+  else titre = i === 0 ? `Apprendre ${parJour} notions (sur ${total})` : `Apprendre ${Math.min(parJour, total - dejaVues)} notions de plus (sur ${total})`;
+  const manque =
+    vues < total && i === 0
+      ? ` À ce rythme, tu en verras environ ${vues} sur ${total} avant l'éval : pour tout apprendre, il faut environ ${Math.round(total * MIN_PAR_NOTION)} min en tout. Donne plus de temps à cette éval pour tout voir.`
+      : "";
+  return { ...e, titre, minutes, detail: e.detail + manque };
+}
 
 export function etapes(
   dst: Dst,
@@ -201,8 +230,9 @@ export function etapes(
       detail: `${nbDefsCouvertes ? "Définitions comprises, mot pour mot. " : ""}Les compléter, puis les écrire de tête, par manches de 7 : tes flashcards avancent en même temps. Une notion n'est maîtrisée qu'après une réussite de tête un autre jour.`,
       href: exos("apprendre"),
       // Environ 1,5 min par notion (deux ou trois paliers de 30 s), réparti sur les jours.
-      minutes: Math.round(nbNotions * 1.5),
+      minutes: Math.round(nbNotions * MIN_PAR_NOTION),
       recurrente: true,
+      notions: nbNotions,
     });
   // Les cartes du quiz avancent déjà avec « Apprendre » : on ne fait revoir à part que les
   // autres (méthodes, exemples), pour ne pas apprendre deux fois le même contenu.
@@ -360,13 +390,7 @@ export function repartir(liste: EtapePreparation[], dateDst: string, autres?: Au
     for (const e of recurrentes) {
       // Les cartes : un passage complet le premier jour, puis seulement celles qui
       // reviennent (environ la moitié). Les notions : la durée totale répartie.
-      const part = e.parJour ? (i === 0 ? e.minutes : Math.max(5, Math.round(e.minutes / 2))) : Math.max(10, Math.round(e.minutes / nb));
-      j.etapes.push({
-        ...e,
-        id: nb > 1 ? `${e.id}@${j.date}` : e.id,
-        titre: nb > 1 && i > 0 ? e.titre.replace(/^Apprendre/, "Continuer d'apprendre").replace(/^Réviser/, "Revoir") : e.titre,
-        minutes: part,
-      });
+      j.etapes.push({ ...partDuJour(e, i, nb), id: nb > 1 ? `${e.id}@${j.date}` : e.id });
     }
   });
   // Charge déjà prise ce jour-là : les révisions de tête, plus les autres évals ; un jour
@@ -481,13 +505,7 @@ export function planifierSemaine(
     const nb = jours.length;
     jours.forEach((j, i) => {
       for (const e of etapes.filter((x) => x.recurrente && !x.facultatif)) {
-        const part = e.parJour ? (i === 0 ? e.minutes : Math.max(5, Math.round(e.minutes / 2))) : Math.max(10, Math.round(e.minutes / nb));
-        ajouter(dst, j, {
-          ...e,
-          id: nb > 1 ? `${e.id}@${j.date}` : e.id,
-          titre: nb > 1 && i > 0 ? e.titre.replace(/^Apprendre/, "Continuer d'apprendre").replace(/^Réviser/, "Revoir") : e.titre,
-          minutes: part,
-        });
+        ajouter(dst, j, { ...partDuJour(e, i, nb), id: nb > 1 ? `${e.id}@${j.date}` : e.id });
       }
     });
   }
@@ -599,7 +617,8 @@ export function ajusterAuBudget(liste: EtapePreparation[], budget: number | unde
   for (const { e: brute, i } of ordre) {
     // Une révision de tête ne prend pas plus du tiers du temps choisi : il en faut pour
     // s'entraîner à l'épreuve.
-    const plafondTete = budget * 0.35;
+    // Apprendre le cours est la base de tout le reste : jusqu'à la moitié du temps.
+    const plafondTete = budget * (brute.notions ? 0.5 : 0.35);
     const e =
       brute.recurrente && cout(brute, nbJours) > plafondTete
         ? { ...brute, minutes: Math.max(5, Math.round((brute.minutes * plafondTete) / cout(brute, nbJours))) }

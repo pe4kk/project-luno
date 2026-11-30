@@ -348,6 +348,10 @@ fiches de révision ; le slider règle la longueur de la fiche.
     part de l'éval dans le temps visé par jour, partagé avec les évals préparées les mêmes jours ; la répétition
     générale reste la veille même si c'est un jour d'éval ; « Ta semaine » nomme chaque éval et déplie le détail d'un
     jour ; les fiches d'un découpage peuvent porter `pour` (publieIds) : la fiche « Dilutions » ne sort plus pour Newton.
+    **Apprendre le cours par jour** (2026-11-30, capture : « Apprendre le cours (51 notions) · 10 min ») : `partDuJour()`
+    nomme la part du jour (« Apprendre 7 notions (sur 51) », « … de plus », puis « Revoir de tête… », 1,5 min par notion,
+    `notions` de l'étape) et dit, le premier jour, combien on en verra si le temps ne suffit pas ; Apprendre peut prendre
+    jusqu'à la moitié du temps choisi (35 % pour les autres révisions de tête).
     Rédiger (tour 4) : une étape doit contenir des mots du cours du chapitre (`vocabulaireDe()` : 3 par partie, 2 en
     intro ou conclusion) ; un sujet bouclé en moins d'un dixième de sa durée n'est pas « Fait » ; résultats synchronisés
     (`redige` des données, le meilleur gagne à la fusion) ; plan express et sujet blanc ouvrent un sujet pas encore fait
