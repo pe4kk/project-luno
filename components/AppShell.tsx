@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import {
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
@@ -315,7 +316,10 @@ function ColonnesAvecPanneau({
   const [etroite, setEtroite] = useState<number | null>(null);
   const avecPanneau = chemin !== "/" && !chemin.startsWith("/calendrier");
 
-  useEffect(() => {
+  // Mesure avant l'affichage (useLayoutEffect) : sinon le panneau gardait un instant la place
+  // calculée pour la page précédente, puis sautait (vu sur PC le 2026-11-30, « À faire » →
+  // « Matières »).
+  useLayoutEffect(() => {
     if (!avecPanneau || !colonne.current) return;
     const el = colonne.current;
     const mesurer = () => {
@@ -325,7 +329,11 @@ function ColonnesAvecPanneau({
         | undefined;
       const max = racine ? parseFloat(getComputedStyle(racine).maxWidth) : NaN;
       setEtroite(Number.isFinite(max) && max < 1000 ? max : null);
-      const haut = el.getBoundingClientRect().top;
+      // La page entre en glissant (translate de 14 px) : on retire ce décalage provisoire de la
+      // mesure, sinon le panneau se recalait une fois l'animation finie.
+      const page = el.firstElementChild as HTMLElement | null;
+      const glisse = page ? new DOMMatrixReadOnly(getComputedStyle(page).transform === "none" ? undefined : getComputedStyle(page).transform).m42 : 0;
+      const haut = el.getBoundingClientRect().top + glisse;
       const repere = el.querySelector<HTMLElement>("[data-aligne-panneau]");
       if (repere)
         return setDecalage(
@@ -368,6 +376,7 @@ function ColonnesAvecPanneau({
       <div ref={colonne} className="min-w-0">
         {children}
       </div>
+      {/* En marge haute (pas en transform) : le panneau reste collé en haut quand on fait défiler. */}
       <div className="hidden 2xl:block" style={{ paddingTop: decalage }}>
         <PanneauJour />
       </div>
