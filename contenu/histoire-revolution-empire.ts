@@ -728,7 +728,7 @@ const DATES_TERREUR = (T.dates ?? []).filter((t) => !["1792-09-21", "1793-01-21"
 
 const H1_BASE: ChapitrePublie = {
   id: "hg-1re-revolution-empire",
-  version: 13,
+  version: 14,
   matiere,
   titre: "H1 · La Révolution française et l'Empire",
   documents: [

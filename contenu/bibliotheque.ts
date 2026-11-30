@@ -29,12 +29,19 @@ const terme = (t: string) => net(t.replace(/\(.*?\)/g, ""));
  * changé passe à une demi-version de plus, pour que les navigateurs reprennent les versos (la
  * progression des cartes est gardée).
  */
+/**
+ * Définitions du cours qui ne tiennent pas seules sur une carte (morceaux d'une liste du cours,
+ * qui supposent le titre au-dessus : « Ou le Marais, le plus modéré… », vu le 2026-11-30, « pas
+ * clair ») : la carte garde sa version complète, rédigée pour être comprise seule.
+ */
+const NE_TIENNENT_PAS_SEULES = new Set(["les girondins", "les montagnards", "la plaine (ou le marais)"]);
+
 function definitionsMotPourMot(p: ChapitrePublie): ChapitrePublie {
   const defs = new Map((p.definitions ?? []).map((d) => [terme(d.terme), d.texte]));
   let change = false;
   const flashcards = p.flashcards.map((f) => {
     const texte = defs.get(terme(f.recto));
-    if (!texte) return f;
+    if (!texte || NE_TIENNENT_PAS_SEULES.has(f.recto.toLowerCase())) return f;
     const v = net(f.verso), t = net(texte);
     if (v === t || (t.length > 20 && t.includes(v))) return f;
     change = true;

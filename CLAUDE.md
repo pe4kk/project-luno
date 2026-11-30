@@ -732,8 +732,10 @@ fiches de révision ; le slider règle la longueur de la fiche.
     Express ; `avecCourts()` l'ignore si la fiche change de forme). Si l'essai plaît : les autres chapitres.
   - **Définitions mot pour mot sur les cartes** (2026-11-30, demandé) : `definitionsMotPourMot()` dans
     `contenu/bibliotheque.ts` remplace le verso d'une carte dont le recto est un terme de l'onglet Déf par le texte
-    exact du cours (46 cartes) ; un chapitre changé prend une demi-version de plus (ex. 12,5). Écrire désormais
-    les cartes de définition mot pour mot.
+    exact du cours (43 cartes) ; un chapitre changé prend une demi-version de plus (ex. 12,5). Écrire désormais
+    les cartes de définition mot pour mot, **sauf si la définition du prof ne tient pas seule** (morceau d'une liste
+    qui suppose son titre : « Ou le Marais, le plus modéré… », jugé « pas clair » le 2026-11-30) : la carte garde
+    alors une version complète (`NE_TIENNENT_PAS_SEULES` : Girondins, Montagnards, Plaine).
   - **Toujours une révision avant l'éval** (2026-11-30, demandé) : `limiteAvantEval()` borne le délai à la veille de
     la prochaine éval d'un de ses chapitres (message sous la carte) ; la veille, `revisionDuJour()` reprend aussi
     les cartes déjà sues de ces chapitres prévues après l'éval et pas revues depuis 3 jours.
