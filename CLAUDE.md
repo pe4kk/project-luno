@@ -722,8 +722,16 @@ fiches de révision ; le slider règle la longueur de la fiche.
   - **« Mot pour mot du cours »** (2026-11-30, demandé : un mini signe pour les vraies définitions du cours) :
     `estDefinitionDuCours()` (`lib/parties.ts`, verso égal à une définition de l'onglet Déf ou passage exact de
     celle-ci), `components/MotPourMot.tsx` (guillemets cuivrés, 11,5 px) sous la carte dans la liste et au dos en
-    révision. 57 cartes sur 354 seulement : 46 cartes-définitions reformulent la définition du prof (ex. Ancien
-    Régime, Absolutisme), à aligner si l'élève le veut.
+    révision. Les 46 cartes-définitions qui reformulaient le cours ont été alignées le même jour (voir ci-dessous).
+  - **Fiche « Express » en résumé** (2026-11-30, demandé : « l'entièreté du contenu, mais beaucoup plus brève ») :
+    `court` d'un `PointFiche` (une ligne tirée du seul texte du point, rien d'ajouté) ; quand une fiche en a, la
+    première taille montre tout le chapitre en `court` (`enResume` dans `VueChapitre.tsx`, repère « Tout, en bref »).
+    Fait pour le H1 seulement, à l'essai (`contenu/express-h1.ts`, `COURTS_H1[section][point]`, `null` = hors
+    Express ; `avecCourts()` l'ignore si la fiche change de forme). Si l'essai plaît : les autres chapitres.
+  - **Définitions mot pour mot sur les cartes** (2026-11-30, demandé) : `definitionsMotPourMot()` dans
+    `contenu/bibliotheque.ts` remplace le verso d'une carte dont le recto est un terme de l'onglet Déf par le texte
+    exact du cours (46 cartes) ; un chapitre changé prend une demi-version de plus (ex. 12,5). Écrire désormais
+    les cartes de définition mot pour mot.
   - **Toujours une révision avant l'éval** (2026-11-30, demandé) : `limiteAvantEval()` borne le délai à la veille de
     la prochaine éval d'un de ses chapitres (message sous la carte) ; la veille, `revisionDuJour()` reprend aussi
     les cartes déjà sues de ces chapitres prévues après l'éval et pas revues depuis 3 jours.

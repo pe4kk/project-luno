@@ -89,7 +89,8 @@ export type Schema = { l: number; h: number; elements: ElementSchema[]; legende?
  * Un point de fiche. `n` est la plus petite taille (1 à 5) à laquelle il apparaît.
  * Un `schema` s'affiche sous le texte du point.
  */
-export type PointFiche = { t: string; n: number; schema?: Schema; image?: ImageCours };
+/** `court` : le point en une ligne, pour la fiche « Express » en résumé (tout le chapitre en bref). */
+export type PointFiche = { t: string; n: number; court?: string; schema?: Schema; image?: ImageCours };
 
 /** Image d'un cours (carte, gravure…), rangée dans `public/documents/`. */
 export type ImageCours = {

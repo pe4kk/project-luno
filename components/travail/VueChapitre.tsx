@@ -807,14 +807,16 @@ function OngletFiche({
   const iNiveau = Math.max(0, niveaux.filter((n) => n <= taille).length - 1);
   const tailleVue = niveaux[iNiveau];
   const nomTaille = (i: number) => (i === niveaux.length - 1 ? TAILLES[4] : TAILLES[niveaux[i] - 1]);
+  // « Express » en résumé (demandé le 2026-11-30) : quand la fiche a des versions courtes, la
+  // première taille montre tout le chapitre, chaque point en une ligne (`court`).
+  const aDesCourts = choisies.some((sec) => sec.points.some((p) => p.court));
+  const enResume = aDesCourts && iNiveau === 0 && niveaux.length > 1;
+  const montre = (p: (typeof choisies)[number]["points"][number]) => (enResume ? !!p.court : p.n <= tailleVue);
   const sections = choisies.map((sec) => {
-    const visible = sec.points.some((p) => p.n <= tailleVue);
+    const visible = sec.points.some(montre);
     return { ...sec, visible, numero: visible ? ++rang : rang };
   });
-  const nbPoints = choisies.reduce(
-    (n, sec) => n + sec.points.filter((p) => p.n <= tailleVue).length,
-    0,
-  );
+  const nbPoints = choisies.reduce((n, sec) => n + sec.points.filter(montre).length, 0);
 
   return (
     <div className="grid gap-5 lg:grid-cols-[300px_1fr]">
@@ -865,7 +867,7 @@ function OngletFiche({
           className="mt-4"
         />
         <div className="mt-2 flex justify-between text-[12px] text-muted">
-          <span>L&apos;essentiel</span>
+          <span>{aDesCourts ? "Tout, en bref" : "L'essentiel"}</span>
           <span>Tout le cours</span>
         </div>
       </Carte>
@@ -911,8 +913,8 @@ function OngletFiche({
                     <li
                       key={p.t}
                       className="repli"
-                      data-ouvert={p.n <= tailleVue}
-                      aria-hidden={p.n > tailleVue || undefined}
+                      data-ouvert={montre(p)}
+                      aria-hidden={!montre(p) || undefined}
                     >
                       <div className="flex gap-2.5 py-[3px] text-[15px] leading-relaxed">
                       <span
@@ -920,7 +922,7 @@ function OngletFiche({
                         style={{ background: matiere.couleur }}
                       />
                       <span className="min-w-0 flex-1">
-                        {formule(p.t)}
+                        {formule(enResume && p.court ? p.court : p.t)}
                         {p.schema && (
                           <DessinSchema
                             schema={p.schema}

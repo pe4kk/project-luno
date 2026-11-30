@@ -18,6 +18,31 @@ import { PHYSIQUE_AVANCEMENT } from "./physique-avancement";
  * exercices. Pour corriger un chapitre déjà publié, modifier son contenu et
  * augmenter `version`. Format : voir `hggsp-theme4.ts`.
  */
+const net = (t: string) =>
+  t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[=_[\]{}*]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+const terme = (t: string) => net(t.replace(/\(.*?\)/g, ""));
+
+/**
+ * Cartes de définitions mot pour mot (demandé le 2026-11-30 : « quand c'est des définitions qui
+ * sont du cours, mets mot pour mot ») : une carte dont le recto est un terme de l'onglet Déf du
+ * chapitre prend exactement le texte du cours au verso, au lieu d'une reformulation. Le chapitre
+ * changé passe à une demi-version de plus, pour que les navigateurs reprennent les versos (la
+ * progression des cartes est gardée).
+ */
+function definitionsMotPourMot(p: ChapitrePublie): ChapitrePublie {
+  const defs = new Map((p.definitions ?? []).map((d) => [terme(d.terme), d.texte]));
+  let change = false;
+  const flashcards = p.flashcards.map((f) => {
+    const texte = defs.get(terme(f.recto));
+    if (!texte) return f;
+    const v = net(f.verso), t = net(texte);
+    if (v === t || (t.length > 20 && t.includes(v))) return f;
+    change = true;
+    return { ...f, verso: texte };
+  });
+  return change ? { ...p, flashcards, version: p.version + 0.5 } : p;
+}
+
 export const BIBLIOTHEQUE: ChapitrePublie[] = [
   ...HGGSP_THEME_4,
   FRANCAIS_RIMBAUD,
@@ -28,7 +53,7 @@ export const BIBLIOTHEQUE: ChapitrePublie[] = [
   FRANCAIS_POT_BOUILLE,
   HISTOIRE_REVOLUTION_EMPIRE,
   PHYSIQUE_AVANCEMENT,
-];
+].map(definitionsMotPourMot);
 
 /**
  * Chapitres publiés puis retirés : ils sont effacés des navigateurs qui les avaient

@@ -1,4 +1,5 @@
 import { HISTOIRE_TERREUR as T } from "./histoire-terreur";
+import { avecCourts, COURTS_H1 } from "./express-h1";
 import { PROBLEMES_HISTOIRE_NOUVEAUX } from "./histoire-sujets-corriges";
 import type { ChapitrePublie, DateCle, DefinitionCours, ElementSchema, ImageCours, Lecon, Probleme, Schema } from "@/lib/types";
 
@@ -725,9 +726,9 @@ export const PROBLEMES_REVOLUTION: Probleme[] = [
 /** Dates de la Terreur absentes de la frise du H1 (sans doublon). */
 const DATES_TERREUR = (T.dates ?? []).filter((t) => !["1792-09-21", "1793-01-21"].includes(t.tri));
 
-export const HISTOIRE_REVOLUTION_EMPIRE: ChapitrePublie = {
+const H1_BASE: ChapitrePublie = {
   id: "hg-1re-revolution-empire",
-  version: 11,
+  version: 12,
   matiere,
   titre: "H1 · La Révolution française et l'Empire",
   documents: [
@@ -969,4 +970,10 @@ export const LECON_QUESTION_PROBLEMATISEE: Lecon = {
       question: { q: "Pourquoi faire tout le plan au brouillon avant de rédiger ?", r: "Pour être sûr d'avoir une copie complète et cohérente, même si le temps manque à la fin." },
     },
   ],
+};
+
+/** Le chapitre, avec la fiche « Express » en résumé (contenu/express-h1.ts, 2026-11-30). */
+export const HISTOIRE_REVOLUTION_EMPIRE: ChapitrePublie = {
+  ...H1_BASE,
+  fiche: H1_BASE.fiche && { ...H1_BASE.fiche, sections: avecCourts(H1_BASE.fiche.sections, COURTS_H1) },
 };
