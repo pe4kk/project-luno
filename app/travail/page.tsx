@@ -116,11 +116,18 @@ function Travail() {
       c.flashcards.filter(estDue).map((f) => ({ chapitreId: c.id, carteId: f.id })),
     );
     // Rien de dû pour ce DST : on repasse quand même toutes ses cartes.
-    const dues = dstRevise
+    const toutesDues = dstRevise
       ? duesDst.length
         ? duesDst
         : deDst.flatMap((c) => c.flashcards.map((f) => ({ chapitreId: c.id, carteId: f.id })))
       : duJour.cartes;
+    // « Réviser 17 flashcards (sur 51) » d'un planning : les cartes déjà commencées d'abord, puis
+    // des nouvelles, jusqu'au nombre du jour (`&n=`).
+    const n = Number(params.get("n"));
+    const niveau = (x: { chapitreId: string; carteId: string }) =>
+      chapitres.find((c) => c.id === x.chapitreId)?.flashcards.find((f) => f.id === x.carteId)?.niveau ?? 0;
+    const dues =
+      dstRevise && n > 0 ? [...toutesDues].sort((a, b) => Number(niveau(b) > 0) - Number(niveau(a) > 0)).slice(0, n) : toutesDues;
     return (
       <div>
         <EnTete

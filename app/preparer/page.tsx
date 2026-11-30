@@ -54,7 +54,14 @@ function budgetDe(d: Dst, s: ReturnType<typeof useLuno.getState>): number | unde
 /** Les étapes d'une éval préparée, ajustées au temps que l'élève veut y passer. */
 function etapesAjustees(d: Dst, s: ReturnType<typeof useLuno.getState>): EtapePreparation[] {
   if (!d.preparation) return [];
-  const brutes = listerEtapes(d, s.chapitres, s.erreurs, d.preparation.type, estScientifique(s.matieres.find((x) => x.id === d.matiereId)?.nom));
+  const brutes = listerEtapes(
+    d,
+    s.chapitres,
+    s.erreurs,
+    d.preparation.type,
+    estScientifique(s.matieres.find((x) => x.id === d.matiereId)?.nom),
+    s.reglages?.methodeCours ?? "apprendre",
+  );
   return ajusterAuBudget(brutes, budgetDe(d, s), d.date);
 }
 
@@ -459,6 +466,33 @@ function Programme({ dst }: { dst: Dst }) {
                       }`}
                 </p>
               </div>
+              {/* Demandé le 2026-11-30 : apprendre le cours en flashcards plutôt qu'en écrivant. */}
+              <div className="flex flex-wrap items-center gap-2 text-[13.5px] text-muted">
+                <span>Pour apprendre le cours :</span>
+                <div role="radiogroup" aria-label="Méthode pour apprendre le cours" className="inline-flex rounded-full border border-line bg-surface p-0.5">
+                  {(
+                    [
+                      ["apprendre", "Écrire de tête"],
+                      ["flashcards", "Flashcards"],
+                    ] as const
+                  ).map(([v, nom]) => {
+                    const actif = (s.reglages?.methodeCours ?? "apprendre") === v;
+                    return (
+                      <button
+                        key={v}
+                        role="radio"
+                        aria-checked={actif}
+                        onClick={() => s.majReglages({ methodeCours: v })}
+                        className={`min-h-9 rounded-full px-3 text-[13px] font-semibold transition-colors duration-200 ${
+                          actif ? "bg-ink text-bg" : "text-muted hover:text-ink"
+                        }`}
+                      >
+                        {nom}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
               <div className="flex flex-wrap items-center gap-2 text-[13.5px] text-muted">
                 <span>Ton temps de révision par jour, toutes évals :</span>
                 <div role="radiogroup" aria-label="Temps par jour" className="inline-flex rounded-full border border-line bg-surface p-0.5">
@@ -517,8 +551,8 @@ function Programme({ dst }: { dst: Dst }) {
                       {jour.etapes.some((e) => e.id.startsWith("oeuvre-"))
                         ? "Priorité : l'immeuble et les familles, puis plusieurs manches du quiz « Qui est-ce ? »."
                         : liste.some((e) => e.id === "sujet-blanc")
-                          ? "Priorité : rédiger un sujet, puis une manche « Apprendre » pour les exemples datés."
-                          : "Priorité : les définitions, puis une ou deux manches « Apprendre » et l'interro blanche."}{" "}
+                          ? `Priorité : rédiger un sujet, puis ${s.reglages?.methodeCours === "flashcards" ? "tes flashcards" : "une manche « Apprendre »"} pour les exemples datés.`
+                          : `Priorité : les définitions, puis ${s.reglages?.methodeCours === "flashcards" ? "tes flashcards" : "une ou deux manches « Apprendre »"} et l'interro blanche.`}{" "}
                       Se tester rapporte plus que relire.
                     </p>
                   )}

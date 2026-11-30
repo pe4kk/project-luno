@@ -544,6 +544,8 @@ export type Reglages = {
   decouverte?: boolean;
   /** Temps de révision visé par jour, toutes évals confondues (minutes, 90 par défaut). */
   plafondJour?: number;
+  /** Comment apprendre le cours dans « Préparer une éval » : mode Apprendre (écrire) ou flashcards. */
+  methodeCours?: "apprendre" | "flashcards";
 };
 
 /** Réussite d'une question d'exo type, notée par l'élève après la correction. */

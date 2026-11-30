@@ -359,6 +359,11 @@ fiches de révision ; le slider règle la longueur de la fiche.
     nomme la part du jour (« Apprendre 7 notions (sur 51) », « … de plus », puis « Revoir de tête… », 1,5 min par notion,
     `notions` de l'étape) et dit, le premier jour, combien on en verra si le temps ne suffit pas ; Apprendre peut prendre
     jusqu'à la moitié du temps choisi (35 % pour les autres révisions de tête).
+    **Le cours en flashcards** (2026-11-30, demandé : « pas besoin d'écrire, c'est moins galère ») : choix « Pour
+    apprendre le cours : Écrire de tête | Flashcards » dans `/preparer` (`reglages.methodeCours`, synchronisé) ; en
+    flashcards, l'étape `apprendre` devient « Réviser 17 flashcards (sur 51) » (`enCartes`, 1 min par carte,
+    `MIN_PAR_CARTE`), lien `/travail?r=<dst>&n=17` (séance limitée au nombre du jour, cartes commencées d'abord),
+    toutes les cartes dans une seule file (plus d'étape « autres cartes »), la jauge des 3 jours dit quand c'est su.
     **Durées et version courte des exercices** (2026-11-30, demandé) : durées des fiches, définitions et dates
     calculées d'après leur taille (`MIN_PAR_POINT`, `MIN_PAR_DEF`, `MIN_PAR_DATE`, `pointsStandard()`) ; une étape
     d'exercice a une version `court` (« Chercher un exo type 20 min, puis la correction », sujet en temps réduit,

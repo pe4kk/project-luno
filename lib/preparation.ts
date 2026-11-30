@@ -46,6 +46,8 @@ export type EtapePreparation = {
   facultatif?: boolean;
   /** « Apprendre le cours » : nombre de notions en tout, réparties sur les jours. */
   notions?: number;
+  /** Le cours appris en flashcards au lieu du mode Apprendre (`reglages.methodeCours`). */
+  enCartes?: boolean;
   /**
    * Version courte d'un exercice long (demandé le 2026-11-30 : « avec exercices, ça peut aussi
    * vouloir dire réfléchir 20 minutes puis regarder la correction ») : gardée à la place de
@@ -73,6 +75,11 @@ const CHERCHER_PUIS_CORRIGER =
 
 /** Environ 1,5 min par notion (deux ou trois paliers de 30 s) : une manche de 7 ≈ 10 min. */
 const MIN_PAR_NOTION = 1.5;
+/**
+ * Environ 1 min par flashcard sur la préparation : chercher de tête, retourner, se noter (20 à
+ * 30 s), et la carte revient une ou deux fois les jours suivants.
+ */
+const MIN_PAR_CARTE = 1;
 
 /**
  * La part du jour `i` (sur `nb`) d'une révision de tête. Pour « Apprendre le cours », le titre
@@ -84,18 +91,27 @@ function partDuJour(e: EtapePreparation, i: number, nb: number): EtapePreparatio
   const suite = (t: string) => (nb > 1 && i > 0 ? t.replace(/^Apprendre/, "Continuer d'apprendre").replace(/^Réviser/, "Revoir") : t);
   if (!e.notions) return { ...e, titre: suite(e.titre), minutes };
   const total = e.notions;
-  const parJour = Math.min(total, Math.max(1, Math.round(minutes / MIN_PAR_NOTION)));
+  const unite = e.enCartes ? "cartes" : "notions";
+  const parJour = Math.min(total, Math.max(1, Math.round(minutes / (e.enCartes ? MIN_PAR_CARTE : MIN_PAR_NOTION))));
   const vues = Math.min(total, parJour * nb);
   const dejaVues = Math.min(total, parJour * i);
+  const verbe = e.enCartes ? "Réviser" : "Apprendre";
   let titre: string;
-  if (parJour >= total) titre = i === 0 ? `Apprendre le cours (${total} notions)` : `Revoir de tête les ${total} notions`;
-  else if (dejaVues >= total) titre = `Revoir de tête les notions apprises`;
-  else titre = i === 0 ? `Apprendre ${parJour} notions (sur ${total})` : `Apprendre ${Math.min(parJour, total - dejaVues)} notions de plus (sur ${total})`;
+  if (parJour >= total)
+    titre = i === 0 ? (e.enCartes ? `Réviser les ${total} flashcards du cours` : `Apprendre le cours (${total} notions)`) : `Revoir de tête les ${total} ${unite}`;
+  else if (dejaVues >= total) titre = e.enCartes ? "Revoir les flashcards qui reviennent" : "Revoir de tête les notions apprises";
+  else
+    titre =
+      i === 0
+        ? `${verbe} ${parJour} ${e.enCartes ? "flashcards" : "notions"} (sur ${total})`
+        : `${verbe} ${Math.min(parJour, total - dejaVues)} ${e.enCartes ? "flashcards" : "notions"} de plus (sur ${total})`;
   const manque =
     vues < total && i === 0
-      ? ` À ce rythme, tu en verras environ ${vues} sur ${total} avant l'éval : pour tout apprendre, il faut environ ${Math.round(total * MIN_PAR_NOTION)} min en tout. Donne plus de temps à cette éval pour tout voir.`
+      ? ` À ce rythme, tu en verras environ ${vues} sur ${total} avant l'éval : pour tout voir, il faut environ ${Math.round(total * (e.enCartes ? MIN_PAR_CARTE : MIN_PAR_NOTION))} min en tout. Donne plus de temps à cette éval pour tout voir.`
       : "";
-  return { ...e, titre, minutes, detail: e.detail + manque };
+  // En flashcards, la séance s'arrête d'elle-même au nombre de cartes du jour.
+  const href = e.enCartes ? `${e.href}&n=${parJour}` : e.href;
+  return { ...e, titre, minutes, href, detail: e.detail + manque };
 }
 
 export function etapes(
@@ -104,6 +120,7 @@ export function etapes(
   erreurs: ErreurNotee[],
   type: "cours" | "exos",
   scientifique = true,
+  methode: "apprendre" | "flashcards" = "apprendre",
 ): EtapePreparation[] {
   const auProgramme = chapitres.filter((c) => dst.chapitreIds.includes(c.id));
   const plusieurs = auProgramme.length > 1;
@@ -247,7 +264,21 @@ export function etapes(
     (n, c) => n + (c.flashcards.some((f) => dansLeQuiz(c, f)) ? (c.definitions?.length ?? 0) : 0),
     0,
   );
-  if (nbNotions)
+  // Le cours en flashcards (demandé le 2026-11-30 : « pas besoin d'écrire, c'est moins galère ») :
+  // une seule file avec toutes les cartes, la jauge des 3 jours réussis dit quand une carte est sue.
+  if (methode === "flashcards" && nbCartes)
+    liste.push({
+      id: "apprendre",
+      titre: `Réviser les ${nbCartes} flashcards du cours`,
+      detail:
+        "Cherche la réponse de tête avant de retourner, puis dis honnêtement si tu la savais. Une carte est sue quand ses 3 pastilles sont pleines (3 jours réussis).",
+      href: lienTravail({ r: dst.id }),
+      minutes: Math.round(nbCartes * MIN_PAR_CARTE),
+      recurrente: true,
+      notions: nbCartes,
+      enCartes: true,
+    });
+  else if (nbNotions)
     liste.push({
       id: "apprendre",
       titre: `Apprendre le cours (${nbNotions} notions)`,
@@ -262,7 +293,7 @@ export function etapes(
   // autres (méthodes, exemples), pour ne pas apprendre deux fois le même contenu.
   // Moins de 5 cartes hors quiz : pas une étape de 10 min par jour pour elles (tour 2, N4).
   const nbAutres = nbCartes - nbNotions;
-  if (nbNotions ? nbAutres >= 5 : nbCartes > 0)
+  if (methode !== "flashcards" && (nbNotions ? nbAutres >= 5 : nbCartes > 0))
     liste.push({
       id: "cartes",
       titre: nbNotions ? `Revoir les ${nbAutres} autres cartes` : `Réviser les ${nbCartes} flashcards`,
