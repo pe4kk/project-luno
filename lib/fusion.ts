@@ -77,7 +77,13 @@ function meilleureCarte(a: Flashcard, b: Flashcard) {
   const apprendre = Math.max(a.apprendre ?? 0, b.apprendre ?? 0);
   // L'importance choisie : celle de l'appareil prioritaire, sinon celle de l'autre.
   const importance = a.importance ?? b.importance;
-  return { ...c, ...(apprendre ? { apprendre } : {}), ...(importance ? { importance } : {}) };
+  const exclus = [...new Set([...(a.trousExclus ?? []), ...(b.trousExclus ?? [])])];
+  return {
+    ...c,
+    ...(apprendre ? { apprendre } : {}),
+    ...(importance ? { importance } : {}),
+    ...(exclus.length ? { trousExclus: exclus } : {}),
+  };
 }
 
 /**

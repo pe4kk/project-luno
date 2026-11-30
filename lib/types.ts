@@ -49,6 +49,11 @@ export type Flashcard = {
    * Elle change le taux de réussite visé de la carte, donc la fréquence de ses retours.
    */
   importance?: 1 | 2 | 3;
+  /**
+   * Mots que l'élève a jugés « pas pertinents » à cacher dans le texte à trous (sans accents,
+   * minuscules) : le palier « Compléter » en choisit d'autres, ou passe à « De tête ».
+   */
+  trousExclus?: string[];
   /** Nombre d'oublis (« À revoir » sur une carte déjà sue) : 6 et plus = carte « sangsue ». */
   oublis?: number;
   /** Suspendue : elle ne revient plus en révision tant qu'on ne l'a pas réactivée. */

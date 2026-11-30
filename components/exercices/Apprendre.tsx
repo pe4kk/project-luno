@@ -57,7 +57,7 @@ export function ModeApprendre({
   occupe: (b: boolean) => void;
   initiaux?: string[];
 }) {
-  const { matieres, chapitres, dsts, majPalier, noterFlashcard, noterQuiz, signalerQuiz } = useLuno();
+  const { matieres, chapitres, dsts, majPalier, noterFlashcard, noterQuiz, signalerQuiz, exclureTrous } = useLuno();
   const possibles = trierParDst(chapitres.filter(aDesCartes), dsts);
   const [choisis, setChoisis] = useState<string[]>(() => {
     const venus = initiaux.filter((id) => possibles.some((c) => c.id === id));
@@ -323,6 +323,35 @@ export function ModeApprendre({
     return { id: idJournal, etat };
   };
 
+  /** Les mots cachés ne sont pas pertinents : on les écarte pour cette carte, et on repose la
+   *  question avec d'autres mots (ou « De tête » s'il n'y en a plus). Rien ne compte comme raté. */
+  const pasPertinents = (mots: string[]) => {
+    const carte = q.carte;
+    const exclus = mots.map((m) => simplifier(m));
+    exclureTrous(q.chapitreId, carte.id, exclus);
+    noterQuiz({
+      id: `${Date.now().toString(36)}-${carte.id.slice(0, 8)}`,
+      date: new Date().toISOString(),
+      chapitre: chapitre?.titre ?? "",
+      ...(chapitre?.publieId ? { publieId: chapitre.publieId } : {}),
+      recto: carte.recto,
+      palier: 2,
+      forme: "trou",
+      reponse: "",
+      attendu: mots.join(" | "),
+      juste: true,
+      signal: "inutile",
+      remarque: `Mots cachés pas pertinents : ${mots.join(", ")}`,
+    });
+    const nouvelle = preparerNotion(
+      q.chapitreId,
+      { ...carte, trousExclus: [...new Set([...(carte.trousExclus ?? []), ...exclus])] },
+      chapitre?.flashcards ?? [],
+      selection.flatMap((c) => (c.id === q.chapitreId ? [] : c.flashcards)),
+    );
+    setFile((f) => (f ? f.map((x, i) => (i === index ? nouvelle : x)) : f));
+  };
+
   return (
     <div className="mx-auto max-w-[680px]">
       <div className="mb-4 flex items-center gap-3">
@@ -341,7 +370,7 @@ export function ModeApprendre({
       </div>
       <AnimatePresence mode="wait">
         <motion.div
-          key={`${index}-${q.carte.id}`}
+          key={`${index}-${q.carte.id}-${q.palier}-${(q.trous ?? []).join()}`}
           initial={{ opacity: 0, transform: "translate3d(0, 12px, 0)" }}
           animate={{ opacity: 1, transform: "translate3d(0, 0px, 0)" }}
           exit={{ opacity: 0, transform: "translate3d(0, -8px, 0)" }}
@@ -358,6 +387,7 @@ export function ModeApprendre({
             vocabulaire={vocabulaire}
             termes={termes}
             signaler={signalerQuiz}
+            pasPertinents={pasPertinents}
             suivant={() => setIndex((i) => i + 1)}
           />
         </motion.div>
@@ -378,6 +408,7 @@ function Question({
   termes,
   suivant,
   signaler,
+  pasPertinents,
 }: {
   q: NotionManche;
   scientifique: boolean;
@@ -389,6 +420,7 @@ function Question({
   vocabulaire: Set<string>;
   termes: Set<string>;
   signaler: (id: string, signal: NonNullable<EntreeQuiz["signal"]>, remarque?: string) => void;
+  pasPertinents: (mots: string[]) => void;
   suivant: () => void;
 }) {
   const [choix, setChoix] = useState<string | null>(null);
@@ -401,7 +433,7 @@ function Question({
   // Trous faux : l'élève peut dire qu'il avait un mot de même sens avant que ça compte.
   const [aTrancher, setATrancher] = useState(false);
   const carte = q.carte;
-  const resultat = useMemo(() => (compare ? comparer(saisie, carte.verso) : null), [compare, saisie, carte.verso]);
+  const resultat = useMemo(() => (compare ? comparer(saisie, carte.verso, carte.recto) : null), [compare, saisie, carte.verso, carte.recto]);
   useEffect(() => {
     if (q.palier === 2) champs.current[0]?.focus({ preventScroll: true });
   }, [q.palier]);
@@ -579,6 +611,11 @@ function Question({
               <Bouton type="button" variante="fantome" onClick={() => verifierTrous(true)}>
                 Je ne sais pas
               </Bouton>
+              {/* Demandé le 2026-11-30 : des mots cachés qu'on ne peut pas deviner ni qu'il faut
+                  savoir (« unité nationale », « la Constitution ») ; d'autres mots, ou « De tête ». */}
+              <Bouton type="button" variante="fantome" className="!text-muted" onClick={() => pasPertinents(q.trous!)}>
+                Mots pas pertinents
+              </Bouton>
             </div>
           )}
           {verdict !== null && justes && q.trous.length > 1 && (
@@ -641,6 +678,12 @@ function Question({
                     </div>
                   )}
                 </div>
+                {resultat.dateJuste && (
+                  <p className="text-[13.5px] font-semibold text-ok">
+                    <Check size={14} className="mr-1 inline" />
+                    Date juste : c&apos;est ce qu&apos;on te demandait. Le reste du cours est là pour le contexte.
+                  </p>
+                )}
                 {resultat.formules.length > 0 && (
                   <p className="text-[13.5px] text-muted">
                     {resultat.formules.every((f) => f.trouvee) ? (
@@ -670,6 +713,7 @@ function Question({
                   </p>
                 )}
                 {resultat.cles.length > 0 &&
+                  !resultat.dateJuste &&
                   (resultat.formules.length > 0 && resultat.formules.every((f) => f.trouvee) ? (
                     // La formule est l'essentiel : les mots qui l'expliquent sont un plus.
                     resultat.manquants.length > 0 && (
@@ -701,7 +745,8 @@ function Question({
                         // Auto-validation encadrée : sous 70 % des mots clés et sans la formule, on
                         // demande une confirmation (l'élève se surnote facilement ; tour 2, N8 : à 5 sur
                         // 10, l'idée centrale manquait).
-                        const formuleOk = resultat.formules.length > 0 && resultat.formules.every((f) => f.trouvee);
+                        const formuleOk =
+                          resultat.dateJuste || (resultat.formules.length > 0 && resultat.formules.every((f) => f.trouvee));
                         const duRecto = new Set(motsCles(carte.recto).map((m) => simplifier(m)));
                         const termeManque = resultat.manquants.some((m) => termes.has(simplifier(m)) && !duRecto.has(simplifier(m)));
                         if (!confirmer && !formuleOk && resultat.cles.length >= 3 && (resultat.part < 0.7 || termeManque)) setConfirmer(true);

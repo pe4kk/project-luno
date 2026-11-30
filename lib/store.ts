@@ -147,6 +147,8 @@ type Etat = Donnees & {
   suspendreCarte: (chapitreId: string, carteId: string, suspendue: boolean) => void;
   /** Importance d'une carte (1 secondaire, 2 normale, 3 essentielle) : change sa fréquence. */
   importanceCarte: (chapitreId: string, carteId: string, importance: 1 | 2 | 3) => void;
+  /** Mots du texte à trous jugés pas pertinents : ne plus les cacher pour cette carte. */
+  exclureTrous: (chapitreId: string, carteId: string, mots: string[]) => void;
   majReglages: (r: Partial<Reglages>) => void;
   marquerConnue: (id: string, connue: boolean) => void;
   /** Exos types : enregistre la copie ou la note d'une question (clé « publié/exo/numéro »). */
@@ -382,6 +384,13 @@ export const useLuno = create<Etat>()(
         set({ chapitres: avant.chapitres, jour: avant.jour, revisions: avant.revisions });
         return true;
       },
+      exclureTrous: (id, carteId, mots) =>
+        set((s) => ({
+          chapitres: majCarte(s.chapitres, id, carteId, (f) => ({
+            ...f,
+            trousExclus: [...new Set([...(f.trousExclus ?? []), ...mots])],
+          })),
+        })),
       importanceCarte: (id, carteId, importance) =>
         set((s) => ({
           chapitres: majCarte(s.chapitres, id, carteId, (f) => ({ ...f, importance })),

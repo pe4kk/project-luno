@@ -252,8 +252,10 @@ function trousPour(carte: Flashcard, vocabulaire: Set<string>, rectos: Set<strin
   // (compté dans tout le texte : `cles` est déjà dédoublonné ; tour 2, N10).
   const motsTexte = simplifier(texte).split(/[^a-z0-9]+/).filter(Boolean);
   const fois = (m: string) => motsTexte.filter((x) => memeMot(x, simplifier(m))).length;
+  const exclus = new Set(carte.trousExclus ?? []);
   const duCours = cles.filter((m) => {
     const s = simplifier(m);
+    if (exclus.has(s)) return false;
     const deRecto = [...rectos].some((v) => memeMot(s, v));
     return (
       !/ment$/i.test(m) &&
@@ -466,7 +468,33 @@ export function formulesDe(verso: string): string[] {
  */
 const racine = (m: string) => m.replace(/(aient|erent|ent|ait|ons|ez|ees|ee|es|e|s|x)$/, "");
 
-export function comparer(reponse: string, verso: string) {
+const MOIS = ["janvier", "fevrier", "mars", "avril", "mai", "juin", "juillet", "aout", "septembre", "octobre", "novembre", "decembre"];
+type DateLue = { jour?: number; mois?: number; annee: number; texte: string };
+/** Les dates d'un texte : « 28 juillet 1794 », « juin 1791 », « 1789 », « 28/07/1794 ». */
+export function datesDe(texte: string): DateLue[] {
+  const t = simplifier(texte.replace(/(\d{1,2})\s*\/\s*(\d{1,2})\s*\/\s*(\d{4})/g, (_, j, m, a) => ` ${+j} ${MOIS[+m - 1] ?? ""} ${a} `));
+  const dates: DateLue[] = [];
+  const re = new RegExp(`(?:(\\d{1,2})(?:er)? )?(?:(${MOIS.join("|")}) )?(\\d{4})`, "g");
+  for (const m of t.matchAll(re)) {
+    const annee = +m[3];
+    if (annee < 1000 || annee > 2100) continue;
+    dates.push({ jour: m[1] && m[2] ? +m[1] : undefined, mois: m[2] ? MOIS.indexOf(m[2]) + 1 : undefined, annee, texte: m[0] });
+  }
+  return dates;
+}
+/** Une question qui demande une date (« Quand… ? », « En quelle année… ? »). */
+export const demandeUneDate = (recto: string) =>
+  /^(quand|en quelle annee|a quelle date|quelle est la date|de quand|depuis quand)\b/.test(simplifier(recto).trim());
+
+export function comparer(reponse: string, verso: string, recto = "") {
+  // Pour une question de date, la bonne date suffit (demandé le 2026-11-30) : le reste du
+  // cours s'affiche quand même, mais ne compte pas.
+  const datesVerso = datesDe(verso);
+  const datesReponse = datesDe(reponse);
+  const memeDate = (a: DateLue, b: DateLue) =>
+    a.annee === b.annee && (a.mois === undefined || a.mois === b.mois) && (a.jour === undefined || a.jour === b.jour);
+  const dateJuste =
+    demandeUneDate(recto) && datesVerso.length > 0 && datesVerso.some((d) => datesReponse.some((r) => memeDate(d, r)));
   verso = sansExemples(verso);
   const dits = new Set(
     simplifier(reponse)
@@ -515,5 +543,6 @@ export function comparer(reponse: string, verso: string) {
     manquants: cles.filter((m) => !presents.has(m)),
     part: cles.length ? presents.size / cles.length : 1,
     formules,
+    dateJuste,
   };
 }

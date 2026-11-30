@@ -471,6 +471,13 @@ fiches de révision ; le slider règle la longueur de la fiche.
     (`JAMAIS_TROU`), un verbe conjugué hors vocabulaire des rectos, ni un mot écrit deux fois dans la réponse ;
     les termes des rectos d'abord ; deux notions complétées plus tôt dans la journée reviennent « De tête » dès le
     premier jour (sans compter comme maîtrise) ; correction De tête par racine (« votent » = « vote »).
+    Le 2026-11-30 (demandé) : bouton « Mots pas pertinents » au palier Compléter (`pasPertinents()` : mots rangés
+    dans `trousExclus` de la carte, synchronisés en union, `trousPour()` les écarte, la question est reposée avec
+    d'autres mots ou passe à « De tête », rien ne compte comme raté, signal « inutile » dans le journal) ; une
+    question de date (« Quand… ? », `demandeUneDate()`) est juste si la réponse contient la bonne date (`datesDe()`,
+    « 28 juillet 1794 » ou « 28/07/1794 », `dateJuste` de `comparer()`), le cours complet reste affiché.
+    **À voir plus tard (dit par lui)** : certaines définitions devraient rester au texte à trous au lieu d'être
+    récitées en entier.
   - **Saisie de formules au téléphone** (`components/SaisieFormule.tsx`,
     `lib/saisie.ts`) : raccourcis tapés (`del` → Δ, `sig` → Σ, `*` → ·, `^2` →
     ², `^-1` → ⁻¹, `=>` → ⇒, `->` → →, `<=` → ≤, `!=` → ≠, `~=` → ≈, `sqrt` → √,

@@ -118,7 +118,7 @@ export function Revision({
   const contexte = carte && chapitre ? contexteCarte(chapitre.fiche, carte) : null;
   const contexteOuvert = carte ? (ouvertPour === carte.id ? true : ouvertPour === `x${carte.id}` ? false : !!courant?.retour) : false;
   const reussis = carte ? Math.min(3, joursReussis(revisions ?? [], cleCarte(carte))) : 0;
-  const verifie = carte && essai.trim() ? comparer(essai, carte.verso) : null;
+  const verifie = carte && essai.trim() ? comparer(essai, carte.verso, carte.recto) : null;
   const matiere = chapitre && matieres.find((m) => m.id === chapitre.matiereId);
   const couleur = matiere?.couleur ?? "#b5573d";
   const fini = index >= paquet.length;
@@ -376,7 +376,10 @@ export function Revision({
           <p className="mt-4 rounded-xl bg-ink/5 px-3.5 py-2.5 text-[14.5px]">
             <span className="mr-1.5 text-[12px] font-semibold uppercase tracking-wider text-muted">Tu as écrit</span>
             {essai}
-            {verifie && verifie.cles.length > 0 && (
+            {verifie?.dateJuste && (
+              <span className="mt-1.5 block text-[13px] font-semibold text-ok">Date juste : c&apos;est l&apos;essentiel.</span>
+            )}
+            {verifie && !verifie.dateJuste && verifie.cles.length > 0 && (
               <span className="mt-1.5 block text-[13px] leading-snug">
                 <span className={verifie.part >= 0.6 ? "font-semibold text-ok" : "font-semibold text-bad"}>
                   {verifie.presents.size} mot{verifie.presents.size > 1 ? "s" : ""} clé{verifie.presents.size > 1 ? "s" : ""} sur {verifie.cles.length}
