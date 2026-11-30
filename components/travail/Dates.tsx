@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowDown, ArrowUp, Check, Eye, RotateCcw, Shuffle, X } from "lucide-react";
 import { formule, texteBrut } from "@/components/Formule";
@@ -33,8 +33,25 @@ export function OngletDates({ chapitre, matiere }: { chapitre: Chapitre; matiere
   const toutes = useMemo(() => chrono(chapitre.dates ?? []), [chapitre.dates]);
   const nbEssentielles = toutes.filter((d) => d.importance === 1).length;
   const [essentielles, setEssentielles] = useState(false);
+  // Cacher les dates bonus (hors du cours), indépendamment de « essentielles » (demandé le
+  // 2026-11-30) ; choix gardé dans le navigateur.
+  const nbBonus = toutes.filter((d) => d.bonus).length;
+  const [sansBonus, setSansBonus] = useState(false);
+  useEffect(() => {
+    try {
+      // Lecture du choix gardé au montage (le navigateur n'existe pas au rendu statique).
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      if (localStorage.getItem("luno-dates-sans-bonus") === "1") setSansBonus(true);
+    } catch {}
+  }, []);
+  const changerBonus = (v: boolean) => {
+    setSansBonus(v);
+    try {
+      localStorage.setItem("luno-dates-sans-bonus", v ? "1" : "0");
+    } catch {}
+  };
   const [vue, setVue] = useState<"frise" | "ordre" | "date">("frise");
-  const liste = essentielles ? toutes.filter((d) => d.importance === 1) : toutes;
+  const liste = toutes.filter((d) => (!essentielles || d.importance === 1) && (!sansBonus || !d.bonus));
 
   return (
     <div>
@@ -56,6 +73,7 @@ export function OngletDates({ chapitre, matiere }: { chapitre: Chapitre; matiere
             </button>
           ))}
         </div>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
         {nbEssentielles > 0 && nbEssentielles < toutes.length && (
           <label className="inline-flex min-h-9 cursor-pointer items-center gap-2 text-[13.5px] font-semibold text-muted">
             <input
@@ -67,11 +85,23 @@ export function OngletDates({ chapitre, matiere }: { chapitre: Chapitre; matiere
             Seulement les {nbEssentielles} essentielles
           </label>
         )}
+        {nbBonus > 0 && (
+          <label className="inline-flex min-h-9 cursor-pointer items-center gap-2 text-[13.5px] font-semibold text-muted">
+            <input
+              type="checkbox"
+              className="size-4 accent-[var(--accent)]"
+              checked={sansBonus}
+              onChange={(e) => changerBonus(e.target.checked)}
+            />
+            Cacher les {nbBonus} dates bonus
+          </label>
+        )}
+        </div>
       </div>
 
       <AnimatePresence mode="wait" initial={false}>
         <motion.div
-          key={vue + String(essentielles)}
+          key={vue + String(essentielles) + String(sansBonus)}
           initial={{ opacity: 0, transform: "translate3d(0, 8px, 0)" }}
           animate={{ opacity: 1, transform: "translate3d(0, 0px, 0)" }}
           exit={{ opacity: 0 }}

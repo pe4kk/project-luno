@@ -180,7 +180,9 @@ fiches de révision ; le slider règle la longueur de la fiche.
     `?o=dates`) affiché seulement si le chapitre en a : frise par année, filtre
     « Seulement les essentielles », « Remettre dans l'ordre » (5 dates tirées) et
     « Quelle date ? » (cartes, une date ratée revient une fois). Cherchable dans
-    Recherche. Ne garder que les dates utiles à un élève de Première.
+    Recherche. Ne garder que les dates utiles à un élève de Première. Case « Cacher les N dates bonus » (2026-11-30,
+    demandé), indépendante de « Seulement les essentielles », pour la frise et les deux jeux ; choix gardé dans
+    `luno-dates-sans-bonus`.
   - **Images de cours** (2026-11-13) : `image` sur un point de fiche (`ImageCours` :
     `fichier` dans `public/documents/<matière>/`, `alt`, `legende`, `ratio`),
     dessinée par `components/Illustration.tsx` (agrandie au toucher ; une image en
