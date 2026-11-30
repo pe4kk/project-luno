@@ -1131,6 +1131,9 @@ un PDF ou une photo directement dans le chat.
 
 ## Préférences de l'utilisateur
 
+- (2026-11-30) **Être honnête sur ses idées** (« si tu penses que mon idée n'est pas une bonne idée et qu'il y a des
+  raisons précises, faut que tu me dises pourquoi », valable pour tout le projet) : avant de construire une demande,
+  dire franchement ses limites ou ses risques, avec les raisons et les sources, et proposer mieux s'il y a mieux.
 - (2026-11-11) Quand il transmet une consigne datée (mail d'un prof, DM,
   interro), **Claude ajoute lui-même la date au calendrier** dans
   `contenu/evenements.ts`, rattachée aux chapitres, au lieu de lui demander
