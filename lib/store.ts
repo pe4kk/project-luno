@@ -144,6 +144,8 @@ type Etat = Donnees & {
   annulerRevision: () => boolean;
   /** Suspend une carte (elle ne revient plus en révision) ou la réactive. */
   suspendreCarte: (chapitreId: string, carteId: string, suspendue: boolean) => void;
+  /** Importance d'une carte (1 secondaire, 2 normale, 3 essentielle) : change sa fréquence. */
+  importanceCarte: (chapitreId: string, carteId: string, importance: 1 | 2 | 3) => void;
   majReglages: (r: Partial<Reglages>) => void;
   marquerConnue: (id: string, connue: boolean) => void;
   /** Exos types : enregistre la copie ou la note d'une question (clé « publié/exo/numéro »). */
@@ -221,6 +223,16 @@ function etaler(intervalle: number, charge?: Map<string, number>) {
   return meilleur;
 }
 
+/**
+ * Taux de réussite visé pour une carte : celui des réglages (90 % par défaut), plus haut pour
+ * une carte essentielle (elle revient plus souvent), plus bas pour une carte secondaire.
+ */
+export function retentionCarte(f: Pick<Flashcard, "importance">, base = 0.9) {
+  if (f.importance === 3) return Math.min(0.97, base + 0.05);
+  if (f.importance === 1) return Math.max(0.75, base - 0.1);
+  return base;
+}
+
 export function prochaineRevision(f: Flashcard, note: boolean | NoteCarte, o: OptionsRevision = {}) {
   const n: NoteCarte = note === true ? 2 : note === false ? 0 : note;
   const g = (n + 1) as Grade;
@@ -242,7 +254,7 @@ export function prochaineRevision(f: Flashcard, note: boolean | NoteCarte, o: Op
     revueLe: aujourdhui,
   };
   if (g === 1) return { ...base, niveau: 1 as const, intervalle: 0, echeance: aujourdhui };
-  const intervalle = etaler(delaiPour(suivant.stabilite, o.retention), o.charge);
+  const intervalle = etaler(delaiPour(suivant.stabilite, retentionCarte(f, o.retention)), o.charge);
   return { ...base, niveau: 2 as const, intervalle, echeance: dansJours(intervalle) };
 }
 
@@ -344,6 +356,10 @@ export const useLuno = create<Etat>()(
         set({ chapitres: avant.chapitres, jour: avant.jour, revisions: avant.revisions });
         return true;
       },
+      importanceCarte: (id, carteId, importance) =>
+        set((s) => ({
+          chapitres: majCarte(s.chapitres, id, carteId, (f) => ({ ...f, importance: importance === 2 ? undefined : importance })),
+        })),
       suspendreCarte: (id, carteId, suspendue) =>
         set((s) => ({ chapitres: majCarte(s.chapitres, id, carteId, (f) => ({ ...f, suspendue: suspendue || undefined })) })),
       majReglages: (r) => set((s) => ({ reglages: { ...(s.reglages ?? {}), ...r } })),

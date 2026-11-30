@@ -46,7 +46,30 @@ export type EtapePreparation = {
   facultatif?: boolean;
   /** « Apprendre le cours » : nombre de notions en tout, réparties sur les jours. */
   notions?: number;
+  /**
+   * Version courte d'un exercice long (demandé le 2026-11-30 : « avec exercices, ça peut aussi
+   * vouloir dire réfléchir 20 minutes puis regarder la correction ») : gardée à la place de
+   * l'étape entière quand le temps choisi ne permet pas celle-ci.
+   */
+  court?: { titre: string; detail: string; minutes: number; href?: string };
 };
+
+/**
+ * Durées réalistes, comptées d'après la quantité de travail (demandé le 2026-11-30 : « faut que
+ * tu apprennes à estimer le temps »), jamais une durée fixe :
+ * - une notion à apprendre : 1,5 min (deux ou trois paliers de 30 s) ;
+ * - une date : 30 s (la frise, la remettre dans l'ordre, la retrouver) ;
+ * - un point de fiche à comprendre puis redire de tête : 40 s ;
+ * - une définition mot pour mot : 1,5 min ;
+ * - un exercice : le temps de le chercher, plus environ la moitié pour corriger et comprendre.
+ */
+const MIN_PAR_DATE = 0.5;
+const MIN_PAR_POINT = 0.67;
+const MIN_PAR_DEF = 1.5;
+const entre = (n: number, min: number, max: number) => Math.min(max, Math.max(min, Math.round(n)));
+/** Comment chercher un exercice en temps limité, puis profiter de la correction. */
+const CHERCHER_PUIS_CORRIGER =
+  "Sans regarder la correction. Bloqué plus de 5 min sur une question : regarde seulement la correction de celle-là, puis continue. À la fin, relis toute la correction en t'expliquant chaque étape, et note ce que tu n'aurais pas trouvé seul.";
 
 /** Environ 1,5 min par notion (deux ou trois paliers de 30 s) : une manche de 7 ≈ 10 min. */
 const MIN_PAR_NOTION = 1.5;
@@ -149,7 +172,8 @@ export function etapes(
           titre: "Faire le plan de deux sujets",
           detail: "Fais ton plan au brouillon, puis compare avec le plan proposé et coche la grille.",
           href: lien(),
-          minutes: 45,
+          minutes: 60,
+          court: { titre: "Faire le plan d'un sujet en 20 min", detail: "Ton plan au brouillon, chrono lancé, puis compare avec le plan proposé et coche la grille.", minutes: 30 },
         },
         {
           id: `diss-citations:${diss}`,
@@ -176,7 +200,7 @@ export function etapes(
           titre: `Comprendre la fiche « ${p.titre} »${nom(c)}`,
           detail: `${p.sujet} Lis-la, puis ferme-la et redis de tête l'essentiel.`,
           href: lienTravail({ m: c.matiereId, c: c.id, o: "fiche", f: i || (c.fiche?.decoupage?.length ?? 0) >= 6 ? String(i) : undefined }),
-          minutes: 10,
+          minutes: entre(pointsStandard(p.sections.map((k) => c.fiche!.sections[k]).filter(Boolean)) * MIN_PAR_POINT, 5, 45),
         });
       });
     else if (c.fiche)
@@ -185,7 +209,7 @@ export function etapes(
         titre: `Comprendre la fiche${nom(c)}`,
         detail: "Lis-la en taille « Standard », puis ferme-la et redis de tête les points essentiels. Relire ne suffit pas : c'est se tester qui fait retenir.",
         href: lien(c, "fiche"),
-        minutes: 15,
+        minutes: entre(pointsStandard(c.fiche.sections) * MIN_PAR_POINT, 5, 45),
       });
     else if (c.cours.trim())
       liste.push({
@@ -205,7 +229,7 @@ export function etapes(
         titre: `Apprendre les ${nbDefs} définitions${nom(c)}`,
         detail: "Mot pour mot, comme ton prof les a écrites.",
         href: lien(c, "defs"),
-        minutes: 20,
+        minutes: entre(nbDefs * MIN_PAR_DEF, 10, 90),
       });
     const nbDates = c.dates?.length ?? 0;
     if (nbDates)
@@ -214,7 +238,7 @@ export function etapes(
         titre: `Apprendre les ${nbDates} dates${nom(c)}`,
         detail: "La frise, puis « Remettre dans l'ordre » et « Quelle date ? ».",
         href: lien(c, "dates"),
-        minutes: 15,
+        minutes: entre(nbDates * MIN_PAR_DATE, 10, 45),
       });
   }
   const nbCartes = auProgramme.reduce((n, c) => n + c.flashcards.length, 0);
@@ -267,7 +291,13 @@ export function etapes(
           titre: "Rédiger un sujet (introduction et plan détaillé)",
           detail: "Introduction et plan détaillé au brouillon, puis compare au corrigé étape par étape. Relis d'abord la méthode dans Apprendre → Méthodes.",
           href: exos("problemes"),
-          minutes: 60,
+          // 45 min de rédaction, 20 pour comparer au corrigé et corriger son plan.
+          minutes: 65,
+          court: {
+            titre: "Chercher un sujet 20 min, puis lire le corrigé",
+            detail: `Au brouillon : problématique et grandes parties, avec un exemple daté par partie. Puis « Lire le corrigé complet » : compare ta problématique et ton plan, et note ce qui manquait.`,
+            minutes: 30,
+          },
         },
         {
           id: "plan-express",
@@ -275,7 +305,8 @@ export function etapes(
           detail: "Problématique et plan (parties, sous-parties, un exemple daté par argument), chrono lancé, puis « Lire le corrigé complet » pour comparer.",
           // Un sujet pas encore fait, chrono de 20 min (tour 4, S13).
           href: `${exos("problemes")}&sujet=suivant&chrono=20`,
-          minutes: 20,
+          // 20 min de plan, 10 pour le comparer au corrigé.
+          minutes: 30,
         },
       );
     if (scientifique && auProgramme.some(peutSExercer))
@@ -293,6 +324,7 @@ export function etapes(
         detail: "Valeurs tirées au hasard : formule, unité, chiffres significatifs.",
         href: exos("calculs"),
         minutes: 20,
+        court: { titre: "Faire deux calculs", detail: "Formule, unité, chiffres significatifs : deux calculs suffisent pour vérifier la méthode.", minutes: 10 },
       });
     // Les exos types : les plus proches d'un vrai sujet, avec leur suivi par question
     // (évaluation exigeante, tour 2, N5).
@@ -304,7 +336,13 @@ export function etapes(
         titre: `Faire un exo type${nom(c)}`,
         detail: `Sujet entier comme au DST (${types.exos.map((x) => `« ${x.titre} »`).join(", ")}) : ta copie d'abord, puis la correction, question par question.`,
         href: lienTravail({ m: c.matiereId, c: c.id, o: "exos" }),
-        minutes: 30,
+        // Un sujet de DST : environ 30 min de copie, 15 pour corriger et comprendre.
+        minutes: 45,
+        court: {
+          titre: `Chercher un exo type 20 min, puis la correction${nom(c)}`,
+          detail: CHERCHER_PUIS_CORRIGER,
+          minutes: 30,
+        },
       });
     }
     if (scientifique && aRediger)
@@ -314,6 +352,7 @@ export function etapes(
         detail: "Étape par étape, comme sur ta copie, avec le barème.",
         href: exos("problemes"),
         minutes: 30,
+        court: { titre: "Chercher un problème 15 min, puis la correction", detail: CHERCHER_PUIS_CORRIGER, minutes: 20 },
       });
   }
 
@@ -335,8 +374,15 @@ export function etapes(
       titre: "Un sujet complet en conditions réelles",
       detail: `Un sujet que tu n'as pas encore fait, en ${dst.dureeMin > 0 ? `${dst.dureeMin} min` : "temps limité"}, sans regarder le cours, puis compare au corrigé et coche le barème.`,
       href: `${exos("problemes")}&sujet=suivant${dst.dureeMin > 0 ? `&chrono=${dst.dureeMin}` : ""}`,
-      minutes: dst.dureeMin > 0 ? dst.dureeMin : 90,
+      // La durée de l'épreuve, plus 20 min pour comparer au corrigé et cocher le barème.
+      minutes: (dst.dureeMin > 0 ? dst.dureeMin : 90) + 20,
       veille: true,
+      court: {
+        titre: "Un sujet en temps réduit : introduction et plan en 40 min",
+        detail: "Un sujet pas encore fait, sans le cours : introduction rédigée et plan détaillé en 40 min, puis « Lire le corrigé complet » et le barème.",
+        minutes: 55,
+        href: `${exos("problemes")}&sujet=suivant&chrono=40`,
+      },
     });
   else if (auProgramme.some((c) => (c.definitions?.length ?? 0) + (c.calculs?.length ?? 0) > 0))
     liste.push({
@@ -572,12 +618,14 @@ export function planifierSemaine(
 function priorite(e: EtapePreparation): number {
   const id = e.id.split(":")[0];
   const table: Record<string, number> = {
+    // Le cours d'abord : sans lui, aucun sujet ne se réussit (2026-11-30 : avec 2 h, le sujet
+    // complet prenait tout et il ne restait rien pour apprendre).
+    apprendre: 0,
     "sujet-blanc": 1,
     problemes: 2,
     "exos-types": 2,
     interro: 2,
     "diss-sujets": 2,
-    apprendre: 2,
     calculs: 3,
     "oeuvre-quiz": 3,
     "diss-citations": 3,
@@ -627,6 +675,10 @@ export function ajusterAuBudget(liste: EtapePreparation[], budget: number | unde
     if (c <= reste) {
       gardees.set(i, e);
       reste -= c;
+    } else if (e.court && e.court.minutes <= reste) {
+      // Trop long pour le temps choisi : la version courte (chercher, puis la correction).
+      gardees.set(i, { ...e, ...e.court, court: undefined });
+      reste -= e.court.minutes;
     } else if (e.recurrente && reste >= 5 * nbJours) {
       // Une révision de tête raccourcie vaut mieux que pas de révision du tout.
       const part = reste / c;
@@ -653,4 +705,9 @@ export function budgetAuto(dst: Dst, tous: Dst[], plafond: number): number {
   return Math.round(
     fenetre(dst).reduce((n, jour) => n + plafond / Math.max(1, autres.filter((f) => f.includes(jour)).length), 0),
   );
+}
+
+/** Nombre de points d'une fiche en taille « Standard » (niveaux 1 à 3). */
+function pointsStandard(sections: { points: { n?: number }[] }[]) {
+  return sections.reduce((n, sec) => n + sec.points.filter((p) => (p.n ?? 1) <= 3).length, 0);
 }

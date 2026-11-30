@@ -75,7 +75,9 @@ function meilleureCarte(a: Flashcard, b: Flashcard) {
   const c = b.intervalle !== a.intervalle ? (b.intervalle > a.intervalle ? b : a) : b.echeance > a.echeance ? b : a;
   // Le palier du mode Apprendre : le plus avancé des deux appareils.
   const apprendre = Math.max(a.apprendre ?? 0, b.apprendre ?? 0);
-  return apprendre ? { ...c, apprendre } : c;
+  // L'importance choisie : celle de l'appareil prioritaire, sinon celle de l'autre.
+  const importance = a.importance ?? b.importance;
+  return { ...c, ...(apprendre ? { apprendre } : {}), ...(importance ? { importance } : {}) };
 }
 
 /**

@@ -10,6 +10,7 @@ import { Bouton, BoutonIcone, ZoneAction, pluriel } from "@/components/ui";
 import { formule } from "@/components/Formule";
 import { DessinSchema } from "@/components/Schema";
 import { Emoji } from "@/components/Emoji";
+import { Curseur } from "@/components/Curseur";
 
 /** Mélange de Fisher-Yates : chaque ordre a la même chance. */
 function melanger<T>(liste: T[]): T[] {
@@ -42,7 +43,7 @@ export function Revision({
   cartes: CarteARevoir[];
   terminer: () => void;
 }) {
-  const { chapitres, matieres, noterFlashcard, annulerRevision, suspendreCarte, reglages } = useLuno();
+  const { chapitres, matieres, noterFlashcard, annulerRevision, suspendreCarte, importanceCarte, reglages } = useLuno();
   // Délais affichés sous les boutons : mêmes réglages et même étalement que la vraie réponse.
   const options = useMemo(() => ({ ...optionsDe(reglages), charge: chargeParJour(chapitres) }), [reglages, chapitres]);
   const [explication, setExplication] = useState<string | null>(null);
@@ -368,6 +369,28 @@ export function Revision({
           </Bouton>
         ))}
       </ZoneAction>
+      {/* Importance de la carte (demandé le 2026-11-30) : elle change le taux de réussite visé,
+          donc les délais affichés sous les boutons, tout de suite. */}
+      {retournee && courant && (
+        <div className="mt-4 rounded-xl border border-line bg-surface px-3.5 py-3">
+          <div className="flex items-baseline justify-between gap-3">
+            <span className="text-[13.5px] font-semibold">Importance de cette carte</span>
+            <span className="text-[13.5px] font-semibold text-accent">{IMPORTANCES[(carte.importance ?? 2) - 1].nom}</span>
+          </div>
+          <Curseur
+            key={carte.id}
+            min={1}
+            max={3}
+            value={carte.importance ?? 2}
+            onChange={(v) => importanceCarte(courant.chapitreId, courant.carteId, v as 1 | 2 | 3)}
+            label="Importance de cette carte"
+            valueText={IMPORTANCES[(carte.importance ?? 2) - 1].nom}
+            reperes
+            className="mt-2"
+          />
+          <p className="mt-2 text-[12.5px] leading-snug text-muted">{IMPORTANCES[(carte.importance ?? 2) - 1].aide}</p>
+        </div>
+      )}
       {/* Raccourcis clavier, seulement avec une souris (évaluation exigeante, tour 1, P20). */}
       <p className="mt-2 hidden text-center text-[12px] text-muted [@media(hover:hover)_and_(pointer:fine)]:block">
         Clavier : Espace pour retourner, puis 1 à 4 pour répondre.
@@ -405,3 +428,10 @@ export function Revision({
     </div>
   );
 }
+
+/** Les trois crans d'importance d'une carte (`retentionCarte()` dans lib/store.ts). */
+const IMPORTANCES = [
+  { nom: "Secondaire", aide: "Elle revient moins souvent : un détail que tu peux te permettre d'oublier un peu (vise environ 80 % de réussite)." },
+  { nom: "Normale", aide: "Le rythme habituel (vise environ 90 % de réussite)." },
+  { nom: "Essentielle", aide: "Elle revient plus souvent : à savoir à coup sûr le jour de l'éval (vise environ 95 % de réussite)." },
+];

@@ -44,6 +44,11 @@ export type Flashcard = {
   leurres?: string[];
   /** Pas posée dans le quiz du mode Apprendre (méthode, astuce, détail hors DST). */
   horsQuiz?: boolean;
+  /**
+   * Importance choisie par l'élève (2026-11-30) : 1 secondaire, 3 essentielle, absente = normale.
+   * Elle change le taux de réussite visé de la carte, donc la fréquence de ses retours.
+   */
+  importance?: 1 | 3;
   /** Nombre d'oublis (« À revoir » sur une carte déjà sue) : 6 et plus = carte « sangsue ». */
   oublis?: number;
   /** Suspendue : elle ne revient plus en révision tant qu'on ne l'a pas réactivée. */

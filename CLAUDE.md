@@ -352,6 +352,13 @@ fiches de révision ; le slider règle la longueur de la fiche.
     nomme la part du jour (« Apprendre 7 notions (sur 51) », « … de plus », puis « Revoir de tête… », 1,5 min par notion,
     `notions` de l'étape) et dit, le premier jour, combien on en verra si le temps ne suffit pas ; Apprendre peut prendre
     jusqu'à la moitié du temps choisi (35 % pour les autres révisions de tête).
+    **Durées et version courte des exercices** (2026-11-30, demandé) : durées des fiches, définitions et dates
+    calculées d'après leur taille (`MIN_PAR_POINT`, `MIN_PAR_DEF`, `MIN_PAR_DATE`, `pointsStandard()`) ; une étape
+    d'exercice a une version `court` (« Chercher un exo type 20 min, puis la correction », sujet en temps réduit,
+    plan d'un sujet en 20 min…), gardée par `ajusterAuBudget()` quand l'entière ne tient pas dans le temps choisi ;
+    consigne `CHERCHER_PUIS_CORRIGER` (pas de correction pendant la recherche, 5 min bloqué = correction de cette
+    question seulement, puis relire toute la correction en s'expliquant chaque étape : exemples corrigés + auto-
+    explication, van Gog 2011, Renkl). « Apprendre le cours » passe en premier dans le budget (priorité 0).
     Rédiger (tour 4) : une étape doit contenir des mots du cours du chapitre (`vocabulaireDe()` : 3 par partie, 2 en
     intro ou conclusion) ; un sujet bouclé en moins d'un dixième de sa durée n'est pas « Fait » ; résultats synchronisés
     (`redige` des données, le meilleur gagne à la fusion) ; plan express et sujet blanc ouvrent un sujet pas encore fait
@@ -700,6 +707,11 @@ fiches de révision ; le slider règle la longueur de la fiche.
     rapide, ~1 s sur iPhone).
   - Étalement de la charge (`etaler()`) : délai ≥ 3 j décalé de 5–10 % vers le jour le moins
     chargé (`chargeParJour()`).
+  - **Importance d'une carte** (2026-11-30, demandé : « choisir l'importance de la flashcard ») : curseur à trois
+    crans sous la carte retournée (Secondaire / Normale / Essentielle, `importance` 1 | 3 d'une `Flashcard`,
+    synchronisée, `importanceCarte` du store) ; `retentionCarte()` vise 95 % pour une essentielle (revient environ
+    deux fois plus souvent), 80 % pour une secondaire ; les délais sous les boutons changent aussitôt. Anki n'a qu'un
+    taux par paquet : c'est une extension de Luno.
   - Oublis (`oublis` d'une carte, « À revoir » sur une carte déjà sue) ; **sangsue** à 6
     (`estSangsue()`) : bandeau dans la révision (Demander une explication, Suspendre) et liste
     dans les statistiques.
@@ -790,6 +802,12 @@ fiches de révision ; le slider règle la longueur de la fiche.
     marquée « à vérifier dans ton recueil » (`origineCitation()` de `contenu/dissertations.ts`, étiquette sous chaque
     citation de la dissertation). Vérifier sur le texte intégral quand c'est possible (fr.wikisource.org est autorisé
     dans l'environnement depuis le 2026-11-26 ; toutes les citations de Rimbaud ont été vérifiées ce jour-là).
+15. **Estimer le temps de façon réaliste** (2026-11-30 : « 51 notions en 10 min », « faut que tu apprennes à
+    estimer le temps ») : toute durée se calcule d'après la quantité de travail (1,5 min par notion, 30 s par date,
+    40 s par point de fiche, 1,5 min par définition ; un exercice = le temps de le chercher plus la moitié pour la
+    correction ; un sujet blanc = la durée de l'épreuve + 20 min), jamais une durée fixe ; un titre dit ce qui tient
+    dans ce temps (« 7 notions sur 51 »), et si le temps choisi ne suffit pas, on le dit. Vaut aussi pour la `duree`
+    des leçons (environ 2 à 3 min par étape).
 13ter. **Accorder les mots de l'interface** avec ce qu'ils désignent (2026-11-24 : « Ce qu'il fait »
     pour Mme Juzeur) : féminin, pluriel pour un couple ou une famille (`pronoms()` dans `Oeuvre.tsx`).
 13bis. **Fiches : une par sujet seulement si le chapitre est lourd** (2026-11-24) : sinon une seule
