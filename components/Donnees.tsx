@@ -11,6 +11,7 @@ import { CALENDRIER_MATIERES } from "@/contenu/calendrier";
 import { todayISO } from "@/lib/dates";
 import { Bouton, Fenetre, pluriel } from "./ui";
 import { CompteSynchro, PastilleSynchro } from "./Synchro";
+import { SectionHorsLigne } from "./HorsLigne";
 import { lesDonnees, useSynchro } from "@/lib/synchro";
 import { alleger, regonfler } from "@/lib/fusion";
 
@@ -232,6 +233,7 @@ export function BoutonDonnees() {
             après.
           </p>
         </div>
+        <SectionHorsLigne />
         <div className="mt-5 flex flex-col gap-2 border-t border-line pt-4">
           <Bouton
             variante="fantome"

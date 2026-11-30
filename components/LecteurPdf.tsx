@@ -123,7 +123,7 @@ function Vue({ pdf, quitter }: { pdf: PdfOuvert; quitter: () => void }) {
       try {
         const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
         pdfjs.GlobalWorkerOptions.workerSrc = `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/pdf.worker.min.mjs`;
-        charge = await pdfjs.getDocument({ url: pdf.url }).promise;
+        charge = await pdfjs.getDocument({ url: pdf.url, disableRange: true, disableStream: true }).promise;
         const t: { l: number; h: number }[] = [];
         for (let i = 1; i <= charge.numPages; i++) {
           const v = (await charge.getPage(i)).getViewport({ scale: 1 });

@@ -643,6 +643,15 @@ fiches de révision ; le slider règle la longueur de la fiche.
     apparaît sous la barre du bas, la page défile pour le montrer. À utiliser pour tout
     nouveau bouton d'action qui apparaît après une réponse.
   - Recherche : requête gardée dans l'adresse (`?q=`), une faute de frappe tolérée (6 lettres et plus).
+  - **Hors ligne** (2026-11-30, demandé) : `npm run build` lance ensuite `scripts/hors-ligne.mjs`, qui écrit
+    `out/sw.js` (d'après `scripts/sw-modele.js`) et `out/hors-ligne.json`. Le service worker copie tout le site
+    (107 fichiers, ~5 Mo, cache `luno-site-<version>`) à l'installation ; pages servies depuis la copie (sans
+    `?…`), le reste copie d'abord ; `documents/` (PDF et images, ~10 Mo) gardés à l'ouverture dans `luno-documents`,
+    ou tous par « Tout télécharger pour le hors-ligne » (`SectionHorsLigne` de `components/HorsLigne.tsx`, dans Mes
+    données, `storage.persist()`). Une nouvelle version attend : « Recharger » (`passerALaNouvelleVersion()`)
+    l'active puis recharge. Pastille « Hors ligne · tes révisions marchent » sous la barre du haut ; envoi raté
+    hors ligne : `messageReseau()`. pdf.js sans requêtes partielles (`disableRange`) pour lire la copie. Pas de
+    file d'attente des demandes à Claude. Testé avec Playwright (`setOffline`), pas encore sur son iPhone.
   - `components/MiseAJour.tsx` : message « Nouvelle version de Luno —
     Recharger » quand `version.json` (écrit à chaque build par
     `next.config.ts`, hash du commit) diffère de la version chargée. Ajouté le
@@ -701,7 +710,7 @@ fiches de révision ; le slider règle la longueur de la fiche.
     mesure (`/travail?r=ratees`, `r=avance` : `cartesRateesAujourdhui()`, `cartesEnAvance()`),
     sangsues, suspendues, réglages et ajustement.
   - Pas fait (dit à l'utilisateur) : étapes d'apprentissage en minutes, textes à trous et
-    cartes inversées créés par l'élève, images masquées, audio, hors connexion complet.
+    cartes inversées créés par l'élève, images masquées, audio.
   Les flashcards sont mélangées à chaque séance (`melanger()` dans
   `components/travail/Revision.tsx`, demandé le 2026-11-14), quelle que soit
   l'entrée (chapitre, révision du jour, préparer un DST).

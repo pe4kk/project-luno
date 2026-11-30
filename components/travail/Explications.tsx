@@ -1,4 +1,5 @@
 "use client";
+import { messageReseau } from "@/components/HorsLigne";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -227,7 +228,7 @@ export function FenetreExplication({
               </Bouton>
               {etat === "erreur" && (
                 <p className="text-[13.5px] text-bad" role="alert">
-                  L&apos;envoi a échoué. Vérifie ta connexion et réessaie.
+                  {messageReseau()}
                 </p>
               )}
             </>

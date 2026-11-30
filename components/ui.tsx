@@ -1,4 +1,5 @@
 "use client";
+import { messageReseau } from "@/components/HorsLigne";
 
 import { AnimatePresence, motion } from "motion/react";
 import { ZoneDictee } from "@/components/Dictee";
@@ -375,7 +376,7 @@ export function EnvoyerAClaude({
               </Bouton>
               {etatEnvoi === "erreur" && (
                 <p className="mt-2 text-[13.5px] text-bad" role="alert">
-                  L&apos;envoi a échoué. Vérifie ta connexion et réessaie.
+                  {messageReseau()}
                 </p>
               )}
             </>

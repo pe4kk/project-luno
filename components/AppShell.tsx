@@ -26,6 +26,7 @@ import { Annulation, BoutonDonnees, SynchroBibliotheque } from "./Donnees";
 import { PanneauJour } from "./PanneauJour";
 import { MoteurSynchro } from "./Synchro";
 import { MiseAJour } from "./MiseAJour";
+import { enregistrerServiceWorker, PastilleHorsLigne } from "./HorsLigne";
 import { LecteurPdf } from "./LecteurPdf";
 import { classePastille, usePastille } from "@/lib/pastille";
 
@@ -501,6 +502,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <BoutonTheme />
           </div>
         </div>
+        <PastilleHorsLigne />
       </header>
 
       {/* Contenu */}
@@ -522,6 +524,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <SynchroBibliotheque />
       <MoteurSynchro />
       <MiseAJour />
+      <ServiceWorker />
       <LecteurPdf />
       <Accents />
       <Annulation />
@@ -574,4 +577,12 @@ export function AppShell({ children }: { children: ReactNode }) {
       </nav>
     </div>
   );
+}
+
+/** Installe la copie hors ligne de Luno (service worker, voir scripts/hors-ligne.mjs). */
+function ServiceWorker() {
+  useEffect(() => {
+    enregistrerServiceWorker();
+  }, []);
+  return null;
 }

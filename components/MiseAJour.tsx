@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { RefreshCw } from "lucide-react";
+import { passerALaNouvelleVersion } from "./HorsLigne";
 
 const ICI = process.env.NEXT_PUBLIC_VERSION;
 const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
@@ -14,6 +15,7 @@ const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
  */
 export function MiseAJour() {
   const [nouvelle, setNouvelle] = useState(false);
+  const [enCours, setEnCours] = useState(false);
 
   useEffect(() => {
     if (!ICI || ICI === "local") return;
@@ -50,10 +52,14 @@ export function MiseAJour() {
         >
           <span className="min-w-0">Nouvelle version de Luno</span>
           <button
-            onClick={() => location.reload()}
+            disabled={enCours}
+            onClick={() => {
+              setEnCours(true);
+              void passerALaNouvelleVersion();
+            }}
             className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg bg-white/15 px-3 font-semibold transition-colors hover:bg-white/25"
           >
-            <RefreshCw size={15} /> Recharger
+            <RefreshCw size={15} className={enCours ? "animate-spin" : ""} /> {enCours ? "Mise à jour…" : "Recharger"}
           </button>
         </motion.div>
       )}
