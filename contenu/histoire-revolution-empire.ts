@@ -727,7 +727,7 @@ const DATES_TERREUR = (T.dates ?? []).filter((t) => !["1792-09-21", "1793-01-21"
 
 export const HISTOIRE_REVOLUTION_EMPIRE: ChapitrePublie = {
   id: "hg-1re-revolution-empire",
-  version: 10,
+  version: 11,
   matiere,
   titre: "H1 · La Révolution française et l'Empire",
   documents: [
@@ -850,7 +850,9 @@ export const HISTOIRE_REVOLUTION_EMPIRE: ChapitrePublie = {
       },
     ],
     decoupage: [
-      { titre: "La frise", sujet: "Les régimes de 1789 à 1815 et le zoom sur 1789, à savoir dans l'ordre.", sections: [0] },
+      { titre: "La frise", sujet: "Les régimes de 1789 à 1815 et le zoom sur 1789, à savoir dans l'ordre.", sections: [0],
+        aRetenir: ["Ancien Régime", "20 juin 1789", "14 juillet 1789", "nuit du 4 août", "DDHC", "monarchie constitutionnelle", "Convention", "Directoire", "Consulat", "Empire"],
+        cartes: ["Ancien Régime", "Absolutisme", "Monarchie constitutionnelle", "Quand la Ire République est-elle proclamée ?", "Quand Robespierre tombe-t-il, et qu'est-ce que cela change ?", "Comment le Directoire est-il organisé (1795-1799) ?", "Qu'est-ce que le coup d'État du 18 brumaire an VIII ?", "Comment Napoléon devient-il empereur ?"] },
       { titre: "Une nouvelle France", sujet: "Les causes de la Révolution, l'année 1789 et la monarchie constitutionnelle.", sections: [1, 2, 3] },
       { titre: "La Terreur", sujet: "La Convention, la République menacée, le gouvernement révolutionnaire et la fin de la Terreur (1792-1794).", sections: [4, 5, 6] },
       { titre: "Le Directoire", sujet: "La République du Directoire et le coup d'État de Bonaparte (1795-1799).", sections: [7] },

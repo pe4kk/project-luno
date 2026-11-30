@@ -12,6 +12,8 @@ export type Flashcard = {
   id: string;
   recto: string;
   verso: string;
+  /** Titre de la fiche du découpage à laquelle la carte appartient (sinon devinée par le texte). */
+  partie?: string;
   niveau: NiveauCarte;
   /** Nombre de jours avant la prochaine révision (répétition espacée). */
   intervalle: number;
@@ -208,7 +210,7 @@ export type Fiche = {
    * que si l'un d'eux est au programme (une fiche de dilutions n'a rien à faire dans un DST de
    * mécanique ; tour 4, S5). Absent : toujours proposée.
    */
-  decoupage?: { titre: string; sujet: string; sections: number[]; groupe?: string; resume?: string; pour?: string[] }[];
+  decoupage?: { titre: string; sujet: string; sections: number[]; groupe?: string; resume?: string; pour?: string[]; aRetenir?: string[]; cartes?: string[] }[];
 };
 
 export type Qcm = {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ZoneDictee } from "@/components/Dictee";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -8,6 +8,7 @@ import { AnimatePresence, motion } from "motion/react";
 import {
   ArrowLeft,
   BookMarked,
+  Check,
   ChevronLeft,
   ChevronRight,
   CalendarClock,
@@ -42,6 +43,7 @@ import {
   pluriel,
 } from "@/components/ui";
 import { Revision, type CarteARevoir } from "./Revision";
+import { aRetenirDe, partiesDuChapitre } from "@/lib/parties";
 import { formule } from "@/components/Formule";
 import { DessinSchema } from "@/components/Schema";
 import { Curseur } from "@/components/Curseur";
@@ -479,7 +481,30 @@ function OngletFlashcards({
   const [edition, setEdition] = useState<Flashcard | "nouvelle" | null>(null);
   const [recto, setRecto] = useState("");
   const [verso, setVerso] = useState("");
-  const cartes = chapitre.flashcards;
+  // Réviser une partie seulement : les fiches du découpage, à cocher (demandé le 2026-11-30 :
+  // « travailler la Frise et Une nouvelle France séparément »). Choix gardé dans ce navigateur.
+  const parties = useMemo(() => partiesDuChapitre(chapitre), [chapitre]);
+  const cleChoix = `luno-parties-${chapitre.id}`;
+  const [choix, setChoix] = useState<string[]>(() => {
+    try {
+      const v = JSON.parse(localStorage.getItem(cleChoix) ?? "[]");
+      return Array.isArray(v) ? v : [];
+    } catch {
+      return [];
+    }
+  });
+  const choisies = choix.filter((t) => parties.some((p) => p.titre === t));
+  const basculer = (titre: string) => {
+    const v = choisies.includes(titre) ? choisies.filter((t) => t !== titre) : [...choisies, titre];
+    setChoix(v);
+    try {
+      localStorage.setItem(cleChoix, JSON.stringify(v));
+    } catch {}
+  };
+  const toutes = chapitre.flashcards;
+  const cartes = choisies.length
+    ? parties.filter((p) => choisies.includes(p.titre)).flatMap((p) => p.cartes)
+    : toutes;
   const dues = cartes.filter(estDue);
 
   const ouvrir = (c: Flashcard | "nouvelle") => {
@@ -495,7 +520,46 @@ function OngletFlashcards({
 
   return (
     <div>
-      {cartes.length === 0 ? (
+      {parties.length > 1 && (
+        <div className="mb-4">
+          <p className="mb-2 text-[13.5px] font-semibold text-muted">Réviser seulement :</p>
+          <div role="group" aria-label="Fiches à réviser" className="flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              aria-pressed={choisies.length === 0}
+              onClick={() => {
+                setChoix([]);
+                try {
+                  localStorage.removeItem(cleChoix);
+                } catch {}
+              }}
+              className={`min-h-10 rounded-full border px-3.5 text-[14px] font-semibold transition-colors ${
+                choisies.length === 0 ? "border-ink bg-ink text-bg" : "border-line text-muted hover:text-ink"
+              }`}
+            >
+              Tout le chapitre · {toutes.length}
+            </button>
+            {parties.map((p) => {
+              const actif = choisies.includes(p.titre);
+              return (
+                <button
+                  key={p.titre}
+                  type="button"
+                  aria-pressed={actif}
+                  onClick={() => basculer(p.titre)}
+                  className={`inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3.5 text-[14px] font-semibold transition-colors ${
+                    actif ? "border-ink bg-ink text-bg" : "border-line text-muted hover:text-ink"
+                  }`}
+                >
+                  {actif && <Check size={14} strokeWidth={3} />}
+                  {p.titre} · {p.cartes.length}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+      {toutes.length === 0 ? (
         <EtatVide
           icone={<Layers size={26} />}
           titre="Pas encore de flashcards"
@@ -528,7 +592,8 @@ function OngletFlashcards({
                     : "Tout est à jour"}
                 </p>
                 <p className="mt-0.5 text-[14px] text-muted">
-                  {pluriel(cartes.length, "flashcard")} dans ce chapitre. Touche
+                  {pluriel(cartes.length, "flashcard")}{" "}
+                  {choisies.length ? `dans ${choisies.length > 1 ? "ces fiches" : "cette fiche"}` : "dans ce chapitre"}. Touche
                   une carte pour la modifier.
                 </p>
               </div>
@@ -869,11 +934,12 @@ function OngletFiche({
               </div>
             </section>
           ))}
-          {fiche.aRetenir.length > 0 && (
+          {/* Les mots-clés de cette fiche seulement, pas ceux de tout le chapitre (demandé le 2026-11-30). */}
+          {aRetenirDe(fiche, partie).length > 0 && (
             <div className="mt-6 rounded-2xl bg-accent-soft p-4">
               <p className="surtitre mb-2 text-accent">Mots-clés à retenir</p>
               <div className="flex flex-wrap gap-2">
-                {fiche.aRetenir.map((m) => (
+                {aRetenirDe(fiche, partie).map((m) => (
                   <span
                     key={m}
                     className="rounded-full bg-surface px-3 py-1 text-[13.5px] font-semibold"

@@ -380,6 +380,12 @@ fiches de révision ; le slider règle la longueur de la fiche.
     fiche fait un `push` (le geste retour ramène au sommaire). Faits : Pot-Bouille (immeuble, familles, intrigue), méthode de
     rédaction de physique (générale, lois de Newton, dilutions), dérivation (nombre dérivé, fonction
     dérivée).
+  - **Flashcards par fiche** (2026-11-30, demandé : « travailler la frise et une nouvelle France séparément ») : dans
+    l'onglet Flashcards d'un chapitre découpé, « Réviser seulement : » avec une pastille par fiche (plusieurs cochées
+    possibles, choix gardé dans `luno-parties-<chapitre>`). `lib/parties.ts` : chaque carte va à la fiche dont elle
+    partage le plus de mots rares (et à une autre presque aussi proche) ; `partie` d'une carte l'impose, `cartes`
+    (rectos) d'une entrée de `decoupage` en ajoute. « Mots-clés à retenir » sous chaque fiche = ceux de cette fiche
+    (`aRetenirDe()` : un mot-clé va à la fiche qui le cite le plus ; `aRetenir` d'une entrée de `decoupage` l'impose).
   - `components/Curseur.tsx` (2026-11-11, « sliders plus fluides ») : tous les
     curseurs passent par lui. Le bouton suit le doigt en continu (`step`
     0,001), la valeur entière change à mi-cran, et au lâcher il glisse jusqu'au
