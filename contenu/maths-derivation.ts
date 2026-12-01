@@ -25,10 +25,17 @@ const matiere = { nom: "Mathématiques", couleur: "#b5573d", emoji: "📐" };
 
 export const MATHS_DERIVATION: ChapitrePublie = {
   id: "maths-1re-derivation",
-  version: 7,
+  version: 8,
   definitions: DEF_MATHS_DERIVATION,
   matiere,
   titre: "Séquence 2 · Dérivation",
+  documents: [
+    {
+      titre: "Fiche d'exercices · Fonction dérivée (produit, quotient, problèmes)",
+      fichier: "documents/maths/fiche-exercices-fonction-derivee.pdf",
+      detail: "Énoncés · 29 exercices · 6 pages",
+    },
+  ],
   flashcards: [
     {
       recto: "Taux de variation de f entre a et a + h",
