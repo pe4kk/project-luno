@@ -691,6 +691,10 @@ fiches de révision ; le slider règle la longueur de la fiche.
     `next.config.ts`, hash du commit) diffère de la version chargée. Ajouté le
     2026-11-11 : son iPhone gardait l'ancienne version (cache de 10 min de
     GitHub Pages, app de l'écran d'accueil restée ouverte).
+    « Recharger » garde la séance de flashcards en cours (2026-12-02, demandé) : `lib/reprise.ts` note la
+    séance dans `sessionStorage` à chaque réponse, `passerALaNouvelleVersion()` pose une marque, et la même
+    page (révision du jour, d'un DST ou d'un chapitre) la rouvre à la même carte ; un rechargement normal
+    repart d'une séance neuve.
   - `lib/contenu.ts` : outils sans IA (repérage des lignes « Terme :
     définition », QCM tirés des flashcards, texte des demandes à Claude).
   - `lib/liens.ts` : l'onglet Travail garde matière, chapitre et sous-onglet

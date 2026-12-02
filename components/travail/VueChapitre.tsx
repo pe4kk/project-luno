@@ -42,6 +42,7 @@ import {
   classeSaisie,
   pluriel,
 } from "@/components/ui";
+import { seanceAReprendre } from "@/lib/reprise";
 import { Revision, type CarteARevoir } from "./Revision";
 import { aRetenirDe, estDefinitionDuCours, partiesDuChapitre } from "@/lib/parties";
 import { MotPourMot } from "@/components/MotPourMot";
@@ -478,7 +479,8 @@ function OngletFlashcards({
   versCours: () => void;
 }) {
   const s = useLuno();
-  const [seance, setSeance] = useState<CarteARevoir[] | null>(null);
+  // Après « Recharger », la séance de ce chapitre se rouvre (lib/reprise.ts).
+  const [seance, setSeance] = useState<CarteARevoir[] | null>(() => seanceAReprendre()?.cartes ?? null);
   const [edition, setEdition] = useState<Flashcard | "nouvelle" | null>(null);
   const [recto, setRecto] = useState("");
   const [verso, setVerso] = useState("");

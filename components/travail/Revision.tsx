@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { Check, ChevronDown, EyeOff, HelpCircle, Undo2, X } from "lucide-react";
 import { comparer } from "@/lib/apprendre";
+import { garderSeance, oublierSeance, repriseFaite, seanceAReprendre } from "@/lib/reprise";
 import { contexteCarte, estDefinitionDuCours, joursReussis } from "@/lib/parties";
 import { MotPourMot } from "@/components/MotPourMot";
 import { chargeParJour, cleCarte, encre, estSangsue, limiteAvantEval, optionsDe, pastel, prochaineRevision, useLuno, type NoteCarte } from "@/lib/store";
@@ -83,7 +84,10 @@ export function Revision({
   // Le paquet est mélangé, puis figé, au début de chaque séance (demandé le 2026-11-14) :
   // les cartes ne reviennent jamais dans le même ordre.
   // Une carte publiée dans deux chapitres (« Référentiel ») ne passe qu'une fois.
+  // Après « Recharger » (nouvelle version), la séance reprend là où elle en était (lib/reprise.ts).
+  const [reprise] = useState(() => seanceAReprendre());
   const [paquet, setPaquet] = useState<Passage[]>(() => {
+    if (reprise) return reprise.paquet;
     const vues = new Set<string>();
     return melanger(
       cartes.filter((x) => {
@@ -96,14 +100,22 @@ export function Revision({
       }),
     );
   });
-  const [index, setIndex] = useState(0);
+  const [index, setIndex] = useState(reprise?.index ?? 0);
   const [retournee, setRetournee] = useState(false);
   const [essai, setEssai] = useState("");
-  const [sues, setSues] = useState(0);
+  const [sues, setSues] = useState(reprise?.sues ?? 0);
   // Cartes ratées (« À revoir ») : les seules qui restent vraiment pour aujourd'hui.
-  const [ratees, setRatees] = useState(0);
+  const [ratees, setRatees] = useState(reprise?.ratees ?? 0);
   // Nombre de cartes de la séance, sans les retours.
-  const [total] = useState(() => paquet.length);
+  const [total] = useState(() => reprise?.total ?? paquet.length);
+  useEffect(() => {
+    if (reprise) repriseFaite();
+  }, [reprise]);
+  // La séance est notée à chaque réponse, pour la reprendre après « Recharger ».
+  useEffect(() => {
+    if (index >= paquet.length) oublierSeance();
+    else garderSeance({ cartes, paquet, index, sues, ratees, total });
+  }, [cartes, paquet, index, sues, ratees, total]);
 
   const courant = paquet[index];
   const chapitre =

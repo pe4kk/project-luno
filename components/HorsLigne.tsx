@@ -3,6 +3,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { CloudDownload, Check, WifiOff } from "lucide-react";
 import { Bouton } from "./ui";
+import { marquerReprise } from "@/lib/reprise";
 
 const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 const CACHE_DOCS = "luno-documents";
@@ -21,6 +22,7 @@ export function enregistrerServiceWorker() {
  * worker ait copié la nouvelle version, on l'active, puis on recharge. Sans lui, on recharge.
  */
 export async function passerALaNouvelleVersion() {
+  marquerReprise();
   try {
     const reg = horsLignePossible() ? await navigator.serviceWorker.getRegistration() : undefined;
     if (reg) {
