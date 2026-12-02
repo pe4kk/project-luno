@@ -264,8 +264,8 @@ export const HISTOIRE_TERREUR: ChapitrePublie = {
   dates: DATES,
   flashcards: [
     { recto: "Quand la Ire République est-elle proclamée ?", verso: "21 septembre 1792, par la Convention élue en septembre 1792. Début de « l'an I de la République »." },
-    { recto: "Les Girondins", verso: "Groupe de députés de la Convention, issus de la bourgeoisie libérale et plus modérés (bancs du centre ou de droite) ; leurs chefs sont arrêtés le 2 juin 1793." },
-    { recto: "Les Montagnards", verso: "Groupe de députés de la Convention, plus proches du peuple et plus radicaux (bancs les plus élevés, en haut à gauche) ; ils dominent la Convention après la chute des Girondins (2 juin 1793)." },
+    { recto: "Les Girondins", verso: "Groupe de députés de la Convention, issus de la bourgeoisie libérale et plus modérés ; leurs chefs sont arrêtés le 2 juin 1793." },
+    { recto: "Les Montagnards", verso: "Groupe de députés de la Convention, plus proches du peuple et plus radicaux ; ils dominent la Convention après la chute des Girondins (2 juin 1793)." },
     { recto: "La Plaine (ou le Marais)", verso: "Groupe de députés de la Convention, le plus modéré et le plus nombreux." },
     { recto: "Pourquoi la République est-elle menacée en 1793 ?", verso: "À l'extérieur : guerre contre les États coalisés (Anglais, Hollandais, Autrichiens, Prussiens, Espagnols). À l'intérieur : guerre civile en Vendée et insurrections fédéralistes girondines.", },
     { recto: "Constitution de 1793 (an I)", verso: "Adoptée le 24 juin 1793 : « le but de la société est le bonheur commun » (art. 1), suffrage universel masculin, éducation gratuite et obligatoire. Jamais appliquée à cause des guerres." },
@@ -288,7 +288,7 @@ export const HISTOIRE_TERREUR: ChapitrePublie = {
         titre: "I. La République divisée",
         points: [
           { t: "La Convention, élue en septembre 1792, ==proclame la République le 21 septembre 1792==. Les actes sont désormais datés de « l'an I de la République ».", n: 1 },
-          { t: "Après la mort de Louis XVI (21 janvier 1793), l'Hémicycle est divisé en trois groupes : les Girondins (bourgeoisie libérale, modérés, au centre ou à droite), les Montagnards (proches du peuple, radicaux, en haut à gauche) et la Plaine ou Marais (le plus modéré et le plus nombreux).", n: 1 },
+          { t: "Après la mort de Louis XVI (21 janvier 1793), la Convention est divisée en trois groupes de députés : les Girondins (bourgeoisie libérale, modérés), les Montagnards (proches du peuple, radicaux) et la Plaine ou Marais (le plus modéré et le plus nombreux).", n: 1 },
           { t: "==En 1793, la République est menacée de toutes parts== : à l'extérieur, guerre contre les États coalisés (Anglais, Hollandais, Autrichiens, Prussiens, Espagnols) ; à l'intérieur, guerre civile en Vendée et insurrections fédéralistes girondines (Lyon, Marseille, Toulon, Bordeaux…).", n: 1, image: CARTE },
           { t: "Le 24 juin 1793, la Convention adopte la Constitution de l'an I : « le but de la société est le bonheur commun » (art. 1).", n: 1 },
           { t: "Pour convaincre une population qui n'était pas vraiment convaincue par la République, elle prévoit des lois sociales : suffrage universel (uniquement masculin), système parlementaire, éducation gratuite et obligatoire.", n: 2 },
@@ -341,7 +341,7 @@ export const HISTOIRE_TERREUR: ChapitrePublie = {
   },
   exercices: [
     { question: "Quand la Convention proclame-t-elle la République ?", choix: ["14 juillet 1789", "21 septembre 1792", "21 janvier 1793", "24 juin 1793"], bonneReponse: 1, explication: "Élue en septembre 1792, la Convention proclame la République le 21 septembre 1792." },
-    { question: "Quel groupe siège en haut à gauche de la Convention ?", choix: ["Les Girondins", "La Plaine", "Les Montagnards", "Les Feuillants"], bonneReponse: 2, explication: "Les Montagnards, plus radicaux et proches du peuple, siègent sur les bancs les plus élevés, en haut à gauche." },
+    { question: "Quel groupe de la Convention, le plus radical et le plus proche du peuple, la domine après le 2 juin 1793 ?", choix: ["Les Girondins", "La Plaine", "Les Montagnards", "Les Feuillants"], bonneReponse: 2, explication: "Les Montagnards : après l'arrestation des chefs girondins le 2 juin 1793, ils contrôlent la Convention." },
     { question: "Quel est le pouvoir du Comité de salut public ?", choix: ["Le pouvoir législatif", "Le pouvoir exécutif", "Le pouvoir judiciaire", "Aucun, il ne fait que conseiller"], bonneReponse: 1, explication: "La Convention garde le législatif ; le Comité de salut public a le pouvoir exécutif, avec les pleins pouvoirs sous le contrôle de l'Assemblée." },
     { question: "Que permet la loi des suspects du 17 septembre 1793 ?", choix: ["D'abolir l'esclavage", "D'arrêter tous ceux qui se sont montrés ennemis de la liberté", "De fixer le prix des aliments", "D'élire une nouvelle Assemblée"], bonneReponse: 1, explication: "Elle permet d'arrêter tous ceux qui, par leur conduite, leurs relations, leurs propos ou leurs écrits, se sont montrés partisans de la tyrannie ou du fédéralisme." },
     { question: "Que fixe la loi du maximum ?", choix: ["Le nombre maximum de députés", "Un prix maximum des aliments", "La durée maximale d'un mandat", "Le nombre de soldats"], bonneReponse: 1, explication: "Elle fixe un prix maximum des aliments : c'est une des mesures sociales du gouvernement révolutionnaire." },

@@ -838,6 +838,10 @@ fiches de révision ; le slider règle la longueur de la fiche.
    **Le verso dit d'abord ce que c'est** (2026-12-02, « Les Montagnards » : « pas bcp de sens ») : « Groupe de
    députés de la Convention… », « Application qui… », puis les traits ; jamais seulement des détails (bancs,
    date d'invention). Fait pour Girondins, Montagnards, Plaine, World Wide Web.
+   **Pas de description spatiale sans image** (2026-12-02 : « soit tu mets la photo à côté, soit rien du tout ») :
+   où l'on siège, ce qui est en haut ou à gauche d'un plan, d'une carte ou d'un tableau, seulement avec le
+   schéma ou l'image à côté ; sinon on l'enlève (bancs de la Convention retirés des cartes, fiche et QCM ;
+   l'onglet Déf garde le texte de la prof mot pour mot).
 4. **La réponse ne se devine pas** : le verso ne redit pas le recto ; les mauvaises
    réponses d'un QCM viennent du même chapitre, sont de forme proche et jamais des
    paraphrases de la bonne ; le mot caché est un mot du cours.
