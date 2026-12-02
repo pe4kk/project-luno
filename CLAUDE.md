@@ -998,8 +998,9 @@ un PDF ou une photo directement dans le chat.
   `physique-mouvement.ts`, `physique-methode.ts` (fiche « Rédiger comme ton
   prof l'attend » et leçon guidée du même nom), `maths-derivation.ts`
   (chapitre et leçon guidée ; schémas calculés dans `schemas-maths.ts`),
-  fiche d'exercices de M. de Vismes « Fonction dérivée » (29 énoncés : produit, quotient, problèmes ; 2026-12-01) dans
-  `documents` du chapitre (`public/documents/maths/`, version 8 ; ne pas la corriger à sa place),
+  fiche d'exercices de M. de Vismes « Fonction dérivée » (29 énoncés : produit, quotient, problèmes ; 2026-12-01) et
+  la feuille « Exercices dérivation et tangentes » (photo recadrée en PDF, 8 énoncés, 2026-12-02) dans
+  `documents` du chapitre (`public/documents/maths/`, version 9 ; ne pas la corriger à sa place),
   `maths-calculatrice.ts` (leçon méthode « Calculatrice · TI-83 Premium CE », 2026-11-30 : sa calculatrice est une
   TI-83 Premium CE Édition Python ; chaque étape refaite par lui sur photos et vidéo : touche (−), PlySmlt2, menu
   « CALCULER » (image, racine, minimum, maximum, dy/dx ; « Borne gauche ? », « Borne droite ? », « Valeur initiale ? »,

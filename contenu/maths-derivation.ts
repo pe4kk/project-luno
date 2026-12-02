@@ -25,7 +25,7 @@ const matiere = { nom: "Mathématiques", couleur: "#b5573d", emoji: "📐" };
 
 export const MATHS_DERIVATION: ChapitrePublie = {
   id: "maths-1re-derivation",
-  version: 8,
+  version: 9,
   definitions: DEF_MATHS_DERIVATION,
   matiere,
   titre: "Séquence 2 · Dérivation",
@@ -34,6 +34,11 @@ export const MATHS_DERIVATION: ChapitrePublie = {
       titre: "Fiche d'exercices · Fonction dérivée (produit, quotient, problèmes)",
       fichier: "documents/maths/fiche-exercices-fonction-derivee.pdf",
       detail: "Énoncés · 29 exercices · 6 pages",
+    },
+    {
+      titre: "Exercices dérivation et tangentes",
+      fichier: "documents/maths/exercices-derivation-tangentes.pdf",
+      detail: "Énoncés · 8 exercices (25, 26, 34, 43, 44, 45, 71, 65) · 1 page, photo",
     },
   ],
   flashcards: [
