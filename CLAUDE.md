@@ -763,8 +763,10 @@ fiches de révision ; le slider règle la longueur de la fiche.
     réussite répétée de Rawson et Dunlosky) ; mots clés retrouvés et oubliés sous « Tu as écrit » (`comparer()`,
     seulement si l'élève a écrit, zéro effort sinon) ; « Dans ta fiche » repliable sous la carte retournée
     (`contexteCarte()` : section la plus proche par mots rares, deux points ; ouvert d'office pour une carte ratée
-    qui revient), sans quitter la séance ; hors sciences, sur une carte-question à réponse développée, « Avant de te
-    noter : peux-tu dire pourquoi, avec un exemple daté ? ».
+    qui revient), sans quitter la séance ; « Avant de te noter : peux-tu le justifier par un
+    exemple daté ? » seulement en histoire, géo ou HGGSP, sur une question générale (En quoi, Pourquoi, Comment, Quelles
+    sont…) sans année dans la question (`demandeUnExemple()` ; 2026-12-02 : n'avait pas de sens sur la Bastille, déjà datée,
+    ni sur Pot-Bouille).
   - Oublis (`oublis` d'une carte, « À revoir » sur une carte déjà sue) ; **sangsue** à 6
     (`estSangsue()`) : bandeau dans la révision (Demander une explication, Suspendre) et liste
     dans les statistiques.

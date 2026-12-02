@@ -4,10 +4,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { Check, ChevronDown, EyeOff, HelpCircle, Undo2, X } from "lucide-react";
-import { comparer, estQuestion } from "@/lib/apprendre";
+import { comparer } from "@/lib/apprendre";
 import { contexteCarte, estDefinitionDuCours, joursReussis } from "@/lib/parties";
 import { MotPourMot } from "@/components/MotPourMot";
-import { estScientifique } from "@/lib/saisie";
 import { chargeParJour, cleCarte, encre, estSangsue, limiteAvantEval, optionsDe, pastel, prochaineRevision, useLuno, type NoteCarte } from "@/lib/store";
 import { FenetreExplication } from "./Explications";
 import { Bouton, BoutonIcone, ZoneAction, pluriel } from "@/components/ui";
@@ -410,11 +409,11 @@ export function Revision({
           </Bouton>
         ))}
       </ZoneAction>
-      {/* « Pourquoi ? » (demandé à l'essai le 2026-11-30) : hors sciences, sur une réponse
-          développée, se dire pourquoi ou un exemple fait mieux retenir (interrogation élaborative). */}
-      {retournee && !estScientifique(matiere?.nom) && estQuestion(carte.recto) && carte.verso.split(/\s+/).length >= 12 && (
+      {/* Exemple daté (à l'essai depuis le 2026-11-30, resserré le 2026-12-02 : « exemple daté » n'avait pas
+          de sens sur la Bastille, déjà datée) : en histoire seulement, sur une question générale. */}
+      {retournee && demandeUnExemple(matiere?.nom, carte.recto, carte.verso) && (
         <p className="mt-3 text-center text-[13px] leading-snug text-muted">
-          Avant de te noter : peux-tu dire <strong className="font-semibold text-ink">pourquoi</strong>, avec un exemple daté ?
+          Avant de te noter : peux-tu le justifier par <strong className="font-semibold text-ink">un exemple daté</strong> ?
         </p>
       )}
       {/* La carte dans son cours, sans quitter la révision (demandé le 2026-11-30). */}
@@ -519,3 +518,15 @@ const IMPORTANCES = [
   { nom: "Normale", aide: "Le rythme habituel (vise environ 90 % de réussite)." },
   { nom: "Essentielle", aide: "Elle revient plus souvent : à savoir à coup sûr le jour de l'éval (vise environ 95 % de réussite)." },
 ];
+
+/**
+ * Demander un exemple daté seulement quand il a un sens : histoire, géo ou HGGSP, réponse développée,
+ * question générale (« En quoi… », « Pourquoi… », « Comment… », « Quelles sont… ») qui ne porte pas déjà
+ * sur un événement daté (pas d'année dans la question). Jamais pour « Qui est… », « Que se passe-t-il… ».
+ */
+function demandeUnExemple(matiere: string | undefined, recto: string, verso: string) {
+  if (!/histoire|hggsp|g[ée]o/i.test(matiere ?? "")) return false;
+  if (verso.split(/\s+/).length < 12) return false;
+  if (/\b1[0-9]{3}\b|\b20[0-9]{2}\b/.test(recto)) return false;
+  return /^(en quoi|pourquoi|comment|quel(le)?s sont)\b/i.test(recto.trim());
+}
