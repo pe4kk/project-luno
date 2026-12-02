@@ -78,7 +78,7 @@ export function OngletDefinitions({
         <p className="text-[14px] text-muted">
           {resume.join(" · ")}, telles qu&apos;écrites dans le cours.
         </p>
-        <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Afficher">
+        <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Afficher" data-glisse>
           {FILTRES.filter((f) => f.id === "tout" || nb(f.id) > 0).map((f) => (
             <button
               key={f.id}

@@ -245,7 +245,7 @@ function VueSujet({ diss, sujet, couleur }: { diss: Dissertation; sujet: SujetDi
           </div>
 
           {sujet.developpe && (
-            <div role="radiogroup" aria-label="Corrigé" className="grid grid-cols-2 gap-1 rounded-2xl border border-line bg-surface p-1 shadow-card">
+            <div role="radiogroup" aria-label="Corrigé" data-glisse className="grid grid-cols-2 gap-1 rounded-2xl border border-line bg-surface p-1 shadow-card">
               {(
                 [
                   ["plan", "Intro et plan détaillé"],

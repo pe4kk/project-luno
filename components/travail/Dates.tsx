@@ -56,7 +56,7 @@ export function OngletDates({ chapitre, matiere }: { chapitre: Chapitre; matiere
   return (
     <div>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Affichage">
+        <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Affichage" data-glisse>
           {[
             { id: "frise", label: "Frise" },
             { id: "ordre", label: "Remettre dans l'ordre" },

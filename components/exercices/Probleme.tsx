@@ -117,7 +117,7 @@ export function LecteurProbleme({
       developpe={mode === "developpe"}
       selecteur={
         deuxModes ? (
-          <div role="radiogroup" aria-label="Mode" className="mt-4 grid grid-cols-2 gap-1 rounded-2xl border border-line bg-bg/60 p-1">
+          <div role="radiogroup" aria-label="Mode" data-glisse className="mt-4 grid grid-cols-2 gap-1 rounded-2xl border border-line bg-bg/60 p-1">
             {(
               [
                 ["plan", "Intro et plan détaillé"],

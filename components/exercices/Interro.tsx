@@ -283,7 +283,7 @@ export function ModeInterro({
           <p className="mt-2 text-[14px] font-semibold">Calculs : {Math.min(nbCalculs, totalCalculs)}</p>
           <Curseur min={0} max={Math.max(1, Math.min(5, totalCalculs))} value={Math.min(nbCalculs, totalCalculs)} onChange={setNbCalculs} label="Calculs" />
           <p className="mt-3 text-[14px] font-semibold">Durée</p>
-          <div className="mt-1.5 flex flex-wrap gap-1.5" role="radiogroup" aria-label="Durée">
+          <div className="mt-1.5 flex flex-wrap gap-1.5" role="radiogroup" aria-label="Durée" data-glisse>
             {DUREES.map((d) => (
               <button
                 key={d.id}

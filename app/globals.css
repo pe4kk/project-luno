@@ -485,3 +485,32 @@ mark.surligne {
   background-size: 100% 28px;
   background-attachment: local;
 }
+
+/* Glisser le doigt sur une rangée d'onglets (components/GlisserOnglets.tsx). */
+[role="tablist"]:not([data-defile]),
+[data-glisse] {
+  touch-action: pan-y;
+}
+[data-survol] {
+  color: var(--ink) !important;
+}
+:is([role="tablist"], [data-glisse]):not(:has(> [data-pastille])) [data-survol] {
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+}
+.glisse-onglets,
+.glisse-onglets * {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+/* Pendant le glissement, l'onglet de départ perd la couleur de la pastille, l'onglet survolé la prend. */
+[data-glisse-en-cours] [data-actif="true"] .text-on-accent,
+[data-glisse-en-cours] a[data-actif="true"] {
+  color: var(--muted) !important;
+}
+nav[data-glisse] [data-survol] [data-actif] > span {
+  color: var(--on-accent) !important;
+}
+nav[data-glisse] a[data-survol][data-actif] {
+  color: var(--bg) !important;
+}

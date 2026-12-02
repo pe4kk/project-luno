@@ -24,6 +24,8 @@ export function usePastille<C extends HTMLElement = HTMLDivElement>(cle: unknown
   useLayoutEffect(() => {
     const p = pastille.current;
     if (!boite || !p) return;
+    // Repère pour le glissement du doigt sur les onglets (components/GlisserOnglets.tsx).
+    p.dataset.pastille = "";
     // Nouvelle barre d'onglets : on se pose sans glisser depuis l'ancienne.
     if (boitePrecedente.current !== boite) avant.current = null;
     boitePrecedente.current = boite;
@@ -49,7 +51,14 @@ export function usePastille<C extends HTMLElement = HTMLDivElement>(cle: unknown
       avant.current = null;
       return;
     }
-    const a = avant.current;
+    // Après un glissement du doigt, la pastille part de là où le doigt l'a laissée.
+    let a = avant.current;
+    if (p.dataset.depuis) {
+      try {
+        a = JSON.parse(p.dataset.depuis);
+      } catch {}
+      delete p.dataset.depuis;
+    }
     poser(r);
     const calme = matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (a && !calme && (a.x !== r.x || a.y !== r.y || a.w !== r.w)) {

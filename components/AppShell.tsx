@@ -26,6 +26,7 @@ import {
 import { Annulation, BoutonDonnees, SynchroBibliotheque } from "./Donnees";
 import { PanneauJour } from "./PanneauJour";
 import { MoteurSynchro } from "./Synchro";
+import { GlisserOnglets } from "./GlisserOnglets";
 import { MiseAJour } from "./MiseAJour";
 import { enregistrerServiceWorker, PastilleHorsLigne } from "./HorsLigne";
 import { LecteurPdf } from "./LecteurPdf";
@@ -472,6 +473,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             ref={navHautConteneur}
             className="relative hidden items-center gap-1 lg:flex"
             aria-label="Navigation principale"
+            data-glisse
           >
             <span
               ref={navHautPastille}
@@ -536,6 +538,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <ServiceWorker />
       <LecteurPdf />
       <Accents />
+      <GlisserOnglets />
       <Annulation />
 
       {/* Barre du bas (téléphone) : fond translucide, pastille cuivrée qui glisse sous l'onglet actif */}
@@ -545,6 +548,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           clavier ? "pointer-events-none translate-y-[140%] opacity-0" : ""
         }`}
         aria-label="Navigation principale"
+        data-glisse
       >
         <span
           ref={navBasPastille}

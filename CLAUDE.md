@@ -421,7 +421,13 @@ fiches de révision ; le slider règle la longueur de la fiche.
     pas mettre `layout` sur les listes (gardé seulement pour l'exercice
     « ordre »). Les pastilles d'onglets passent par `usePastille()`
     (`lib/pastille.ts`) : mesure FLIP puis `element.animate`, l'onglet actif
-    porte `data-actif`. Pas de `backdrop-filter` plein écran (fenêtres) ; la
+    porte `data-actif`. **Glisser le doigt sur les onglets** (2026-12-02, demandé, « ambiance Apple ») :
+    `components/GlisserOnglets.tsx`, monté dans `AppShell`, pour toute rangée `role="tablist"` et tout `data-glisse`
+    (barres du haut et du bas, choix Frise / Remettre dans l'ordre…, Afficher de Déf, Durée, Mode, Corrigé) : la
+    pastille suit le doigt (taille de l'onglet survolé, ×1,06), l'onglet ne change qu'au lâcher (clic simulé, puis
+    FLIP depuis `data-depuis`) ; une rangée qui défile (`data-defile`) demande un appui long de 280 ms ; geste
+    vertical = défilement de la page (`touch-action: pan-y`). Jamais sur les réponses d'un QCM ni sur une note.
+    Pas de `backdrop-filter` plein écran (fenêtres) ; la
     barre du bas garde un flou léger (`backdrop-blur-md`).
   - **S'exercer, quatre modes, plus « Apprendre » depuis le 2026-11-14** (2026-11-12, choisis parmi 4 maquettes : A, C,
     D) : « Série » (exercices rapides), « Problèmes » (A : situation réelle
