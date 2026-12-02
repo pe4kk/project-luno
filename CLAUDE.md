@@ -835,6 +835,9 @@ fiches de révision ; le slider règle la longueur de la fiche.
 3. **Une question se comprend seule** : un terme à définir ou une vraie question qui
    nomme son sujet (« Que signifie concrètement la 2e loi de Newton ? »), jamais un
    titre elliptique ni une date nue.
+   **Le verso dit d'abord ce que c'est** (2026-12-02, « Les Montagnards » : « pas bcp de sens ») : « Groupe de
+   députés de la Convention… », « Application qui… », puis les traits ; jamais seulement des détails (bancs,
+   date d'invention). Fait pour Girondins, Montagnards, Plaine, World Wide Web.
 4. **La réponse ne se devine pas** : le verso ne redit pas le recto ; les mauvaises
    réponses d'un QCM viennent du même chapitre, sont de forme proche et jamais des
    paraphrases de la bonne ; le mot caché est un mot du cours.

@@ -420,7 +420,7 @@ export const HGGSP_THEME_4: ChapitrePublie[] = [
   },
   {
     id: "hggsp-1re-t4-axe1",
-    version: 5,
+    version: 6,
     definitions: DEF_HGGSP_AXE1,
     matiere,
     titre: "Thème 4 · Axe 1 : les révolutions techniques de l'information",
@@ -526,7 +526,7 @@ export const HGGSP_THEME_4: ChapitrePublie[] = [
       {
         recto: "World Wide Web",
         verso:
-          "Inventé par des Européens, Tim Berners-Lee au CERN, en 1989. Gratuit et public.",
+          "Application qui circule sur internet et permet de naviguer de page en page grâce aux liens ; inventée par des Européens, Tim Berners-Lee au CERN, en 1989. Gratuite et publique.",
       },
       {
         recto: "Que se passe-t-il en 1998 dans l'histoire d'internet ?",

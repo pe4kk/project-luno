@@ -264,9 +264,9 @@ export const HISTOIRE_TERREUR: ChapitrePublie = {
   dates: DATES,
   flashcards: [
     { recto: "Quand la Ire République est-elle proclamée ?", verso: "21 septembre 1792, par la Convention élue en septembre 1792. Début de « l'an I de la République »." },
-    { recto: "Les Girondins", verso: "Issus de la bourgeoisie libérale, plus modérés ; ils siègent au centre ou à droite de la Convention." },
-    { recto: "Les Montagnards", verso: "Plus proches du peuple, plus radicaux ; ils siègent sur les bancs les plus élevés, en haut à gauche." },
-    { recto: "La Plaine (ou le Marais)", verso: "Le groupe le plus modéré et le plus nombreux de la Convention." },
+    { recto: "Les Girondins", verso: "Groupe de députés de la Convention, issus de la bourgeoisie libérale et plus modérés (bancs du centre ou de droite) ; leurs chefs sont arrêtés le 2 juin 1793." },
+    { recto: "Les Montagnards", verso: "Groupe de députés de la Convention, plus proches du peuple et plus radicaux (bancs les plus élevés, en haut à gauche) ; ils dominent la Convention après la chute des Girondins (2 juin 1793)." },
+    { recto: "La Plaine (ou le Marais)", verso: "Groupe de députés de la Convention, le plus modéré et le plus nombreux." },
     { recto: "Pourquoi la République est-elle menacée en 1793 ?", verso: "À l'extérieur : guerre contre les États coalisés (Anglais, Hollandais, Autrichiens, Prussiens, Espagnols). À l'intérieur : guerre civile en Vendée et insurrections fédéralistes girondines.", },
     { recto: "Constitution de 1793 (an I)", verso: "Adoptée le 24 juin 1793 : « le but de la société est le bonheur commun » (art. 1), suffrage universel masculin, éducation gratuite et obligatoire. Jamais appliquée à cause des guerres." },
     { recto: "Que se passe-t-il le 2 juin 1793 ?", verso: "La Garde nationale et les sans-culottes entourent la Convention : décrets d'arrestation contre les chefs girondins, l'inviolabilité des députés est suspendue." },
