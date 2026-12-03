@@ -1277,6 +1277,10 @@ un PDF ou une photo directement dans le chat.
   (`fiche-methode-composantes.pdf`). Coquilles du cahier corrigées : ‖V⃗‖² (pas ‖V⃗‖) = Vx² + Vy² ; U⃗ = Ux i⃗ − Uy j⃗.
   DM chap. 13 (Paul à ski, m = 59 kg, R_N = 5,0 × 10² N, α = 30°, pente qui descend vers la droite : « Paul est-il
   animé d'un MRU ? ») : ne pas le faire.
+  Le prof a dit que le DST du 4/12 ne sera **pas une pente** : 2 problèmes de tension de fil ajoutés le 2026-12-03
+  (`pb-lampe-deux-fils` : β avec la verticale, T = mg / (2 cos β) = 19 N ; `pb-luge-corde` : f = T cos α = 52 N,
+  R_N = mg − T sin α = 2,2 × 10² N < P), schémas `LAMPE_FILS`, `ZOOM_T2`, `LUGE_CORDE`, `ZOOM_T_LUGE` ; une étape de
+  problème peut porter un `schema` (zoom), affiché sous « Ce que ton prof attend ».
 - (2026-11-12) **Fiches et leçons : les textes peuvent être longs**, et il veut
   qu'on **fasse ressortir l'essentiel** : entourer les phrases les plus importantes de
   `==…==`, dessiné en **gras simple** (choisi le 2026-11-13 parmi 8 styles : il

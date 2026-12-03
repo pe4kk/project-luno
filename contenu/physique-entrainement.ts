@@ -1,5 +1,5 @@
 import type { Calcul, Probleme, Schema } from "@/lib/types";
-import { PLAN_INCLINE } from "./schemas-physique";
+import { LAMPE_FILS, LUGE_CORDE, PLAN_INCLINE, ZOOM_T2, ZOOM_T_LUGE } from "./schemas-physique";
 
 /**
  * Entraînement de physique (S'exercer → Problèmes, Calculs, Interro blanche).
@@ -260,6 +260,116 @@ export const PROBLEMES_CHAP11: Probleme[] = [
         criteres: ["f = 84 N", "R_N = mg cos α", "R_N = 2,3 × 10² N", "Calculatrice en degrés, 2 c.s."],
         encadrer: true,
         points: 2,
+      },
+    ],
+  },
+  {
+    id: "pb-lampe-deux-fils",
+    titre: "La lampe suspendue par deux fils",
+    duree: "20 min",
+    enonce:
+      "Une lampe de masse m = 3,0 kg est suspendue au plafond par deux fils identiques, attachés en A et en B. La lampe est immobile. Chaque fil fait un angle β = 40° avec la verticale. On note T⃗₁ la tension du fil de gauche et T⃗₂ celle du fil de droite.\nDonnée : g = 9,81 m·s⁻².",
+    question:
+      "Montrer que les deux fils exercent une tension de même valeur T, puis calculer T. (Même méthode que l'exemple de Kylian, sans pente : attention, l'angle est donné avec la verticale.)",
+    schema: LAMPE_FILS,
+    etapes: [
+      {
+        titre: "Système, référentiel, bilan des forces",
+        consigne: "Pose le système, le référentiel avec son repère, puis le bilan des forces (direction et sens de chacune).",
+        attendu:
+          "Système : {la lampe}, considérée comme un point matériel M de masse m.\nRéférentiel : terrestre, muni d'un repère cartésien (O, i⃗, j⃗) avec l'axe (Oy) vertical vers le haut.\nBilan des forces : le poids P⃗ = m·g⃗, vertical (direction), vers le bas (sens) ; la tension T⃗₁ du fil de gauche, le long du fil (direction), de M vers A (sens) ; la tension T⃗₂ du fil de droite, le long du fil (direction), de M vers B (sens).",
+        criteres: ["Système et point matériel", "Référentiel terrestre et repère", "Trois forces avec direction et sens (tension vers le point d'attache)"],
+        points: 2,
+      },
+      {
+        titre: "1re étape · Les composantes",
+        consigne: "Fais un zoom sur T⃗₂ : où est l'angle β ? Écris les composantes de T⃗₁, T⃗₂ et P⃗ en colonne.",
+        attendu:
+          "Zoom sur T⃗₂ : β est entre T⃗₂ et l'axe vertical (Oy), donc T₂y est le côté adjacent et T₂x le côté opposé.\nsin β = {{opp // hyp}} = {{T₂x // T₂}} ⇒ T₂x = T₂ × sin β ; cos β = {{adj // hyp}} = {{T₂y // T₂}} ⇒ T₂y = T₂ × cos β\n⇒ T⃗₂ (T₂ sin β ; T₂ cos β)\nT⃗₁ part vers la gauche : T⃗₁ (−T₁ sin β ; T₁ cos β)\nP⃗ (0 ; −mg)",
+        criteres: ["Zoom : β avec la verticale, donc cos sur (Oy)", "T⃗₂ (T₂ sin β ; T₂ cos β)", "T⃗₁ (−T₁ sin β ; T₁ cos β), signe − justifié", "P⃗ (0 ; −mg)"],
+        points: 4,
+        schema: ZOOM_T2,
+      },
+      {
+        titre: "2e étape · La loi de Newton",
+        consigne: "Analyse le mouvement, cite la loi et écris l'égalité vectorielle, puis en colonnes.",
+        attendu:
+          "La lampe est immobile, donc son vecteur variation de vitesse Δv⃗ = 0⃗. Donc, d'après la 2e loi de Newton : ΣF⃗ = m × {{Δv⃗ // Δt}}, on a ΣF⃗ = 0⃗ (cohérent avec le principe d'inertie).\nD'où T⃗₁ + T⃗₂ + P⃗ = 0⃗, soit (−T₁ sin β ; T₁ cos β) + (T₂ sin β ; T₂ cos β) + (0 ; −mg) = (0 ; 0).",
+        criteres: ["Δv⃗ = 0⃗ justifié par l'immobilité", "2e loi de Newton citée", "Somme des colonnes égale à (0 ; 0)"],
+        points: 2,
+      },
+      {
+        titre: "Le système d'équations",
+        consigne: "Écris l'équation suivant (Ox) : que montre-t-elle ? Puis l'équation suivant (Oy), et exprime T.",
+        attendu:
+          "Suivant l'axe (Ox) : −T₁ sin β + T₂ sin β + 0 = 0 ⇒ T₁ = T₂. Les deux tensions ont la même valeur, notée T.\nSuivant l'axe (Oy) : T₁ cos β + T₂ cos β − mg = 0 ⇒ 2T cos β = mg ⇒\n[[T = {{mg // 2 cos β}}]]",
+        criteres: ["Équation sur (Ox) ⇒ T₁ = T₂", "Équation sur (Oy)", "T = mg / (2 cos β)"],
+        encadrer: true,
+        points: 3,
+      },
+      {
+        titre: "L'application numérique",
+        consigne: "Calcule T. Compare au poids : un fil porte-t-il la moitié du poids ?",
+        attendu:
+          "A.N. : T = {{3,0 × 9,81 // 2 × cos(40°)}} = __19 N__ (2 c.s., comme m et β).\nP = mg = 29 N : chaque fil tire plus que la moitié du poids (15 N), car seule sa composante verticale T cos β soutient la lampe.",
+        criteres: ["T = 19 N", "Calculatrice en degrés, 2 c.s.", "Comparaison avec P / 2"],
+        encadrer: true,
+        points: 2,
+      },
+    ],
+  },
+  {
+    id: "pb-luge-corde",
+    titre: "La luge tirée par une corde",
+    duree: "20 min",
+    enonce:
+      "Sur un sol horizontal enneigé, un enfant tire une luge de masse m = 25 kg (luge et passager) avec une corde qui fait un angle α = 30° avec l'horizontale. La tension de la corde vaut T = 60 N. La luge avance à vitesse constante. Elle subit son poids P⃗, la réaction normale R⃗_N du sol, une force de frottement f⃗ horizontale opposée au mouvement et la tension T⃗ de la corde.\nDonnée : g = 9,81 m·s⁻².",
+    question:
+      "Calculer la valeur f de la force de frottement, puis la valeur R_N de la réaction normale. R_N est-elle égale au poids ?",
+    schema: LUGE_CORDE,
+    etapes: [
+      {
+        titre: "Système, référentiel, bilan des forces",
+        consigne: "Pose le système, le référentiel avec son repère, puis le bilan des forces (direction et sens de chacune).",
+        attendu:
+          "Système : {la luge et son passager}, considéré comme un point matériel M de masse m.\nRéférentiel : terrestre, muni d'un repère cartésien (O, i⃗, j⃗) avec l'axe (Ox) horizontal dans le sens du mouvement et l'axe (Oy) vertical vers le haut.\nBilan des forces : le poids P⃗ = m·g⃗, vertical, vers le bas ; la réaction normale R⃗_N, perpendiculaire au sol, vers le haut ; la force de frottement f⃗, horizontale, opposée au mouvement ; la tension T⃗, le long de la corde, vers l'enfant.",
+        criteres: ["Système et point matériel", "Référentiel terrestre et repère", "Quatre forces avec direction et sens"],
+        points: 2,
+      },
+      {
+        titre: "1re étape · Les composantes",
+        consigne: "Fais un zoom sur T⃗ : où est l'angle α ? Écris les composantes des quatre forces en colonne.",
+        attendu:
+          "Zoom sur T⃗ : α est entre T⃗ et l'axe horizontal (Ox), donc Tx est le côté adjacent et Ty le côté opposé.\ncos α = {{adj // hyp}} = {{Tx // T}} ⇒ Tx = T × cos α ; sin α = {{opp // hyp}} = {{Ty // T}} ⇒ Ty = T × sin α\n⇒ T⃗ (T cos α ; T sin α)\nf⃗ (−f ; 0) ; R⃗_N (0 ; R_N) ; P⃗ (0 ; −mg)",
+        criteres: ["T⃗ (T cos α ; T sin α) par le zoom", "f⃗ (−f ; 0), signe − justifié", "R⃗_N (0 ; R_N) et P⃗ (0 ; −mg)"],
+        points: 3,
+        schema: ZOOM_T_LUGE,
+      },
+      {
+        titre: "2e étape · La loi de Newton",
+        consigne: "Analyse le mouvement, cite la loi et écris l'égalité vectorielle, puis en colonnes.",
+        attendu:
+          "La luge a une vitesse constante, donc son vecteur variation de vitesse Δv⃗ = 0⃗. Donc, d'après la 2e loi de Newton : ΣF⃗ = m × {{Δv⃗ // Δt}}, on a ΣF⃗ = 0⃗ (cohérent avec le principe d'inertie : la luge est en MRU).\nD'où T⃗ + f⃗ + R⃗_N + P⃗ = 0⃗, soit (T cos α ; T sin α) + (−f ; 0) + (0 ; R_N) + (0 ; −mg) = (0 ; 0).",
+        criteres: ["Δv⃗ = 0⃗ justifié par la vitesse constante", "2e loi de Newton citée", "Somme des colonnes égale à (0 ; 0)"],
+        points: 2,
+      },
+      {
+        titre: "Le système d'équations",
+        consigne: "Écris l'équation suivant (Ox), puis suivant (Oy), et exprime f et R_N.",
+        attendu:
+          "Suivant l'axe (Ox) : T cos α − f + 0 + 0 = 0 ⇒ [[f = T cos α]]\nSuivant l'axe (Oy) : T sin α + 0 + R_N − mg = 0 ⇒ [[R_N = mg − T sin α]]",
+        criteres: ["Équation sur (Ox) ⇒ f = T cos α", "Équation sur (Oy)", "R_N = mg − T sin α"],
+        encadrer: true,
+        points: 3,
+      },
+      {
+        titre: "Les applications numériques",
+        consigne: "Calcule f et R_N, puis compare R_N au poids.",
+        attendu:
+          "A.N. : f = 60 × cos(30°) = __52 N__\nA.N. : R_N = 25 × 9,81 − 60 × sin(30°) = 245 − 30 = __2,2 × 10² N__\nP = mg = 2,5 × 10² N : ==R_N est plus petite que le poids==, car la corde soulève un peu la luge (sa composante T sin α est verticale, vers le haut). Ne jamais écrire R_N = mg sans le démontrer.",
+        criteres: ["f = 52 N", "R_N = 2,2 × 10² N", "R_N < P expliqué par T sin α", "Calculatrice en degrés, 2 c.s."],
+        encadrer: true,
+        points: 3,
       },
     ],
   },

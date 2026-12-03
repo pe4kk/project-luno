@@ -154,6 +154,8 @@ export type EtapeProbleme = {
    * ([[ … ]]), pour prendre le réflexe, sans que cela compte dans la note.
    */
   encadrer?: boolean;
+  /** Schéma de la correction (zoom sur un vecteur…), affiché sous ce que le prof attend. */
+  schema?: Schema;
   /**
    * Étape propre à un mode (sujets d'histoire ou de dissertation) : « plan » = introduction
    * et plan détaillé (le format du DST), « developpe » = copie entièrement rédigée (ex. la

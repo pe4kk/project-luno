@@ -1,4 +1,4 @@
-import type { Schema } from "@/lib/types";
+import type { ElementSchema, Schema } from "@/lib/types";
 
 /**
  * Schémas explicatifs des chapitres de physique, redessinés d'après les schémas des
@@ -497,5 +497,91 @@ export const ZOOM_RN: Schema = {
     { f: "texte", en: [125, 158], t: "−R_Nx", ton: "accent", main: true, ancre: "middle" },
     { f: "texte", en: [168, 88], t: "R_Ny", ton: "accent", main: true, ancre: "start" },
     { f: "texte", en: [150, 100], t: "α", ton: "accent", taille: 14 },
+  ],
+};
+
+/** Lampe suspendue par deux fils symétriques : β entre chaque fil et la verticale. */
+export const LAMPE_FILS: Schema = {
+  l: 320,
+  h: 245,
+  legende: "La lampe M tenue par deux fils : chaque fil fait un angle β avec la verticale",
+  elements: [
+    { f: "trait", points: [[40, 30], [280, 30]], ton: "encre" },
+    ...[50, 70, 90, 110, 130, 150, 170, 190, 210, 230, 250, 270].map(
+      (x): ElementSchema => ({ f: "trait", points: [[x, 30], [x + 7, 22]], ton: "doux", fin: true }),
+    ),
+    { f: "trait", points: [[70, 30], [160, 135]], ton: "encre", fin: true },
+    { f: "trait", points: [[250, 30], [160, 135]], ton: "encre", fin: true },
+    { f: "texte", en: [62, 46], t: "A", ancre: "end" },
+    { f: "texte", en: [258, 46], t: "B", ancre: "start" },
+    { f: "fleche", de: [160, 135], a: [160, 40], ton: "doux", pointille: true },
+    { f: "texte", en: [168, 46], t: "y", ton: "doux", ancre: "start" },
+    { f: "fleche", de: [160, 135], a: [290, 135], ton: "doux", pointille: true },
+    { f: "texte", en: [290, 151], t: "x", ton: "doux", ancre: "end" },
+    { f: "cercle", centre: [160, 135], r: 9, ton: "doux", plein: true },
+    { f: "fleche", de: [160, 135], a: [121, 89], ton: "cuivre", nom: "T⃗₁", pos: [104, 94] },
+    { f: "fleche", de: [160, 135], a: [199, 89], ton: "cuivre", nom: "T⃗₂", pos: [216, 94] },
+    { f: "fleche", de: [160, 135], a: [160, 226], ton: "cuivre", nom: "P⃗", pos: [176, 222] },
+    { f: "point", en: [160, 135], nom: "M", pos: [146, 156] },
+    { f: "texte", en: [150, 110], t: "β", ton: "accent", taille: 14, main: true, ancre: "middle" },
+    { f: "texte", en: [171, 110], t: "β", ton: "accent", taille: 14, main: true, ancre: "middle" },
+  ],
+};
+
+/** Zoom sur T⃗₂ : l'angle β est pris avec la verticale, donc le cosinus donne la composante sur (My). */
+export const ZOOM_T2: Schema = {
+  l: 260,
+  h: 160,
+  legende: "Zoom sur T⃗₂ : β est entre T⃗₂ et (My) ; T₂y est le côté adjacent (cos), T₂x le côté opposé (sin)",
+  elements: [
+    { f: "axes", origine: [40, 135], x: 200, y: 120, noms: ["x", "y"], o: "M" },
+    { f: "fleche", de: [40, 135], a: [130, 30], ton: "cuivre", nom: "T⃗₂", pos: [142, 26] },
+    { f: "trait", points: [[130, 30], [130, 135]], ton: "doux", pointille: true, fin: true },
+    { f: "trait", points: [[130, 30], [40, 30]], ton: "doux", pointille: true, fin: true },
+    { f: "trait", points: [[40, 135], [130, 135]], ton: "accent" },
+    { f: "trait", points: [[40, 135], [40, 30]], ton: "accent" },
+    { f: "texte", en: [85, 152], t: "T₂x", ton: "accent", main: true, ancre: "middle" },
+    { f: "texte", en: [32, 84], t: "T₂y", ton: "accent", main: true, ancre: "end" },
+    { f: "texte", en: [53, 98], t: "β", ton: "accent", taille: 14, main: true, ancre: "middle" },
+  ],
+};
+
+/** Luge tirée par une corde inclinée de α sur un sol horizontal, à vitesse constante. */
+export const LUGE_CORDE: Schema = {
+  l: 330,
+  h: 250,
+  legende: "La luge M tirée par une corde qui fait un angle α avec l'horizontale",
+  elements: [
+    { f: "fleche", de: [30, 30], a: [110, 30], ton: "doux" },
+    { f: "texte", en: [30, 20], t: "sens du mouvement", ton: "doux", main: true, ancre: "start" },
+    { f: "sol", de: [20, 180], a: [320, 180] },
+    { f: "rect", de: [115, 160], a: [195, 180], ton: "doux", plein: true, arrondi: 5 },
+    { f: "trait", points: [[155, 170], [300, 86]], ton: "encre", fin: true },
+    { f: "trait", points: [[155, 170], [300, 170]], ton: "doux", pointille: true, fin: true },
+    { f: "texte", en: [215, 164], t: "α", ton: "accent", taille: 14, main: true, ancre: "middle" },
+    { f: "fleche", de: [155, 170], a: [216, 135], ton: "cuivre", nom: "T⃗", pos: [222, 124] },
+    { f: "fleche", de: [155, 170], a: [155, 100], ton: "cuivre", nom: "R⃗_N", pos: [134, 104] },
+    { f: "fleche", de: [155, 170], a: [95, 170], ton: "cuivre", nom: "f⃗", pos: [92, 156] },
+    { f: "fleche", de: [155, 170], a: [155, 240], ton: "cuivre", nom: "P⃗", pos: [171, 236] },
+    { f: "point", en: [155, 170], nom: "M", pos: [143, 192] },
+    { f: "axes", origine: [270, 235], x: 40, y: 40, noms: ["x", "y"], o: "" },
+  ],
+};
+
+/** Zoom sur T⃗ (corde de la luge) : α avec l'horizontale, le cosinus donne Tx. */
+export const ZOOM_T_LUGE: Schema = {
+  l: 260,
+  h: 150,
+  legende: "Zoom sur T⃗ : α est entre T⃗ et (Mx) ; Tx est le côté adjacent (cos), Ty le côté opposé (sin)",
+  elements: [
+    { f: "axes", origine: [40, 120], x: 200, y: 100, noms: ["x", "y"], o: "M" },
+    { f: "fleche", de: [40, 120], a: [170, 45], ton: "cuivre", nom: "T⃗", pos: [182, 40] },
+    { f: "trait", points: [[170, 45], [170, 120]], ton: "doux", pointille: true, fin: true },
+    { f: "trait", points: [[170, 45], [40, 45]], ton: "doux", pointille: true, fin: true },
+    { f: "trait", points: [[40, 120], [170, 120]], ton: "accent" },
+    { f: "trait", points: [[40, 120], [40, 45]], ton: "accent" },
+    { f: "texte", en: [105, 138], t: "Tx", ton: "accent", main: true, ancre: "middle" },
+    { f: "texte", en: [32, 86], t: "Ty", ton: "accent", main: true, ancre: "end" },
+    { f: "texte", en: [86, 112], t: "α", ton: "accent", taille: 14, main: true, ancre: "middle" },
   ],
 };

@@ -328,6 +328,7 @@ function LecteurEtapes({
                     </p>
                   ))}
                 </div>
+                {e.schema && <DessinSchema schema={e.schema} className="mt-3 max-w-[380px]" />}
               </section>
             ))}
             <Bouton className="mt-6 w-full" onClick={() => setCorrige(false)}>
@@ -375,6 +376,7 @@ function LecteurEtapes({
                         <p className="surtitre text-accent">Ce que ton prof attend</p>
                         <p className="mt-1.5 whitespace-pre-line text-[15px] leading-relaxed">{formule(e.attendu)}</p>
                         {aDesBonus(e.attendu) && <LegendeBonus />}
+                        {e.schema && <DessinSchema schema={e.schema} className="mt-3 max-w-[380px]" />}
                       </div>
                       {e.encadrer && (
                         <p
