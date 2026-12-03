@@ -4,6 +4,7 @@ import { DEF_PC_CHAP9, DEF_PC_CHAP11, DEF_PC_FORCES } from "./definitions";
 import {
   ARCHIMEDE,
   CARACTERISER,
+  COMPOSANTES_V_U,
   CONSTRUCTION_DELTA_V,
   COORDONNEES,
   COULOMB,
@@ -14,10 +15,13 @@ import {
   FUSEE,
   GRAVITATION,
   REACTION,
+  PLAN_INCLINE,
   RELATIVITE,
   RESSORT,
   SKIEUR,
   TENSION,
+  ZOOM_F,
+  ZOOM_RN,
   TRAJECTOIRES,
   VARIATION_RECTILIGNE,
   VITESSE_INSTANTANEE,
@@ -524,7 +528,7 @@ export const PHYSIQUE_MOUVEMENT: ChapitrePublie[] = [
   },
   {
     id: "pc-1re-chap11-newton",
-    version: 15,
+    version: 16,
     cartesRetirees: ["Système ponctuel"],
     problemes: PROBLEMES_CHAP11,
     calculs: CALCULS_CHAP11,
@@ -541,6 +545,11 @@ export const PHYSIQUE_MOUVEMENT: ChapitrePublie[] = [
         titre: "Fiche méthode · Tracer le vecteur variation de vitesse",
         fichier: `${dossier}/fiche-methode-variation-de-vitesse.pdf`,
         detail: "Fiche manuscrite · 1 page",
+      },
+      {
+        titre: "Fiche méthode · Composantes d'un vecteur et exercice de Kylian",
+        fichier: `${dossier}/fiche-methode-composantes.pdf`,
+        detail: "Ton cahier · 5 pages",
       },
     ],
     flashcards: [
@@ -660,6 +669,41 @@ export const PHYSIQUE_MOUVEMENT: ChapitrePublie[] = [
         recto: "Pourquoi le mouvement de la Lune autour de la Terre vérifie-t-il la 2e loi de Newton ?",
         verso:
           "Δv⃗₃ pointe vers le centre de la Terre, comme F⃗g, la seule force qui s'exerce sur la Lune : ΣF⃗ et Δv⃗ sont bien colinéaires et de même sens.",
+      },
+      {
+        recto: "Composante d'un vecteur",
+        verso: "On appelle composante d'1 vecteur sa projection sur un axe. ⇒ On abaisse orthogonalement le vecteur sur l'axe de projection.",
+      },
+      {
+        recto: "Comment calcule-t-on la norme d'un vecteur V⃗ à partir de ses composantes Vx et Vy ?",
+        verso: "Par le théorème de Pythagore : ‖V⃗‖ = √(Vx² + Vy²) > 0 car 1 norme est la longueur du vecteur V⃗. Mais ⚠ Vx ou Vy peuvent être < 0.",
+      },
+      {
+        recto: "Quelles sont les 2 méthodes pour calculer la composante d'un vecteur ?",
+        verso: "a) En utilisant la trigonométrie dans un triangle rectangle (méthode conseillée) ; b) en utilisant la définition du produit scalaire de 2 vecteurs (nécessite 1 bonne connaissance du cercle trigonométrique).",
+      },
+      {
+        recto: "Quelles sont les composantes d'un vecteur V⃗ qui fait un angle α avec l'axe (Ox) ?",
+        verso: "sin α = {{Vy // V}} ⇒ Vy = V × sin α ; cos α = {{Vx // V}} ⇒ Vx = V × cos α. D'où V⃗ (V × cos α ; V × sin α).",
+      },
+      {
+        recto: "Sur la pente d'angle α (exercice de Kylian), quelles sont les composantes de f⃗, R⃗_N et P⃗ ?",
+        verso: "f⃗ (f cos α ; f sin α) ; R⃗_N (−R_N sin α ; R_N cos α) ; P⃗ (0 ; −mg).",
+        schema: PLAN_INCLINE,
+      },
+      {
+        recto: "Sur la pente, pourquoi la composante de R⃗_N suivant (Ox) vaut-elle −R_N sin α ?",
+        verso: "Zoom bis : l'angle α est entre R⃗_N et l'axe (Oy), donc R_Nx est le côté opposé : sin α = {{−R_Nx // R_N}} ⇒ R_Nx = −R_N × sin α. Le signe − vient de ce que R⃗_N pointe vers les x négatifs.",
+        schema: ZOOM_RN,
+      },
+      {
+        recto: "Quelles sont les 2 étapes pour résoudre un problème de mécanique sur un plan incliné ?",
+        verso: "Après système, référentiel, bilan des forces et schéma-situation : 1re étape, on cherche les composantes des 3 vecteurs par la trigonométrie dans des triangles rectangles ; 2e étape, analyse du problème physique : vitesse constante ⇒ Δv⃗ = 0⃗ ⇒ ΣF⃗ = 0⃗ (2e loi de Newton), on écrit la somme des colonnes égale à (0 ; 0) et on résout le système de 2 équations (suivant (Ox) et suivant (Oy)).",
+        horsQuiz: true,
+      },
+      {
+        recto: "Kylian descend la pente d'angle α à vitesse constante : quelle est la norme f de la force de frottement ?",
+        verso: "Suivant (Ox) : R_N = f {{cos α // sin α}} ; injecté suivant (Oy) : f (sin α + {{cos²α // sin α}}) = mg, or sin²α + cos²α = 1 ⇒ f = mg sin α. A.N. : 70 × 9,81 × sin(35°) = 3,9 × 10² N.",
       },
     ],
     fiche: {
@@ -808,6 +852,121 @@ export const PHYSIQUE_MOUVEMENT: ChapitrePublie[] = [
             },
           ],
         },
+        {
+          titre: "Fiche méthode · Composantes d'un vecteur",
+          points: [
+            {
+              t: "Comment déterminer les composantes d'un vecteur par projection sur 1 axe. Soient 2 vecteurs V⃗ et U⃗ :",
+              n: 1,
+              schema: COMPOSANTES_V_U,
+            },
+            {
+              t: "==On appelle composante d'1 vecteur sa projection sur un axe.== ⇒ On abaisse orthogonalement le vecteur sur l'axe de projection.",
+              n: 1,
+            },
+            {
+              t: "V⃗ (Vx ; Vy) : Vx ← composante de V⃗ suivant l'axe (Ox) ; Vy ← composante de V⃗ suivant l'axe (Oy). U⃗ (Ux ; −Uy). C'est la ==notation en « colonne »==.",
+              n: 1,
+            },
+            {
+              t: "Notation en « ligne » : V⃗ = Vx i⃗ + Vy j⃗ et U⃗ = Ux i⃗ − Uy j⃗.",
+              n: 2,
+            },
+            {
+              t: "• Vx = projection de V⃗ sur (Ox) (= composante de V⃗ suivant (Ox)) ; • Vy = projection de V⃗ sur (Oy) (= composante de V⃗ suivant (Oy)).",
+              n: 2,
+            },
+          ],
+        },
+        {
+          titre: "Norme et calcul des composantes",
+          points: [
+            {
+              t: "Dans le triangle OAB rectangle en B, le théorème de Pythagore donne : OA² = OB² + AB², avec OA² = ‖V⃗‖² (norme de V⃗ = longueur du vecteur V⃗), OB² = Vx² et AB² = Vy². ⇒ ‖V⃗‖² = Vx² + Vy²",
+              n: 1,
+            },
+            {
+              t: "⇒ [[‖V⃗‖ = √(Vx² + Vy²)]] > 0 car 1 norme est la longueur du vecteur V⃗, > 0. ==Mais ⚠ Vx ou Vy peuvent être < 0.==",
+              n: 1,
+            },
+            {
+              t: "Comment calculer la composante d'1 vecteur : 2 méthodes. a) En utilisant la ==trigonométrie dans un triangle rectangle (méthode conseillée)== ; b) en utilisant la définition du produit scalaire de 2 vecteurs ⇒ nécessite 1 bonne connaissance du cercle trigonométrique.",
+              n: 1,
+            },
+            {
+              t: "Application : détermination de Vx et Vy (méthode a). Trigonométrie dans le triangle OAB rectangle en B : sin α = {{opp // hyp}} = {{AB // V}} = {{Vy // V}} ⇒ [[Vy = V × sin α]] ; cos α = {{adj // hyp}} = {{OB // V}} = {{Vx // V}} ⇒ [[Vx = V × cos α]].",
+              n: 1,
+            },
+            {
+              t: "tan α = {{sin α // cos α}} = {{opp // adj}} = {{AB // OB}} = {{Vy // Vx}}.",
+              n: 2,
+            },
+            {
+              t: "D'où : ==V⃗ (V × cos α ; V × sin α)==.",
+              n: 1,
+            },
+            {
+              t: "Vérification : ‖V⃗‖ = √(Vx² + Vy²) = √(V² × cos²α + V² × sin²α) = √(V²(cos²α + sin²α)) = V, car cos²α + sin²α = 1.",
+              n: 3,
+            },
+          ],
+        },
+        {
+          titre: "Exercice du cours · Kylian en luge",
+          points: [
+            {
+              t: "Exercice : Kylian descend en luge une pente inclinée d'1 angle α avec l'axe (Ox). Données : m = 70 kg ; α = 35° ; g = 9,81 m·s⁻² (accélération de la pesanteur). Question : quelle doit être la norme ‖f⃗‖ = f de la force de frottement due à la piste pour que Kylian ait 1 vitesse constante ?",
+              n: 1,
+            },
+            {
+              t: "Méthode de résolution d'un problème en mécanique. • __Système__ = {Kylian} considéré comme un point matériel M de masse m. • __Référentiel__ : terrestre, muni d'un repère cartésien (O, i⃗, j⃗) avec l'axe vertical (Oy) vers le haut.",
+              n: 1,
+            },
+            {
+              t: "• __Bilan des forces__ : le poids P⃗ = m g⃗ : vertical (direction), vers le bas (sens) ; la force de frottement f⃗ : le long de la piste (direction), opposée au mouvement (sens) ; la réaction normale de la piste R⃗_N : perpendiculaire à la piste (direction), vers le haut (sens). • __Schéma-situation__ :",
+              n: 1,
+              schema: PLAN_INCLINE,
+            },
+            {
+              t: "==1re étape : on cherche d'abord les composantes des 3 vecteurs en utilisant la trigonométrie dans des triangles rectangles.==",
+              n: 1,
+            },
+            {
+              t: "Zoom sur f⃗ : sin α = {{opp // hyp}} = {{fy // f}} ⇒ fy = f × sin α ; cos α = {{adj // hyp}} = {{fx // f}} ⇒ fx = f × cos α ⇒ [[f⃗ (f cos α ; f sin α)]].",
+              n: 1,
+              schema: ZOOM_F,
+            },
+            {
+              t: "Zoom bis sur R⃗_N : sin α = {{opp // hyp}} = {{−R_Nx // R_N}} ⇒ R_Nx = −R_N × sin α ; cos α = {{adj // hyp}} = {{R_Ny // R_N}} ⇒ R_Ny = R_N × cos α ⇒ [[R⃗_N (−R_N sin α ; R_N cos α)]].",
+              n: 1,
+              schema: ZOOM_RN,
+            },
+            {
+              t: "[[P⃗ (0 ; −mg)]].",
+              n: 1,
+            },
+            {
+              t: "==2e étape : analyse du problème physique.== Si Kylian a une vitesse constante, son vecteur variation de vitesse Δv⃗ = 0⃗. Donc, d'après la 2e loi de Newton : ΣF⃗ = m × {{Δv⃗ // Δt}}, on a ΣF⃗ = 0⃗ : cohérent avec le principe d'inertie (1re loi de Newton) ⇒ Kylian est en MRU.",
+              n: 1,
+            },
+            {
+              t: "D'où f⃗ + R⃗_N + P⃗ = 0⃗. D'où (f cos α ; f sin α) + (−R_N sin α ; R_N cos α) + (0 ; −mg) = (0 ; 0).",
+              n: 1,
+            },
+            {
+              t: "On obtient un système de 2 équations à 2 inconnues (f et R_N). Donc le système admet une solution. • Suivant l'axe (Ox) : f cos α − R_N sin α + 0 = 0 ⇒ R_N = f {{cos α // sin α}}. • Suivant l'axe (Oy) : f sin α + R_N cos α − mg = 0.",
+              n: 1,
+            },
+            {
+              t: "En injectant R_N = f {{cos α // sin α}} dans la 2e équation, on obtient : f sin α + f {{cos α // sin α}} × cos α − mg = 0 ⇒ f (sin α + {{cos²α // sin α}}) = mg, avec sin α + {{cos²α // sin α}} = {{sin²α + cos²α // sin α}} ; or sin²α + cos²α = 1 ⇒ f ({{1 // sin α}}) = mg ⇒ [[f = mg sin α]].",
+              n: 1,
+            },
+            {
+              t: "__A.N. :__ 70 × 9,81 × sin(35°) = 3,9 × 10² N.",
+              n: 1,
+            },
+          ],
+        },
       ],
       aRetenir: [
         "Référentiel galiléen",
@@ -817,6 +976,10 @@ export const PHYSIQUE_MOUVEMENT: ChapitrePublie[] = [
         "Pseudo-isolé",
         "Actions réciproques",
         "Inertie",
+      ],
+      decoupage: [
+        { titre: "Le cours", sujet: "Référentiel galiléen, variation de vitesse, forces et les trois lois de Newton.", sections: [0, 1, 2, 3, 4, 5, 6] },
+        { titre: "Composantes d'un vecteur", sujet: "Ta fiche méthode recopiée du cahier : composantes, norme, trigonométrie, puis l'exercice de Kylian en luge.", sections: [7, 8, 9], aRetenir: ["Composante d'un vecteur", "Notation en « colonne »", "‖V⃗‖ = √(Vx² + Vy²)", "Vx = V × cos α", "Vy = V × sin α", "R⃗_N (−R_N sin α ; R_N cos α)", "f = mg sin α"] },
       ],
     },
     exercices: [

@@ -163,6 +163,23 @@ export const DEF_PC_CHAP11: DefinitionCours[] = [
       "À toute action d'un système A sur un système B correspond une réaction égale et opposée de B sur A : F⃗_A→B = −F⃗_B→A.",
     precision: "Exemple : la fusée exerce une action sur les gaz en les expulsant vers le bas ; les gaz exercent une action sur la fusée vers le haut.",
   },
+  d(
+    "Composante d'un vecteur",
+    "On appelle composante d'1 vecteur sa projection sur un axe. ⇒ On abaisse orthogonalement le vecteur sur l'axe de projection.",
+    "Notation en « colonne » : V⃗ (Vx ; Vy). Notation en « ligne » : V⃗ = Vx i⃗ + Vy j⃗.",
+  ),
+  {
+    type: "formule",
+    terme: "Norme d'un vecteur",
+    texte: "‖V⃗‖ = √(Vx² + Vy²) > 0 car 1 norme est la longueur du vecteur V⃗.",
+    precision: "Mais ⚠ Vx ou Vy peuvent être < 0.",
+  },
+  {
+    type: "formule",
+    terme: "Composantes par la trigonométrie",
+    texte: "Dans le triangle OAB rectangle en B : sin α = {{opp // hyp}} = {{Vy // V}} ⇒ Vy = V × sin α ; cos α = {{adj // hyp}} = {{Vx // V}} ⇒ Vx = V × cos α. D'où V⃗ (V × cos α ; V × sin α).",
+    precision: "α : angle entre V⃗ et l'axe (Ox). Méthode conseillée par le prof.",
+  },
 ];
 
 export const DEF_PC_FORCES: DefinitionCours[] = [

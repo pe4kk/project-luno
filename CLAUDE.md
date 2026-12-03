@@ -1271,6 +1271,12 @@ un PDF ou une photo directement dans le chat.
   `physique-methode.ts` (version 13, fiche « Les lois de Newton ») et schéma `PLAN_INCLINE` ; 1. composantes par la
   trigonométrie (notation en colonne, zoom sur chaque vecteur), 2. ΣF⃗ = 0⃗ projetée sur (Ox) et (Oy), système de deux
   équations ; problème parallèle « La caisse sur la rampe » (f = 84 N, R_N = 2,3 × 10² N). Un DM suit : ne pas le faire.
+  **Cahier recopié mot pour mot** (2026-12-03, demandé la veille du DST du 4/12 sur les composantes) : fiche « Composantes
+  d'un vecteur » du chap. 13 (`pc-1re-chap11-newton` version 16, découpage « Le cours » / « Composantes d'un vecteur »,
+  schémas `COMPOSANTES_V_U`, `ZOOM_F`, `ZOOM_RN`), 3 entrées de Déf, 8 cartes, photos du cahier en PDF
+  (`fiche-methode-composantes.pdf`). Coquilles du cahier corrigées : ‖V⃗‖² (pas ‖V⃗‖) = Vx² + Vy² ; U⃗ = Ux i⃗ − Uy j⃗.
+  DM chap. 13 (Paul à ski, m = 59 kg, R_N = 5,0 × 10² N, α = 30°, pente qui descend vers la droite : « Paul est-il
+  animé d'un MRU ? ») : ne pas le faire.
 - (2026-11-12) **Fiches et leçons : les textes peuvent être longs**, et il veut
   qu'on **fasse ressortir l'essentiel** : entourer les phrases les plus importantes de
   `==…==`, dessiné en **gras simple** (choisi le 2026-11-13 parmi 8 styles : il

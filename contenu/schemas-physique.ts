@@ -440,3 +440,62 @@ export const PLAN_INCLINE: Schema = {
     { f: "texte", en: [176, 72], t: "α", ton: "accent", taille: 13, main: true },
   ],
 };
+
+/** Cahier, fiche méthode « composantes d'un vecteur » : V⃗ et U⃗ projetés sur (Ox) et (Oy). */
+export const COMPOSANTES_V_U: Schema = {
+  l: 340,
+  h: 250,
+  legende: "La figure du cours : V⃗ = OA⃗ et U⃗ projetés sur les axes ; Uy est vers le bas, d'où −Uy",
+  elements: [
+    { f: "axes", origine: [60, 130], x: 260, y: 115, noms: ["x", "y"], o: "O" },
+    { f: "trait", points: [[60, 130], [60, 225]], ton: "doux", fin: true },
+    { f: "fleche", de: [60, 130], a: [190, 50], ton: "encre", nom: "V⃗", pos: [200, 44] },
+    { f: "texte", en: [190, 40], t: "A", ancre: "middle" },
+    { f: "trait", points: [[190, 50], [190, 130]], ton: "doux", pointille: true, fin: true },
+    { f: "trait", points: [[190, 50], [60, 50]], ton: "doux", pointille: true, fin: true },
+    { f: "texte", en: [192, 146], t: "B", ancre: "start" },
+    { f: "trait", points: [[60, 130], [190, 130]], ton: "accent" },
+    { f: "texte", en: [125, 146], t: "Vx", ton: "accent", main: true, ancre: "middle" },
+    { f: "trait", points: [[60, 130], [60, 50]], ton: "accent" },
+    { f: "texte", en: [52, 92], t: "Vy", ton: "accent", main: true, ancre: "end" },
+    { f: "texte", en: [92, 120], t: "α", ton: "accent", taille: 14 },
+    { f: "fleche", de: [60, 130], a: [250, 215], ton: "cuivre", nom: "U⃗", pos: [262, 226] },
+    { f: "trait", points: [[250, 215], [250, 130]], ton: "doux", pointille: true, fin: true },
+    { f: "trait", points: [[250, 215], [60, 215]], ton: "doux", pointille: true, fin: true },
+    { f: "texte", en: [250, 124], t: "Ux", ton: "cuivre", main: true, ancre: "middle" },
+    { f: "texte", en: [52, 178], t: "−Uy", ton: "cuivre", main: true, ancre: "end" },
+  ],
+};
+
+/** Cahier, plan incliné : « Zoom » sur f⃗ (α avec l'axe (Ox)). */
+export const ZOOM_F: Schema = {
+  l: 260,
+  h: 150,
+  legende: "Zoom sur f⃗ : α est entre f⃗ et (Mx), fx est adjacent, fy opposé",
+  elements: [
+    { f: "axes", origine: [40, 120], x: 200, y: 100, noms: ["x", "y"], o: "M" },
+    { f: "fleche", de: [40, 120], a: [180, 50], ton: "cuivre", nom: "f⃗", pos: [192, 44] },
+    { f: "trait", points: [[180, 50], [180, 120]], ton: "doux", pointille: true, fin: true },
+    { f: "trait", points: [[180, 50], [40, 50]], ton: "doux", pointille: true, fin: true },
+    { f: "texte", en: [110, 138], t: "fx", ton: "accent", main: true, ancre: "middle" },
+    { f: "texte", en: [32, 90], t: "fy", ton: "accent", main: true, ancre: "end" },
+    { f: "texte", en: [80, 113], t: "α", ton: "accent", taille: 14 },
+  ],
+};
+
+/** Cahier, plan incliné : « Zoom bis » sur R⃗_N (α avec l'axe (My)). */
+export const ZOOM_RN: Schema = {
+  l: 260,
+  h: 170,
+  legende: "Zoom bis sur R⃗_N : α est entre R⃗_N et (My), R_Ny est adjacent, −R_Nx opposé",
+  elements: [
+    { f: "axes", origine: [160, 140], x: 90, y: 125, noms: ["x", "y"], o: "M" },
+    { f: "trait", points: [[160, 140], [60, 140]], ton: "doux", fin: true },
+    { f: "fleche", de: [160, 140], a: [90, 35], ton: "cuivre", nom: "R⃗_N", pos: [70, 30] },
+    { f: "trait", points: [[90, 35], [160, 35]], ton: "doux", pointille: true, fin: true },
+    { f: "trait", points: [[90, 35], [90, 140]], ton: "doux", pointille: true, fin: true },
+    { f: "texte", en: [125, 158], t: "−R_Nx", ton: "accent", main: true, ancre: "middle" },
+    { f: "texte", en: [168, 88], t: "R_Ny", ton: "accent", main: true, ancre: "start" },
+    { f: "texte", en: [150, 100], t: "α", ton: "accent", taille: 14 },
+  ],
+};

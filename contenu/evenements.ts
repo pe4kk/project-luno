@@ -50,12 +50,13 @@ export const EVENEMENTS: EvenementPublie[] = [
   },
   {
     id: "pc-dst-newton-2026-12-04",
-    version: 1,
+    version: 2,
     matiere: physique,
     titre: "DST : mouvement et 2e loi de Newton (chap. 9 et 13)",
     date: "2026-12-04",
     dureeMin: 0,
-    notes: "Annoncé en classe. Revoir aussi la méthode de rédaction (lois de Newton).",
+    notes: "Porte sur le chap. 13, les composantes d'un vecteur : fiche « Composantes d'un vecteur » du chap. 13 (ton cahier recopié, exercice de Kylian). Revoir aussi la méthode de rédaction (lois de Newton).",
+    notesPrecedentes: ["Annoncé en classe. Revoir aussi la méthode de rédaction (lois de Newton)."],
     chapitres: ["pc-1re-chap9-mouvement", "pc-1re-chap11-newton", "pc-1re-forces", "pc-1re-methode-redaction"],
   },
   {
