@@ -285,8 +285,10 @@ fiches de révision ; le slider règle la longueur de la fiche.
     (retirés de la dissertation). Les 3 axes de la dissertation (milieu, pouvoirs, modèles) sont de Claude, pas du prof.
     **Fiches imprimables** (2026-12-04, en cours) : modèle « W3 » choisi (une page A4 par poème : bandeau « À sortir
     pour » en étiquettes, poème annoté et numéroté, remarques en marge, « Les idées du poème » en bas à droite ; poèmes
-    longs en extraits ; chaque remarque = citation, procédé bref, puis « → effet et sens » ; « Les idées du poème » en
-    bande en bas). Prototype des 8 poèmes : https://claude.ai/artifact/7vJVokFQusLeqP5fzejnos (pas encore dans Luno).
+    longs en extraits ; chaque remarque = citation, procédé bref, puis « → effet et sens » ; en haut un seul encadré
+    « quand le sortir » : « À sortir pour » en liste + « Les idées du poème » ; passages soulignés en plus du surlignage pour
+    le noir et blanc ; taille du poème ajustée à chaque page). Code du prototype : `gen.py` du dossier de travail, pas
+    dans le dépôt. Prototype des 8 poèmes : https://claude.ai/artifact/7vJVokFQusLeqP5fzejnos (pas encore dans Luno).
   - **Œuvre intégrale à explorer : Pot-Bouille** (2026-11-22, demandé pour l'éval de lecture en
     QCM du mer. 25/11 : « comprendre l'immeuble, qui est à chaque étage, leurs relations ») : dans
     Bac › Le roman, carte « Explorer l'œuvre » (`oeuvre.explorer` de `PROGRAMME_BAC`) →
