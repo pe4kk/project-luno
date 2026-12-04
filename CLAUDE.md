@@ -916,6 +916,8 @@ fiches de révision ; le slider règle la longueur de la fiche.
     ni dans la problématique.
     **Expliquer une citation** (2026-12-04, fiches imprimables) : le procédé en quelques mots seulement ; l'essentiel est
     **l'effet produit et ce que l'auteur veut dire** (« → … »), mis en avant. Vaut pour toute fiche, carte ou corrigé.
+    **Pas de remplissage** (2026-12-04) : quand il demande « plus de matière », n'ajouter qu'une remarque qui apporte une
+    idée absente de la fiche ; retirer ce qui redit une autre remarque ou surinterprète (ex. « tête nue » = convenances).
 
 ## Ajouter du contenu (cours envoyés par l'utilisateur)
 
