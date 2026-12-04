@@ -289,7 +289,7 @@ fiches de révision ; le slider règle la longueur de la fiche.
     « quand le sortir » : « À sortir pour » en liste + « Les idées du poème » ; passages soulignés en plus du surlignage pour
     le noir et blanc ; taille du poème ajustée à chaque page). Code du prototype : `gen.py` du dossier de travail, pas
     dans le dépôt. Toujours une seule page par texte (demandé) ; remarques
-    « en plus du cours » (analyses de Claude sur des citations exactes) en pointillés, avec légende. 9 fiches (8 poèmes +
+    « en plus du cours » (analyses de Claude sur des citations exactes) en pointillés, avec légende. En tête, une fiche « Rimbaud, Cahiers de Douai » de deux pages (essentiel, frise de la vie, mythe et « je », procédés-signatures ; méthode de lecture, parcours, tableau poème × sujet, une citation vérifiée par poème, pièges ; `rimbaud.html` du dossier de travail), puis 9 fiches (8 poèmes +
     « Femme noire », en extraits car protégé) : https://claude.ai/artifact/7vJVokFQusLeqP5fzejnos (pas encore dans Luno).
   - **Œuvre intégrale à explorer : Pot-Bouille** (2026-11-22, demandé pour l'éval de lecture en
     QCM du mer. 25/11 : « comprendre l'immeuble, qui est à chaque étage, leurs relations ») : dans
