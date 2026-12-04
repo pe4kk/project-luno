@@ -277,6 +277,9 @@ fiches de révision ; le slider règle la longueur de la fiche.
     1895, source affichée). Wikisource : en-tête User-Agent obligatoire, URL encodée, `action=render`, titres sous
     « Poésies (Rimbaud)/éd. Vanier, 1895/… » ou « Reliquaire, poésies/… » ; l'API est vite limitée.
     Les 56 citations de la dissertation sont maintenant vérifiées mot pour mot (ponctuation mise à part).
+    Le 2026-12-04 : « Bal des pendus » n'avait pas son texte (clé de `TEXTES_RIMBAUD` différente du titre de `COURS` :
+    les deux doivent être identiques) ; « Les Reparties de Nina » remplacé par le texte du manuscrit Demeny (Hartmann,
+    Mercure de France 1958, sur Wikisource : 29 strophes, avec « Dix-sept ans ! » et « Noire, rogue… » qui manquaient).
   - **Œuvre intégrale à explorer : Pot-Bouille** (2026-11-22, demandé pour l'éval de lecture en
     QCM du mer. 25/11 : « comprendre l'immeuble, qui est à chaque étage, leurs relations ») : dans
     Bac › Le roman, carte « Explorer l'œuvre » (`oeuvre.explorer` de `PROGRAMME_BAC`) →
