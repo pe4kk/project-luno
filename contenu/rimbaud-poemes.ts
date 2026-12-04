@@ -130,6 +130,7 @@ const COURS: { titre: string; points: PointFiche[] }[] = [
       { t: "==La fugue devient une réflexion sur la poésie et la liberté : l'effort d'émancipation nourrit son écriture.==", n: 1 },
       { t: "Avec « Sensation », les deux poèmes évoquent une évasion et une reconnexion avec la nature ; « Ma Bohème » semble plus négatif.", n: 2 },
       { t: "Vers 2 : syllepse de sens, « Mon paletot aussi devenait idéal » : le paletot (manteau) devient parfait, mais n'est peut-être plus qu'une idée, tant il est usé.", n: 1 },
+      { t: "Ta lecture : ==aimer et écrire vont ensemble==. Le poète sert sa « Muse » comme un « féal » (un chevalier sa dame), puis rêve d'« amours splendides », et le pied du vers est « près de mon cœur » : l'écriture naît du désir, d'amours rêvées plus que vécues.", n: 2 },
       { t: "« un pied » : syllepse de sens, le pied du marcheur et le pied du vers. « Comme des lyres » : la lyre du poète, et le délire.", n: 2 },
       { t: "Rimbaud alterne mots familiers et mots soutenus : en mêlant les niveaux de langue dans un sonnet, il s'inscrit dans une tradition pour mieux la détourner.", n: 2 },
       { t: "Vocabulaire : un féal est un fidèle serviteur (mot médiéval) ; une Muse est une inspiration, souvent une personne, et même une femme.", n: 4 },

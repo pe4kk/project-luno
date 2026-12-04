@@ -13,7 +13,7 @@ import { FICHES_POEMES, RESUMES_POEMES } from "./rimbaud-poemes";
  */
 export const FRANCAIS_RIMBAUD: ChapitrePublie = {
   id: "francais-1re-rimbaud-douai",
-  version: 13,
+  version: 14,
   definitions: DEF_FRANCAIS_RIMBAUD,
   // Les sujets de dissertation de l’onglet Bac, à rédiger dans S’exercer › Rédiger (deux modes).
   problemes: DISSERTATION_RIMBAUD.sujets.map((s) => problemeDeDissertation(DISSERTATION_RIMBAUD, s)),
