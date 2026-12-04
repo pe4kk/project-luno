@@ -280,6 +280,12 @@ fiches de révision ; le slider règle la longueur de la fiche.
     Le 2026-12-04 : « Bal des pendus » n'avait pas son texte (clé de `TEXTES_RIMBAUD` différente du titre de `COURS` :
     les deux doivent être identiques) ; « Les Reparties de Nina » remplacé par le texte du manuscrit Demeny (Hartmann,
     Mercure de France 1958, sur Wikisource : 29 strophes, avec « Dix-sept ans ! » et « Noire, rogue… » qui manquaient).
+    **Ma Bohème, sa lecture** (2026-12-04) : « plus négatif » que « Sensation » = la fugue vécue est pauvre (« idéal » : le
+    paletot est si rapiécé qu'il n'est plus qu'une idée) ; ne jamais écrire « fugue joyeuse » ni « la fugue devient fête »
+    (retirés de la dissertation). Les 3 axes de la dissertation (milieu, pouvoirs, modèles) sont de Claude, pas du prof.
+    **Fiches imprimables** (2026-12-04, en cours) : modèle « W3 » choisi (une page A4 par poème : bandeau « À sortir
+    pour » en étiquettes, poème annoté et numéroté, remarques en marge, « Les idées du poème » en bas à droite ; poèmes
+    longs en extraits). Prototype des 8 poèmes : https://claude.ai/artifact/7vJVokFQusLeqP5fzejnos (pas encore dans Luno).
   - **Œuvre intégrale à explorer : Pot-Bouille** (2026-11-22, demandé pour l'éval de lecture en
     QCM du mer. 25/11 : « comprendre l'immeuble, qui est à chaque étage, leurs relations ») : dans
     Bac › Le roman, carte « Explorer l'œuvre » (`oeuvre.explorer` de `PROGRAMME_BAC`) →
