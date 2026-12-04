@@ -288,7 +288,9 @@ fiches de révision ; le slider règle la longueur de la fiche.
     longs en extraits ; chaque remarque = citation, procédé bref, puis « → effet et sens » ; en haut un seul encadré
     « quand le sortir » : « À sortir pour » en liste + « Les idées du poème » ; passages soulignés en plus du surlignage pour
     le noir et blanc ; taille du poème ajustée à chaque page). Code du prototype : `gen.py` du dossier de travail, pas
-    dans le dépôt. Prototype des 8 poèmes : https://claude.ai/artifact/7vJVokFQusLeqP5fzejnos (pas encore dans Luno).
+    dans le dépôt. Toujours une seule page par texte (demandé) ; remarques
+    « en plus du cours » (analyses de Claude sur des citations exactes) en pointillés, avec légende. 9 fiches (8 poèmes +
+    « Femme noire », en extraits car protégé) : https://claude.ai/artifact/7vJVokFQusLeqP5fzejnos (pas encore dans Luno).
   - **Œuvre intégrale à explorer : Pot-Bouille** (2026-11-22, demandé pour l'éval de lecture en
     QCM du mer. 25/11 : « comprendre l'immeuble, qui est à chaque étage, leurs relations ») : dans
     Bac › Le roman, carte « Explorer l'œuvre » (`oeuvre.explorer` de `PROGRAMME_BAC`) →
