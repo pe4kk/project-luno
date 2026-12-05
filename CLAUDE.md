@@ -219,9 +219,10 @@ fiches de révision ; le slider règle la longueur de la fiche.
     deux interprétations dans chacun, chacune sa couleur : `registre` = « Lecture 1 : parodie
     misogyne », `theme` = « Lecture 2 : critique sociale »). Coquille du prof : rencontre avec
     Verlaine en 1872 (c'est septembre 1871).
-    « Au Cabaret-Vert » (texte 3, 2026-11-26) : fiche **provisoire** (`provisoire`) d'après ses notes de
-    premières impressions et « L'Auberge » de Verlaine (source possible selon le prof) ; 3 mouvements proposés
-    par Claude (arrivée, servante, repas transfiguré), 19 remarques. À refaire avec l'explication du prof.
+    « Au Cabaret-Vert » (texte 3) : refait le 2026-12-05 d'après l'explication écrite du prof (7 pages, d'après
+    Steve Murphy) : ses 2 problématiques, 2 mouvements (v. 1-7, puis « Et ce fut adorable » jusqu'à la fin : le vers 7
+    est coupé en deux lignes, la seconde décalée par des espaces cadratins), 26 remarques (jeu de mots « Vert : je »,
+    Hugo et « jambon », césures « tétons // énormes », « arriéré » en trois sens), conclusion et 2 ouvertures.
     Attendus : théâtre, roman (Pot-Bouille), littérature d'idées.
     Pas de question de grammaire donnée par le prof pour l'instant. Les modalités
     viennent de sites spécialisés concordants, pas du BO (education.gouv.fr n'est
@@ -289,8 +290,10 @@ fiches de révision ; le slider règle la longueur de la fiche.
     « quand le sortir » : « À sortir pour » en liste + « Les idées du poème » ; passages soulignés en plus du surlignage pour
     le noir et blanc ; taille du poème ajustée à chaque page). Code du prototype : `gen.py` du dossier de travail, pas
     dans le dépôt. Toujours une seule page par texte (demandé) ; remarques
-    « en plus du cours » (analyses de Claude sur des citations exactes) en pointillés, avec légende. En tête, une fiche « Rimbaud, Cahiers de Douai » de deux pages (essentiel, frise de la vie, mythe et « je », procédés-signatures ; méthode de lecture, parcours, tableau poème × sujet, une citation vérifiée par poème, pièges ; `rimbaud.html` du dossier de travail), puis 9 fiches (8 poèmes +
-    « Femme noire », en extraits car protégé) : https://claude.ai/artifact/7vJVokFQusLeqP5fzejnos (pas encore dans Luno).
+    « en plus du cours » (analyses de Claude sur des citations exactes) en pointillés, avec légende. En tête, une fiche « Rimbaud, Cahiers de Douai » de deux pages (essentiel, frise de la vie, mythe et « je », procédés-signatures ; méthode de lecture, parcours, tableau poème × sujet, une citation vérifiée par poème, pièges ; `rimbaud.html` du dossier de travail), puis 10 fiches (9 poèmes, Au Cabaret-Vert compris, +
+    « Femme noire », en extraits car protégé) : https://claude.ai/artifact/7vJVokFQusLeqP5fzejnos. Dans Luno : PDF de 12 pages
+    (`public/documents/francais/fiches-imprimables-rimbaud.pdf`, `documents` du chapitre Rimbaud), fait avec `page.pdf`
+    de Playwright (`cv/pdf.js` du dossier de travail : chaque `.a4` sur une page A4, styles du body remis dans le head).
   - **Œuvre intégrale à explorer : Pot-Bouille** (2026-11-22, demandé pour l'éval de lecture en
     QCM du mer. 25/11 : « comprendre l'immeuble, qui est à chaque étage, leurs relations ») : dans
     Bac › Le roman, carte « Explorer l'œuvre » (`oeuvre.explorer` de `PROGRAMME_BAC`) →

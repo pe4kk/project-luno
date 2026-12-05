@@ -13,7 +13,14 @@ import { FICHES_POEMES, RESUMES_POEMES } from "./rimbaud-poemes";
  */
 export const FRANCAIS_RIMBAUD: ChapitrePublie = {
   id: "francais-1re-rimbaud-douai",
-  version: 14,
+  version: 15,
+  documents: [
+    {
+      titre: "Fiches imprimables · Rimbaud et les textes du bac",
+      fichier: "documents/francais/fiches-imprimables-rimbaud.pdf",
+      detail: "Rimbaud et le recueil (2 pages), puis une page par texte : 8 poèmes, Au Cabaret-Vert compris, et Femme noire · 12 pages A4, recto-verso",
+    },
+  ],
   definitions: DEF_FRANCAIS_RIMBAUD,
   // Les sujets de dissertation de l’onglet Bac, à rédiger dans S’exercer › Rédiger (deux modes).
   problemes: DISSERTATION_RIMBAUD.sujets.map((s) => problemeDeDissertation(DISSERTATION_RIMBAUD, s)),

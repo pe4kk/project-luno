@@ -163,7 +163,7 @@ const COURS: { titre: string; points: PointFiche[] }[] = [
 export const RESUMES_POEMES: Record<string, string> = {
   "À la Musique": "Satire des bourgeois de Charleville",
   "Vénus Anadyomène": "Un contre-blason, deux lectures",
-  "Au Cabaret-Vert": "Joie simple, sonnet malmené · provisoire",
+  "Au Cabaret-Vert": "Joie des sens, entre enfance et désir",
   "Le Bal des pendus": "Villon inversé, contre Napoléon III",
   "Le Châtiment de Tartufe": "Deux lectures, l'acrostiche Jules César",
   "Les Reparties de Nina": "« — Et mon bureau ? »",
