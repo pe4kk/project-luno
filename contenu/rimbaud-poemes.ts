@@ -172,12 +172,38 @@ export const RESUMES_POEMES: Record<string, string> = {
   "Les Effarés": "Un pathétique détourné",
 };
 
-export const FICHES_POEMES: { titre: string; points: PointFiche[]; poeme?: TextePoeme; groupe: string }[] = [
-  ...[A_LA_MUSIQUE, VENUS_ANADYOMENE, AU_CABARET_VERT].map((t) => ({ ...ficheTexte(t), groupe: "Textes du bac" })),
+/** Fiche imprimable d'une page A4 par poème (`public/documents/francais/fiches/`). */
+const IMPRIMABLES: Record<string, string> = {
+  "À la Musique": "a-la-musique",
+  "Vénus Anadyomène": "venus-anadyomene",
+  "Au Cabaret-Vert": "au-cabaret-vert",
+  "Le Bal des pendus": "bal-des-pendus",
+  "Le Châtiment de Tartufe": "chatiment-de-tartufe",
+  "Les Reparties de Nina": "reparties-de-nina",
+  "Ma Bohème": "ma-boheme",
+  "Sensation": "sensation",
+  "Les Effarés": "les-effares",
+};
+const imprimable = (titre: string) =>
+  IMPRIMABLES[titre] ? `documents/francais/fiches/${IMPRIMABLES[titre]}.pdf` : undefined;
+
+export const FICHES_POEMES: {
+  titre: string;
+  points: PointFiche[];
+  poeme?: TextePoeme;
+  imprimable?: string;
+  groupe: string;
+}[] = [
+  ...[A_LA_MUSIQUE, VENUS_ANADYOMENE, AU_CABARET_VERT].map((t) => ({
+    ...ficheTexte(t),
+    imprimable: imprimable(t.titre.split(",")[0]),
+    groupe: "Textes du bac",
+  })),
   ...COURS.map((p) => ({
     groupe: "Poèmes du cours",
     titre: `« ${p.titre} »`,
     points: [...p.points, ...pourLaDissertation(p.titre)],
     poeme: TEXTES_RIMBAUD[p.titre],
+    imprimable: imprimable(p.titre),
   })),
 ];

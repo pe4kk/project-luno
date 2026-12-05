@@ -290,11 +290,12 @@ fiches de révision ; le slider règle la longueur de la fiche.
     « quand le sortir » : « À sortir pour » en liste + « Les idées du poème » ; passages soulignés en plus du surlignage pour
     le noir et blanc ; taille du poème ajustée à chaque page ; **surlignage des citations : style « E », fond pêche plein `#f4dacd` et gras**, choisi le 2026-12-05 parmi 6, sans soulignement). Code du prototype : `gen.py` du dossier de travail, pas
     dans le dépôt. Toujours une seule page par texte (demandé) ; remarques
-    « en plus du cours » (analyses de Claude sur des citations exactes) en pointillés, avec légende. En tête, une fiche « Rimbaud, Cahiers de Douai » de deux pages (essentiel, frise de la vie, « S'émanciper de quoi, pour créer quoi ? » : milieu, pouvoirs, modèles, deux citations chacun ; méthode de lecture, parcours avec l'étymologie, tableau poème × sujet, d'autres citations par poème, « Nuancer : une émancipation inachevée » ; pas de procédés-signatures ni de pièges, inutiles en dissertation (2026-12-05) ; `rimbaud.html` du dossier de travail), puis 10 fiches (9 poèmes, Au Cabaret-Vert compris, +
+    « en plus du cours » (analyses de Claude sur des citations exactes) en pointillés, avec légende. En tête, une fiche « Rimbaud, Cahiers de Douai » de deux pages (essentiel, frise de la vie, « S'émanciper de quoi, pour créer quoi ? » : milieu, pouvoirs, modèles, deux citations chacun ; page 2 « Utiliser Rimbaud en dissertation » : parcours avec l'étymologie (plus de « Lire un poème », retiré le 2026-12-05), tableau poème × sujet, d'autres citations par poème, « Nuancer : une émancipation inachevée » ; pas de procédés-signatures ni de pièges, inutiles en dissertation (2026-12-05) ; `rimbaud.html` du dossier de travail), puis 10 fiches (9 poèmes, Au Cabaret-Vert compris, +
     « Femme noire », en extraits car protégé) : https://claude.ai/artifact/7vJVokFQusLeqP5fzejnos. Dans Luno : PDF de 12 pages
     (`public/documents/francais/fiches-imprimables-rimbaud.pdf`, `documents` du chapitre Rimbaud avec `imprimable: true` :
-    carte « Fiches à imprimer » en haut de l'onglet Fiches, au-dessus du sommaire ; `imprimable` d'un `TexteBac` : lien
-    sous la problématique de la fiche du texte du bac). **Un document rédigé par Claude n'est jamais rangé sous « Documents
+    carte « Fiches à imprimer » en haut de l'onglet Fiches, au-dessus du sommaire : la fiche Rimbaud seule et le PDF complet) ; **un PDF par fiche** dans
+    `public/documents/francais/fiches/` (découpé avec `pdfseparate`) : `imprimable` d'une section de fiche (lien « Fiche à imprimer · une page A4 »
+    sous « Lire le poème ») et d'un `TexteBac` (lien sous la problématique). **Un document rédigé par Claude n'est jamais rangé sous « Documents
     du prof »** (2026-12-05) : `imprimable: true`, montré là où l'élève révise, fait avec `page.pdf`
     de Playwright (`cv/pdf.js` du dossier de travail : chaque `.a4` sur une page A4, styles du body remis dans le head).
   - **Œuvre intégrale à explorer : Pot-Bouille** (2026-11-22, demandé pour l'éval de lecture en

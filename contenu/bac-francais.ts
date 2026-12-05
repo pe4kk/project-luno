@@ -11,7 +11,7 @@ import type { ProgrammeGenre, TexteBac } from "@/lib/bac";
 /** Texte 1, reçu le 2026-11-13 (texte en .docx, explication du prof en PDF de 7 pages). */
 export const A_LA_MUSIQUE: TexteBac = {
   id: "rimbaud-a-la-musique",
-  imprimable: "documents/francais/fiches-imprimables-rimbaud.pdf",
+  imprimable: "documents/francais/fiches/a-la-musique.pdf",
   genre: "poesie",
   titre: "À la Musique",
   auteur: "Arthur Rimbaud",
@@ -395,7 +395,7 @@ export const A_LA_MUSIQUE: TexteBac = {
  */
 export const FEMME_NOIRE: TexteBac = {
   id: "senghor-femme-noire",
-  imprimable: "documents/francais/fiches-imprimables-rimbaud.pdf",
+  imprimable: "documents/francais/fiches/femme-noire.pdf",
   genre: "poesie",
   titre: "Femme noire",
   auteur: "Léopold Sédar Senghor",
@@ -750,7 +750,7 @@ export const FEMME_NOIRE: TexteBac = {
  */
 export const VENUS_ANADYOMENE: TexteBac = {
   id: "rimbaud-venus-anadyomene",
-  imprimable: "documents/francais/fiches-imprimables-rimbaud.pdf",
+  imprimable: "documents/francais/fiches/venus-anadyomene.pdf",
   genre: "poesie",
   titre: "Vénus Anadyomène",
   auteur: "Arthur Rimbaud",
@@ -1042,7 +1042,7 @@ export const VENUS_ANADYOMENE: TexteBac = {
  */
 export const AU_CABARET_VERT: TexteBac = {
   id: "rimbaud-au-cabaret-vert",
-  imprimable: "documents/francais/fiches-imprimables-rimbaud.pdf",
+  imprimable: "documents/francais/fiches/au-cabaret-vert.pdf",
   genre: "poesie",
   titre: "Au Cabaret-Vert, cinq heures du soir",
   auteur: "Arthur Rimbaud",

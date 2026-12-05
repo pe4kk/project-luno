@@ -206,8 +206,9 @@ export type Calcul = {
 export type TextePoeme = { titre: string; source: string; date?: string; note?: string; strophes: string[][] };
 
 export type Fiche = {
-  /** `poeme` : le texte intégral, repliable en haut de la section (fiches par poème). */
-  sections: { titre: string; points: PointFiche[]; poeme?: TextePoeme }[];
+  /** `poeme` : le texte intégral, repliable en haut de la section (fiches par poème).
+   *  `imprimable` : PDF d'une page A4 de cette section (fiche à imprimer rédigée par Claude). */
+  sections: { titre: string; points: PointFiche[]; poeme?: TextePoeme; imprimable?: string }[];
   aRetenir: string[];
   /**
    * Chapitre lourd découpé en plusieurs fiches, une par sujet (demandé le 2026-11-24 ; à faire

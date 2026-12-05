@@ -728,7 +728,7 @@ function FicheTexte({ texte, matiere }: { texte: TexteBac; matiere: Matiere }) {
           className="mt-3 flex min-h-11 items-center gap-2.5 rounded-xl border border-line px-3 py-2 text-[14px] font-medium transition-colors hover:border-ink/30"
         >
           <Printer size={17} className="shrink-0 text-accent" />
-          <span className="min-w-0 flex-1">Fiche à imprimer · une page A4 par texte, dans le PDF des fiches du bac</span>
+          <span className="min-w-0 flex-1">Fiche à imprimer · une page A4</span>
         </LienPdf>
       )}
 

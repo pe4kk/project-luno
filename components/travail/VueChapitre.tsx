@@ -47,7 +47,7 @@ import { seanceAReprendre } from "@/lib/reprise";
 import { Revision, type CarteARevoir } from "./Revision";
 import { aRetenirDe, estDefinitionDuCours, partiesDuChapitre } from "@/lib/parties";
 import { MotPourMot } from "@/components/MotPourMot";
-import { formule } from "@/components/Formule";
+import { formule, texteBrut } from "@/components/Formule";
 import { DessinSchema } from "@/components/Schema";
 import { Curseur } from "@/components/Curseur";
 import { OngletDefinitions } from "./Definitions";
@@ -919,6 +919,16 @@ function OngletFiche({
               </h3>
               )}
               {sec.poeme && <PoemeReplie poeme={sec.poeme} couleur={foncee} />}
+              {sec.imprimable && (
+                <LienPdf
+                  href={lienFichier(sec.imprimable)}
+                  titre={`Fiche à imprimer · ${texteBrut(sec.titre)}`}
+                  className="mb-3 flex min-h-11 items-center gap-2.5 rounded-2xl border border-line px-4 py-2 text-[14px] font-medium transition-colors hover:border-ink/30"
+                >
+                  <Printer size={17} className="shrink-0" style={{ color: foncee }} />
+                  <span className="min-w-0 flex-1">Fiche à imprimer · une page A4</span>
+                </LienPdf>
+              )}
               <ul className="flex flex-col pl-1">
                   {sec.points.map((p) => (
                     <li

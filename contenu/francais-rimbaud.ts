@@ -13,12 +13,18 @@ import { FICHES_POEMES, RESUMES_POEMES } from "./rimbaud-poemes";
  */
 export const FRANCAIS_RIMBAUD: ChapitrePublie = {
   id: "francais-1re-rimbaud-douai",
-  version: 17,
+  version: 18,
   documents: [
     {
-      titre: "Fiches imprimables · Rimbaud et les textes du bac",
+      titre: "Rimbaud, Cahiers de Douai",
+      fichier: "documents/francais/fiches/rimbaud-cahiers-de-douai.pdf",
+      detail: "L'œuvre, l'émancipation et la dissertation · 2 pages A4, recto-verso",
+      imprimable: true,
+    },
+    {
+      titre: "Toutes les fiches, d'un coup",
       fichier: "documents/francais/fiches-imprimables-rimbaud.pdf",
-      detail: "Rimbaud et le recueil (2 pages), puis une page par texte : 8 poèmes, Au Cabaret-Vert compris, et Femme noire · 12 pages A4, recto-verso",
+      detail: "Rimbaud (2 pages), puis une page par texte : 9 poèmes et Femme noire · 12 pages A4. Chaque poème a aussi sa fiche seule, en haut de sa fiche.",
       imprimable: true,
     },
   ],
