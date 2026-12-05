@@ -13,7 +13,7 @@ import { FICHES_POEMES, RESUMES_POEMES } from "./rimbaud-poemes";
  */
 export const FRANCAIS_RIMBAUD: ChapitrePublie = {
   id: "francais-1re-rimbaud-douai",
-  version: 16,
+  version: 17,
   documents: [
     {
       titre: "Fiches imprimables · Rimbaud et les textes du bac",

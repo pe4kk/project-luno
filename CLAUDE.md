@@ -288,9 +288,9 @@ fiches de révision ; le slider règle la longueur de la fiche.
     pour » en étiquettes, poème annoté et numéroté, remarques en marge, « Les idées du poème » en bas à droite ; poèmes
     longs en extraits ; chaque remarque = citation, procédé bref, puis « → effet et sens » ; en haut un seul encadré
     « quand le sortir » : « À sortir pour » en liste + « Les idées du poème » ; passages soulignés en plus du surlignage pour
-    le noir et blanc ; taille du poème ajustée à chaque page). Code du prototype : `gen.py` du dossier de travail, pas
+    le noir et blanc ; taille du poème ajustée à chaque page ; **surlignage des citations : style « E », fond pêche plein `#f4dacd` et gras**, choisi le 2026-12-05 parmi 6, sans soulignement). Code du prototype : `gen.py` du dossier de travail, pas
     dans le dépôt. Toujours une seule page par texte (demandé) ; remarques
-    « en plus du cours » (analyses de Claude sur des citations exactes) en pointillés, avec légende. En tête, une fiche « Rimbaud, Cahiers de Douai » de deux pages (essentiel, frise de la vie, mythe et « je », procédés-signatures ; méthode de lecture, parcours, tableau poème × sujet, une citation vérifiée par poème, pièges ; `rimbaud.html` du dossier de travail), puis 10 fiches (9 poèmes, Au Cabaret-Vert compris, +
+    « en plus du cours » (analyses de Claude sur des citations exactes) en pointillés, avec légende. En tête, une fiche « Rimbaud, Cahiers de Douai » de deux pages (essentiel, frise de la vie, « S'émanciper de quoi, pour créer quoi ? » : milieu, pouvoirs, modèles, deux citations chacun ; méthode de lecture, parcours avec l'étymologie, tableau poème × sujet, d'autres citations par poème, « Nuancer : une émancipation inachevée » ; pas de procédés-signatures ni de pièges, inutiles en dissertation (2026-12-05) ; `rimbaud.html` du dossier de travail), puis 10 fiches (9 poèmes, Au Cabaret-Vert compris, +
     « Femme noire », en extraits car protégé) : https://claude.ai/artifact/7vJVokFQusLeqP5fzejnos. Dans Luno : PDF de 12 pages
     (`public/documents/francais/fiches-imprimables-rimbaud.pdf`, `documents` du chapitre Rimbaud avec `imprimable: true` :
     carte « Fiches à imprimer » en haut de l'onglet Fiches, au-dessus du sommaire ; `imprimable` d'un `TexteBac` : lien
