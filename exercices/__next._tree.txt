@@ -1,0 +1,5 @@
+:HL["/project-luno/_next/static/chunks/2s-y8-n6og7p8.css","style"]
+:HC["/",""]
+2:[["children",{"s":"__PAGE__","h":160}]]
+1:[["children",{"s":"exercices","h":96,"c":"$Q2"}]]
+0:{"b":"b7w1B2-WifUUSuQxnA-ZG","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
