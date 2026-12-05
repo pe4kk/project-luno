@@ -279,6 +279,8 @@ export type Document = {
   fichier: string;
   /** Ex. « Cours du prof, 4 pages ». */
   detail?: string;
+  /** Fiche à imprimer rédigée par Claude (pas un document du prof) : montrée en haut de l'onglet Fiches. */
+  imprimable?: boolean;
 };
 
 export type Chapitre = {

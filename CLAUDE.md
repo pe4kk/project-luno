@@ -292,7 +292,10 @@ fiches de révision ; le slider règle la longueur de la fiche.
     dans le dépôt. Toujours une seule page par texte (demandé) ; remarques
     « en plus du cours » (analyses de Claude sur des citations exactes) en pointillés, avec légende. En tête, une fiche « Rimbaud, Cahiers de Douai » de deux pages (essentiel, frise de la vie, mythe et « je », procédés-signatures ; méthode de lecture, parcours, tableau poème × sujet, une citation vérifiée par poème, pièges ; `rimbaud.html` du dossier de travail), puis 10 fiches (9 poèmes, Au Cabaret-Vert compris, +
     « Femme noire », en extraits car protégé) : https://claude.ai/artifact/7vJVokFQusLeqP5fzejnos. Dans Luno : PDF de 12 pages
-    (`public/documents/francais/fiches-imprimables-rimbaud.pdf`, `documents` du chapitre Rimbaud), fait avec `page.pdf`
+    (`public/documents/francais/fiches-imprimables-rimbaud.pdf`, `documents` du chapitre Rimbaud avec `imprimable: true` :
+    carte « Fiches à imprimer » en haut de l'onglet Fiches, au-dessus du sommaire ; `imprimable` d'un `TexteBac` : lien
+    sous la problématique de la fiche du texte du bac). **Un document rédigé par Claude n'est jamais rangé sous « Documents
+    du prof »** (2026-12-05) : `imprimable: true`, montré là où l'élève révise, fait avec `page.pdf`
     de Playwright (`cv/pdf.js` du dossier de travail : chaque `.a4` sur une page A4, styles du body remis dans le head).
   - **Œuvre intégrale à explorer : Pot-Bouille** (2026-11-22, demandé pour l'éval de lecture en
     QCM du mer. 25/11 : « comprendre l'immeuble, qui est à chaque étage, leurs relations ») : dans

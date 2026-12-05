@@ -4,7 +4,8 @@ import { Fragment, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowLeft, BookOpen, Check, ChevronDown, ChevronRight, Eye, EyeOff, Mic, RotateCcw } from "lucide-react";
+import { ArrowLeft, BookOpen, Check, ChevronDown, ChevronRight, Eye, EyeOff, Mic, Printer, RotateCcw } from "lucide-react";
+import { LienPdf } from "@/components/LecteurPdf";
 import { formule } from "@/components/Formule";
 import { Bouton, ZoneAction, pluriel } from "@/components/ui";
 import { PROGRAMME_BAC, TEXTES_BAC } from "@/contenu/bac-francais";
@@ -22,7 +23,7 @@ import {
   type PassageBac,
   type TexteBac,
 } from "@/lib/bac";
-import { lienTravail } from "@/lib/liens";
+import { lienFichier, lienTravail } from "@/lib/liens";
 import { encre, pastel, useLuno } from "@/lib/store";
 import type { Matiere } from "@/lib/types";
 
@@ -90,9 +91,9 @@ function Descriptif({ matiere }: { matiere: Matiere }) {
         </div>
         <ul className="mt-4 grid grid-cols-5 gap-1.5">
           {ORAL_BAC.parties.map((p) => (
-            <li key={p.nom} className="rounded-xl border border-line px-1 py-2 text-center">
+            <li key={p.nom} className="min-w-0 rounded-xl border border-line px-0.5 py-2 text-center">
               <span className="block font-display text-[15px] leading-tight sm:text-[17px]">{p.valeur}</span>
-              <span className="block text-[10.5px] leading-tight text-muted sm:text-[12px]">{p.nom}</span>
+              <span className="block hyphens-auto break-words text-[9.5px] leading-tight text-muted min-[400px]:text-[10.5px] sm:text-[12px]" lang="fr">{p.nom}</span>
             </li>
           ))}
         </ul>
@@ -703,8 +704,33 @@ function FicheTexte({ texte, matiere }: { texte: TexteBac; matiere: Matiere }) {
         <p className="surtitre" style={{ color: foncee }}>
           Problématique
         </p>
-        <p className="mt-1 text-[15.5px] leading-relaxed">{texte.problematique}</p>
+        {(() => {
+          // « … ? (Autre problématique possible : …) » : la seconde sur sa propre ligne.
+          const m = texte.problematique.match(/^(.*?)\s*\(Autre problématique possible : (.*)\)$/);
+          return m ? (
+            <>
+              <p className="mt-1 text-[15.5px] leading-relaxed">{m[1]}</p>
+              <p className="mt-2 text-[14px] leading-relaxed text-muted">
+                <span className="font-semibold">Autre problématique possible : </span>
+                {m[2]}
+              </p>
+            </>
+          ) : (
+            <p className="mt-1 text-[15.5px] leading-relaxed">{texte.problematique}</p>
+          );
+        })()}
       </div>
+
+      {texte.imprimable && (
+        <LienPdf
+          href={lienFichier(texte.imprimable)}
+          titre="Fiches à imprimer"
+          className="mt-3 flex min-h-11 items-center gap-2.5 rounded-xl border border-line px-3 py-2 text-[14px] font-medium transition-colors hover:border-ink/30"
+        >
+          <Printer size={17} className="shrink-0 text-accent" />
+          <span className="min-w-0 flex-1">Fiche à imprimer · une page A4 par texte, dans le PDF des fiches du bac</span>
+        </LienPdf>
+      )}
 
       {texte.essentiel && (
         <div className="mt-4 rounded-2xl border border-line px-4 py-3">

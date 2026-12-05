@@ -13,6 +13,7 @@ import {
   ChevronRight,
   CalendarClock,
   FileDown,
+  Printer,
   FileText,
   Layers,
   Pencil,
@@ -306,13 +307,14 @@ export function VueChapitre({
   );
 }
 
-function Documents({ chapitre }: { chapitre: Chapitre }) {
-  if (chapitre.documents.length === 0) return null;
+function Documents({ chapitre, imprimables = false }: { chapitre: Chapitre; imprimables?: boolean }) {
+  const liste = chapitre.documents.filter((d) => Boolean(d.imprimable) === imprimables);
+  if (liste.length === 0) return null;
   return (
     <Carte className="mb-5">
-      <p className="mb-3 text-[17px] font-semibold">Documents du prof</p>
+      <p className="mb-3 text-[17px] font-semibold">{imprimables ? "Fiches à imprimer" : "Documents du prof"}</p>
       <ul className="grid gap-2 sm:grid-cols-2">
-        {chapitre.documents.map((d) => (
+        {liste.map((d) => (
           <li key={d.fichier}>
             <LienPdf
               href={lienFichier(d.fichier)}
@@ -320,7 +322,7 @@ function Documents({ chapitre }: { chapitre: Chapitre }) {
               className="group flex min-h-14 items-center gap-3 rounded-xl border border-line bg-bg/50 px-3 py-2.5 transition-colors hover:border-ink/30"
             >
               <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent">
-                <FileDown size={18} />
+                {d.imprimable ? <Printer size={18} /> : <FileDown size={18} />}
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block text-[15px] font-medium leading-snug">
@@ -793,7 +795,12 @@ function OngletFiche({
   }
 
   if (auSommaire && parties)
-    return <SommaireFiches parties={parties} ouvrir={ouvrirPartie} couleur={foncee} />;
+    return (
+      <>
+        <Documents chapitre={chapitre} imprimables />
+        <SommaireFiches parties={parties} ouvrir={ouvrirPartie} couleur={foncee} />
+      </>
+    );
 
   // Toutes les sections et tous les points restent dans la page : ceux qui dépassent la
   // taille choisie sont repliés en CSS (classe `repli`), ce qui garde le curseur fluide.
@@ -821,6 +828,8 @@ function OngletFiche({
   const nbPoints = choisies.reduce((n, sec) => n + sec.points.filter(montre).length, 0);
 
   return (
+    <>
+    {!avecSommaire && iPartie === 0 && <Documents chapitre={chapitre} imprimables />}
     <div className="grid gap-5 lg:grid-cols-[300px_1fr]">
       {avecSommaire && parties && (
         <div className="flex min-w-0 items-center justify-between gap-3 lg:col-span-2">
@@ -983,6 +992,7 @@ function OngletFiche({
         </nav>
       )}
     </div>
+    </>
   );
 }
 
