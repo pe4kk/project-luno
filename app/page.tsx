@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { motion } from "motion/react";
-import { ArrowRight, BookOpen, CalendarDays, Check, GraduationCap, ListTodo, Target, ClipboardCheck } from "lucide-react";
+import { ArrowRight, BookOpen, CalendarDays, Check, GraduationCap, ListTodo, Target, ClipboardCheck, ChevronRight } from "lucide-react";
 import { encre, pastel, useLuno } from "@/lib/store";
 import { revisionDuJour } from "@/lib/revision";
 import { compteARebours, dateLongue, dureeLisible, joursAvant, todayISO } from "@/lib/dates";
@@ -223,13 +223,21 @@ export default function Accueil() {
             )}
           </Carte>
           <Carte className="min-w-0 !p-4 sm:!p-6">
-            <p className="text-[13px] font-semibold text-muted [overflow-wrap:anywhere]">DST cette semaine</p>
-            <p className="mt-1 font-display text-[clamp(30px,10vw,44px)] leading-none">{semaine.length}</p>
-            <div className="mt-3 flex flex-col gap-1.5">
+            <Link href="/calendrier" className="group block rounded-lg" aria-label={`DST cette semaine : ${semaine.length}, ouvrir le calendrier`}>
+              <p className="flex items-center gap-1 text-[13px] font-semibold text-muted [overflow-wrap:anywhere] group-hover:text-ink">
+                DST cette semaine <ArrowRight size={13} className="shrink-0 opacity-70" />
+              </p>
+              <p className="mt-1 font-display text-[clamp(30px,10vw,44px)] leading-none">{semaine.length}</p>
+            </Link>
+            <div className="mt-2 flex flex-col">
               {/* La liste correspond au nombre : tous les DST des 7 jours (le prochain compris). */}
               {semaine.length === 0 && aVenir.length > 0 && <p className="text-[12.5px] text-muted">Ensuite :</p>}
               {(semaine.length > 0 ? semaine.slice(0, 3) : aVenir.slice(0, 2)).map((d) => (
-                <div key={d.id} className="flex items-center gap-2 text-[13.5px]">
+                <Link
+                  key={d.id}
+                  href={`/preparer?d=${encodeURIComponent(d.id)}`}
+                  className="-mx-2 flex min-h-11 items-center gap-2 rounded-lg px-2 text-[13.5px] transition-colors hover:bg-bg active:bg-bg"
+                >
                   <span className="size-2 shrink-0 rounded-full" style={{ background: matiere(d.matiereId)?.couleur }} />
                   {/* Le titre du DST sans « DST : », pour distinguer l'interro du DM de la même
                       matière ; sous 360 px, la matière seule (« DST : q… » illisible, tour 4, S15). */}
@@ -240,7 +248,8 @@ export default function Accueil() {
                     <span className="min-[361px]:hidden">{matiere(d.matiereId)?.nom}</span>
                   </span>
                   <span className="ml-auto shrink-0 text-muted">{compteARebours(d.date)}</span>
-                </div>
+                  <ChevronRight size={15} className="-mr-1 shrink-0 text-muted" />
+                </Link>
               ))}
               {semaine.length > 3 && (
                 <p className="text-[12.5px] text-muted">et {pluriel(semaine.length - 3, "autre")}</p>
