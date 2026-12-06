@@ -1079,7 +1079,7 @@ export const AU_CABARET_VERT: TexteBac = {
       fiche: [
         "Le titre est ambigu : « Au » = ==un lieu réel== (on pouvait aller vérifier) ==et une dédicace==, un hommage à ce lieu de réconfort, comme une apostrophe lyrique (« ô ») adressée à un lieu prosaïque.",
         "==Le réalisme== : le temps (« Depuis huit jours »), le lieu (« Charleroi »), la dureté du voyage (« déchiré mes bottines », « cailloux des chemins ») et les mots de la restauration simple (« tartines », « beurre », « jambon »), qui détonnent dans un poème en vers. ==Les enjambements== (v. 1-2, 3-4) font tendre le vers vers la prose, comme chez les romantiques (Hugo).",
-        "Plus simple que « Ma Bohème », plus fantasmatique : au lieu de dormir au bord de la route, le fugueur trouve un lieu réconfortant et un ==goûter d’enfant== (« tartines / De beurre ») ; « jambon » prend Hugo au mot (« Je nommais le cochon par son nom »).",
+        "Plus simple que « Ma Bohème », plus fantasmatique : au lieu de dormir au bord de la route, le fugueur trouve un lieu réconfortant et un ==goûter d’enfant== (« tartines / De beurre ») ; « jambon » prend Hugo au mot (« Je nommai le cochon par son nom »).",
         "Mais déjà un ==jeu de mots grivois== (« Cabaret-Vert : je », on entend « verge ») : le mot enfantin et le mot grivois coexistent, ==le passage de l’enfance à l’adolescence==.",
         "« Bienheureux » (mot religieux au sens païen), les jambes allongées, le rejet de « Verte » (==la verdeur du ton==), les « sujets très naïfs » (==un lieu d’innocence==, et le regard du poète sur son sujet simple) : l’attente est un moment de bonheur.",
       ],
@@ -1157,7 +1157,7 @@ export const AU_CABARET_VERT: TexteBac = {
               cle: true,
               cat: "registre",
               titre: "Hugo pris au mot",
-              texte: "Mot prosaïque, qui rappelle Hugo (« Réponse à un acte d’accusation », Les Contemplations) : « Je nommais le cochon par son nom ; pourquoi pas ? ». Comme la Révolution a aboli les privilèges, le poète abolit la hiérarchie des niveaux de langue.",
+              texte: "Mot prosaïque, qui rappelle Hugo (« Réponse à un acte d’accusation », Les Contemplations) : « Je nommai le cochon par son nom ; pourquoi pas ? ». Comme la Révolution a aboli les privilèges, le poète abolit la hiérarchie des niveaux de langue.",
               retenir: "les mots du quotidien dans le sonnet",
             },
             {
