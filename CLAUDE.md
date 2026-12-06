@@ -295,7 +295,7 @@ fiches de révision ; le slider règle la longueur de la fiche.
     (`public/documents/francais/fiches-imprimables-rimbaud.pdf`, `documents` du chapitre Rimbaud avec `imprimable: true` :
     carte « Fiches à imprimer » en haut de l'onglet Fiches, au-dessus du sommaire : la fiche Rimbaud seule et le PDF complet) ; **un PDF par fiche** dans
     `public/documents/francais/fiches/` (découpé avec `pdfseparate`) : `imprimable` d'une section de fiche (lien « Fiche à imprimer · une page A4 »
-    sous « Lire le poème ») et d'un `TexteBac` (lien sous la problématique). **Un document rédigé par Claude n'est jamais rangé sous « Documents
+    sous « Lire le poème ») et d'un `TexteBac` (lien sous la problématique). **« Mes citations à apprendre »** (2026-12-06, en cours, il corrige au fur et à mesure) : 2 pages A4, ses citations cochées sur les fiches, classées par axe (milieu, pouvoirs, modèles, émancipation créatrice), chacune poème + citation exacte + procédé bref + « → sens », « peut-être » en pointillés ; ses notes manuscrites intégrées (Vénus de dos = contre-blason ; serveuse « mère ou fille facile » ; Tartufe = Napoléon III et ses « orgies » ; liberté = écriture) ; `citations/mes-citations.html` du dossier de travail, https://claude.ai/artifact/7yexxXssdhzc8MHP12kETH, pas encore dans Luno. Hugo : « Je nommai le cochon par son nom » (passé simple, vérifié sur Wikisource). **Un document rédigé par Claude n'est jamais rangé sous « Documents
     du prof »** (2026-12-05) : `imprimable: true`, montré là où l'élève révise, fait avec `page.pdf`
     de Playwright (`cv/pdf.js` du dossier de travail : chaque `.a4` sur une page A4, styles du body remis dans le head).
   - **Œuvre intégrale à explorer : Pot-Bouille** (2026-11-22, demandé pour l'éval de lecture en
