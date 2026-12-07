@@ -90,9 +90,16 @@ function Travail() {
   // son texte revient en fondu, les onglets glissent de leur ancienne place, le contenu suit.
   const enteteRef = useRef<HTMLDivElement>(null);
   const fondEnteteRef = useRef<HTMLSpanElement>(null);
-  const texteEnteteRef = useRef<HTMLDivElement>(null);
   const contenuMatiereRef = useRef<HTMLDivElement>(null);
-  const avantEntete = useRef<{ m?: string; o: string; compact: boolean; h: number; haut: number } | null>(null);
+  const emojiRef = useRef<HTMLDivElement>(null);
+  const titreRef = useRef<HTMLHeadingElement>(null);
+  const boutonsRef = useRef<HTMLDivElement>(null);
+  const sousTitreRef = useRef<HTMLParagraphElement>(null);
+  type Boite = { x: number; y: number; h: number };
+  const avantEntete = useRef<{
+    m?: string; o: string; compact: boolean; h: number; haut: number;
+    emoji?: Boite; titre?: Boite; boutons?: Boite;
+  } | null>(null);
   useLayoutEffect(() => {
     const e = enteteRef.current;
     if (!e) {
@@ -102,8 +109,17 @@ function Travail() {
     const onglets = e.nextElementSibling as HTMLElement | null;
     const h = e.getBoundingClientRect().height;
     const haut = onglets ? onglets.getBoundingClientRect().top + window.scrollY : 0;
+    const re = e.getBoundingClientRect();
+    const boite = (el: HTMLElement | null): Boite | undefined => {
+      if (!el) return undefined;
+      const r = el.getBoundingClientRect();
+      return { x: r.left - re.left, y: r.top - re.top, h: r.height };
+    };
+    const emoji = boite(emojiRef.current);
+    const titre = boite(titreRef.current);
+    const boutons = boite(boutonsRef.current);
     const a = avantEntete.current;
-    avantEntete.current = { m: matiere?.id, o: ongletMatiere, compact, h, haut };
+    avantEntete.current = { m: matiere?.id, o: ongletMatiere, compact, h, haut, emoji, titre, boutons };
     if (!a || a.m !== matiere?.id || a.o === ongletMatiere) return;
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const doux = { duration: 440, easing: "cubic-bezier(0.32, 0.72, 0, 1)" };
@@ -120,9 +136,26 @@ function Travail() {
       };
       anim.onfinish = finir;
       anim.oncancel = finir;
-      texteEnteteRef.current?.animate(
+      // L'emoji et le titre rétrécissent ou grandissent depuis leur ancienne place, le crayon
+      // et la poubelle glissent : rien ne disparaît pour réapparaître ailleurs.
+      const glisser = (el: HTMLElement | null, de?: Boite, vers?: Boite, echelle = false) => {
+        if (!el || !de || !vers || !vers.h) return;
+        const k = echelle ? de.h / vers.h : 1;
+        el.style.transformOrigin = "0 0";
+        el.animate(
+          [
+            { transform: `translate3d(${de.x - vers.x}px, ${de.y - vers.y}px, 0) scale(${k})` },
+            { transform: "translate3d(0, 0, 0) scale(1)" },
+          ],
+          doux,
+        );
+      };
+      glisser(emojiRef.current, a.emoji, emoji, true);
+      glisser(titreRef.current, a.titre, titre, true);
+      glisser(boutonsRef.current, a.boutons, boutons);
+      sousTitreRef.current?.animate(
         [{ opacity: 0 }, { opacity: 1 }],
-        { duration: 300, delay: 90, easing: "ease-out", fill: "backwards" },
+        { duration: 260, delay: 160, easing: "ease-out", fill: "backwards" },
       );
       onglets?.animate(
         [{ transform: `translate3d(0, ${dy}px, 0)` }, { transform: "translate3d(0, 0, 0)" }],
@@ -246,18 +279,19 @@ function Travail() {
                 className="absolute inset-x-0 top-0 h-full rounded-[18px]"
                 style={{ background: pastel(matiere.couleur, 16) }}
               />
-              <div ref={texteEnteteRef} className={compact ? "relative flex min-w-0 items-center gap-2.5" : "relative min-w-0"}>
-                <div className={compact ? "text-[24px] leading-none" : "text-[44px] leading-none"}>
+              <div className={compact ? "relative flex min-w-0 items-center gap-2.5" : "relative min-w-0"}>
+                <div ref={emojiRef} className={compact ? "w-fit text-[24px] leading-none" : "w-fit text-[44px] leading-none"}>
                   <Emoji e={matiere.emoji} />
                 </div>
                 <h1
+                  ref={titreRef}
                   className={compact ? "truncate text-[22px] leading-tight" : "mt-3 text-[34px] leading-tight sm:text-[44px]"}
                   style={{ color: encre(matiere.couleur) }}
                 >
                   {matiere.nom}
                 </h1>
                 {!compact && (
-                  <p className="mt-1 text-[15px] text-ink/70">
+                  <p ref={sousTitreRef} className="mt-1 text-[15px] text-ink/70">
                     {pluriel(
                       chapitres.filter((c) => c.matiereId === matiere.id).length,
                       "chapitre",
@@ -265,7 +299,7 @@ function Travail() {
                   </p>
                 )}
               </div>
-              <div className="relative flex shrink-0">
+              <div ref={boutonsRef} className="relative flex shrink-0">
                 <BoutonIcone
                   label="Modifier la matière"
                   className="!text-ink/70"
