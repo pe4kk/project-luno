@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useLayoutEffect, useRef, useState } from "react";
 import { QUOTA_NOUVELLES, cartesEnAvance, cartesRateesAujourdhui, revisionDuJour as revisionDuJour2 } from "@/lib/revision";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -83,6 +83,60 @@ function Travail() {
   const lecture = ongletMatiere === "bac" && Boolean(params.get("t"));
   const cacheEnLecture = lecture ? "max-lg:hidden" : "";
   const { conteneur: ongletsMatiereConteneur, pastille: ongletsMatierePastille } = usePastille(`${matiere?.id}-${ongletMatiere}`);
+
+  // Changer de sous-onglet (Chapitres ↔ Erreurs…) : l'en-tête passe de grand à une ligne.
+  // Sans transition, tout sautait d'un coup (vidéo du 2026-12-07). Technique FLIP en
+  // transform, opacity et clip-path seulement : le fond de l'en-tête se replie (clip-path),
+  // son texte revient en fondu, les onglets glissent de leur ancienne place, le contenu suit.
+  const enteteRef = useRef<HTMLDivElement>(null);
+  const fondEnteteRef = useRef<HTMLSpanElement>(null);
+  const texteEnteteRef = useRef<HTMLDivElement>(null);
+  const contenuMatiereRef = useRef<HTMLDivElement>(null);
+  const avantEntete = useRef<{ m?: string; o: string; compact: boolean; h: number; haut: number } | null>(null);
+  useLayoutEffect(() => {
+    const e = enteteRef.current;
+    if (!e) {
+      avantEntete.current = null;
+      return;
+    }
+    const onglets = e.nextElementSibling as HTMLElement | null;
+    const h = e.getBoundingClientRect().height;
+    const haut = onglets ? onglets.getBoundingClientRect().top + window.scrollY : 0;
+    const a = avantEntete.current;
+    avantEntete.current = { m: matiere?.id, o: ongletMatiere, compact, h, haut };
+    if (!a || a.m !== matiere?.id || a.o === ongletMatiere) return;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const doux = { duration: 440, easing: "cubic-bezier(0.32, 0.72, 0, 1)" };
+    const dy = a.compact !== compact ? a.haut - haut : 0;
+    const fond = fondEnteteRef.current;
+    if (dy && fond && a.h && h) {
+      fond.getAnimations().forEach((x) => x.cancel());
+      const max = Math.max(a.h, h);
+      fond.style.height = `${max}px`;
+      const clip = (H: number) => `inset(0px 0px ${max - H}px 0px round 18px)`;
+      const anim = fond.animate([{ clipPath: clip(a.h) }, { clipPath: clip(h) }], doux);
+      const finir = () => {
+        fond.style.height = "";
+      };
+      anim.onfinish = finir;
+      anim.oncancel = finir;
+      texteEnteteRef.current?.animate(
+        [{ opacity: 0 }, { opacity: 1 }],
+        { duration: 300, delay: 90, easing: "ease-out", fill: "backwards" },
+      );
+      onglets?.animate(
+        [{ transform: `translate3d(0, ${dy}px, 0)` }, { transform: "translate3d(0, 0, 0)" }],
+        doux,
+      );
+    }
+    contenuMatiereRef.current?.animate(
+      [
+        { opacity: 0, transform: `translate3d(0, ${dy + 10}px, 0)` },
+        { opacity: 1, transform: "translate3d(0, 0, 0)" },
+      ],
+      { ...doux, duration: 400 },
+    );
+  });
 
   // Fenêtre de matière : `true` pour une création, la matière pour une modification.
   const [fenetre, setFenetre] = useState<Matiere | true | null>(null);
@@ -178,15 +232,21 @@ function Travail() {
               <ArrowLeft size={16} /> Toutes les matières
             </Link>
             <div
+              ref={enteteRef}
               data-aligne-panneau
-              className={`flex justify-between gap-3 rounded-[18px] ${cacheEnLecture} ${
+              className={`relative flex justify-between gap-3 ${cacheEnLecture} ${
                 // Dans un sous-onglet, l'en-tête se réduit à une ligne : le contenu (un poème,
                 // ses erreurs) commence dès le premier écran du téléphone.
                 compact ? "mb-4 items-center px-4 py-2.5 sm:px-5" : "mb-6 items-start p-6 sm:p-8"
               }`}
-              style={{ background: pastel(matiere.couleur, 16) }}
             >
-              <div className={compact ? "flex min-w-0 items-center gap-2.5" : "min-w-0"}>
+              <span
+                ref={fondEnteteRef}
+                aria-hidden
+                className="absolute inset-x-0 top-0 h-full rounded-[18px]"
+                style={{ background: pastel(matiere.couleur, 16) }}
+              />
+              <div ref={texteEnteteRef} className={compact ? "relative flex min-w-0 items-center gap-2.5" : "relative min-w-0"}>
                 <div className={compact ? "text-[24px] leading-none" : "text-[44px] leading-none"}>
                   <Emoji e={matiere.emoji} />
                 </div>
@@ -205,7 +265,7 @@ function Travail() {
                   </p>
                 )}
               </div>
-              <div className="flex shrink-0">
+              <div className="relative flex shrink-0">
                 <BoutonIcone
                   label="Modifier la matière"
                   className="!text-ink/70"
@@ -284,6 +344,7 @@ function Travail() {
               })}
             </div>
 
+            <div ref={contenuMatiereRef}>
             {ongletMatiere === "erreurs" ? (
               <VueErreurs matiere={matiere} />
             ) : ongletMatiere === "notes" ? (
@@ -383,6 +444,7 @@ function Travail() {
             </div>
             </>
             )}
+            </div>
           </motion.div>
         ) : (
           <motion.div key="matieres" {...glisse}>
