@@ -343,7 +343,9 @@ fiches de révision ; le slider règle la longueur de la fiche.
     `contenu/physique-avancement.ts`, chapitre `pc-1re-chap3-avancement` (9 déf., tableau d'avancement et
     hypothèses du réactif limitant dessinés en `Schema`, 15 cartes, fiche, 17 exercices, 2 problèmes, 2 calculs)
     et 2 exos types (méthane, cuivre-argent). Rattaché à l'éval du ven. 4/12 (`pc-eval-avancement-2026-12-04`,
-    version 2). `notesPrecedentes` d'un `EvenementPublie` : remplace l'ancienne note publiée si l'élève ne l'a
+    version 2). Éval d'exos chap. 3 + 4 le lun. 14/12 (« un exo qui travaille les deux ») : exo type `fer-permanganate-bilan`
+    du chap. 4 (demi-équations, équation, n = C × V, tableau, limitant MnO₄⁻, bilan, couleur, volume stœchiométrique).
+    `notesPrecedentes` d'un `EvenementPublie` : remplace l'ancienne note publiée si l'élève ne l'a
     pas modifiée.
   - **Préparer une éval** (2026-11-13, demandé : choisir une éval, dire si c'est une
     éval de cours ou avec exercices, recevoir un programme) : page `/preparer`

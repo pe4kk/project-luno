@@ -440,6 +440,9 @@ export const EXOS_TYPES: Record<string, ExosTypes> = {
       { id: "combiner", court: "équation-bilan", titre: "Combiner deux demi-équations en équation-bilan", rappel: "Multiplier pour que les électrons cédés égalent les électrons captés." },
       { id: "roles", court: "oxydé / réduit", titre: "Dire qui est oxydé, qui est réduit", rappel: "Le réducteur est oxydé ; l'oxydant est réduit." },
       { id: "verifier", court: "vérifier", titre: "Simplifier et vérifier une équation (éléments, charges)", rappel: "Pas d'électrons dans l'équation-bilan ; mêmes atomes et même charge de chaque côté." },
+      { id: "avancement", court: "tableau d'avancement", titre: "Quantités initiales et tableau d'avancement d'une oxydoréduction (avec le chap. 3)", rappel: "n = C × V (mL → L) ; H⁺ en excès et H₂O solvant ne se suivent pas dans le tableau." },
+      { id: "couleur", court: "couleur finale", titre: "Prévoir la couleur finale d'après le réactif limitant", rappel: "Une espèce colorée limitante disparaît entièrement : sa couleur aussi." },
+      { id: "stoechio-ox", court: "mélange stœchiométrique", titre: "Volume pour un mélange stœchiométrique (début du titrage)", rappel: "n(Fe²⁺) / 5 = n(MnO₄⁻) / 1 : diviser par les coefficients de l'équation." },
     ],
     exos: [
       {
@@ -512,6 +515,67 @@ export const EXOS_TYPES: Record<string, ExosTypes> = {
             types: ["roles", "couple"],
             correction:
               "H₂O₂ cède des électrons : ==c'est le réducteur== du couple O₂/H₂O₂ ; il est oxydé en dioxygène.\nMnO₄⁻ est l'oxydant, il est réduit en Mn²⁺ (la solution se décolore).",
+          },
+        ],
+      },
+      {
+        id: "fer-permanganate-bilan",
+        titre: "Ions fer(II) et permanganate : de l'équation au bilan",
+        duree: "30 min",
+        source: "Exercice qui relie les chap. 3 et 4, inspiré des sujets type bac (dosage des ions fer)",
+        enonce:
+          "Dans un bécher, on verse V₁ = 20,0 mL d'une solution de sulfate de fer(II) de concentration en ions Fe²⁺(aq) C₁ = 5,00 × 10⁻² mol·L⁻¹, acidifiée par de l'acide sulfurique (ions H⁺(aq) en excès). On ajoute V₂ = 10,0 mL d'une solution violette de permanganate de potassium de concentration en ions MnO₄⁻(aq) C₂ = 1,00 × 10⁻² mol·L⁻¹.\nCouples : MnO₄⁻(aq) / Mn²⁺(aq) et Fe³⁺(aq) / Fe²⁺(aq).\nDonnées : les ions MnO₄⁻ sont violets ; les ions Mn²⁺ sont incolores ; à ces concentrations, les ions Fe²⁺ et Fe³⁺ colorent à peine la solution. La transformation est totale.",
+        questions: [
+          {
+            texte: "Écris les deux demi-équations électroniques, chaque réactif à gauche.",
+            types: ["demi-simple", "demi-acide"],
+            correction:
+              "MnO₄⁻ (oxydant) en milieu acide :\n1. Mn : 1 de chaque côté. 2. 4 O à gauche → + 4 H₂O à droite. 3. 8 H à droite → + 8 H⁺ à gauche. 4. Charges : −1 + 8 = +7 à gauche, +2 à droite → + 5 e⁻ à gauche.\n[[MnO₄⁻(aq) + 8 H⁺(aq) + 5 e⁻ → Mn²⁺(aq) + 4 H₂O(l)]]\nFe²⁺ (réducteur) :\n[[Fe²⁺(aq) → Fe³⁺(aq) + e⁻]]",
+            points: 3,
+          },
+          {
+            texte: "Établis l'équation de la réaction et vérifie-la.",
+            types: ["combiner", "verifier", "roles"],
+            correction:
+              "MnO₄⁻ capte 5 e⁻, Fe²⁺ n'en cède qu'un : on multiplie la demi-équation du fer par 5, puis on additionne.\n__MnO₄⁻(aq) + 8 H⁺(aq) + 5 Fe²⁺(aq) → Mn²⁺(aq) + 4 H₂O(l) + 5 Fe³⁺(aq)__\nVérification : 1 Mn, 4 O, 8 H, 5 Fe de chaque côté ; charges : −1 + 8 + 10 = +17 à gauche, +2 + 15 = +17 à droite. ==Aucun électron dans l'équation.==\nLes ions fer(II) sont oxydés, les ions permanganate sont réduits.",
+            points: 2,
+          },
+          {
+            texte: "Calcule les quantités initiales d'ions fer(II) et d'ions permanganate.",
+            types: ["avancement"],
+            correction:
+              "Par définition, [[n = C × V]].\nAvec C₁ = 5,00 × 10⁻² mol·L⁻¹ et V₁ = 20,0 mL = 20,0 × 10⁻³ L.\nA.N. : n₀(Fe²⁺) = 5,00 × 10⁻² × 20,0 × 10⁻³ = __1,00 × 10⁻³ mol__\nAvec C₂ = 1,00 × 10⁻² mol·L⁻¹ et V₂ = 10,0 mL = 10,0 × 10⁻³ L.\nA.N. : n₀(MnO₄⁻) = 1,00 × 10⁻² × 10,0 × 10⁻³ = __1,00 × 10⁻⁴ mol__",
+            points: 2,
+          },
+          {
+            texte: "Dresse le tableau d'avancement (H⁺ est en excès et H₂O est le solvant : on ne les suit pas), puis détermine l'avancement maximal et le réactif limitant.",
+            types: ["avancement"],
+            tableau: {
+              unite: "mol",
+              especes: [
+                { nom: "MnO₄⁻", coef: 1, reactif: true, n0: 1.0e-4 },
+                { nom: "Fe²⁺", coef: 5, reactif: true, n0: 1.0e-3 },
+                { nom: "Mn²⁺", coef: 1, reactif: false, n0: 0 },
+                { nom: "Fe³⁺", coef: 5, reactif: false, n0: 0 },
+              ],
+            },
+            correction:
+              "État initial : 1,00 × 10⁻⁴ ; 1,00 × 10⁻³ ; 0 ; 0.\nEn cours (x) : 1,00 × 10⁻⁴ − x ; 1,00 × 10⁻³ − 5x ; x ; 5x.\nHypothèse 1 : si MnO₄⁻ est limitant, 1,00 × 10⁻⁴ − x_max = 0, soit x_max = 1,00 × 10⁻⁴ mol.\nHypothèse 2 : si Fe²⁺ est limitant, 1,00 × 10⁻³ − 5x_max = 0, soit x_max = {{1,00 × 10⁻³ // 5}} = 2,00 × 10⁻⁴ mol.\nLa plus petite valeur : [[x_max = 1,00 × 10⁻⁴ mol]]. ==Les ions permanganate sont le réactif limitant.==\nPiège : il y a dix fois plus de Fe²⁺ que de MnO₄⁻, mais c'est le coefficient 5 qui compte, pas seulement les quantités.",
+            points: 3,
+          },
+          {
+            texte: "Fais le bilan de matière à l'état final. De quelle couleur est la solution à la fin ? Justifie.",
+            types: ["avancement", "couleur"],
+            correction:
+              "Transformation totale : x_f = x_max = 1,00 × 10⁻⁴ mol.\nn_f(MnO₄⁻) = 0 mol\nn_f(Fe²⁺) = 1,00 × 10⁻³ − 5 × 1,00 × 10⁻⁴ = __5,0 × 10⁻⁴ mol__\nn_f(Mn²⁺) = __1,00 × 10⁻⁴ mol__\nn_f(Fe³⁺) = 5 × 1,00 × 10⁻⁴ = __5,00 × 10⁻⁴ mol__\nCouleur : ==les ions permanganate, seule espèce violette, sont limitants : ils ont entièrement disparu==, donc la solution n'est plus violette. Elle est presque incolore (Mn²⁺ est incolore, les ions fer la colorent à peine).",
+            points: 3,
+          },
+          {
+            texte: "Quel volume de solution de permanganate aurait-il fallu verser pour que tous les ions fer(II) réagissent exactement (mélange stœchiométrique) ? Comment le voit-on dans le bécher ?",
+            types: ["stoechio-ox"],
+            correction:
+              "Mélange stœchiométrique : {{n₀(MnO₄⁻) // 1}} = {{n₀(Fe²⁺) // 5}}, donc n(MnO₄⁻) = {{1,00 × 10⁻³ // 5}} = 2,00 × 10⁻⁴ mol.\nOr n = C × V, donc [[V = {{n // C₂}}]], avec n = 2,00 × 10⁻⁴ mol et C₂ = 1,00 × 10⁻² mol·L⁻¹.\nA.N. : V = {{2,00 × 10⁻⁴ // 1,00 × 10⁻²}} = 2,00 × 10⁻² L = __20,0 mL__\nDans le bécher : tant qu'il reste des ions Fe²⁺, le violet disparaît à chaque goutte ; ==la première goutte de trop laisse une teinte violette persistante==. C'est le principe du titrage (programme de Terminale, souvent donné en ouverture).",
+            points: 2,
           },
         ],
       },
