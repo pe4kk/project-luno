@@ -100,4 +100,15 @@ export const EVENEMENTS: EvenementPublie[] = [
     chapitres: ["hg-1re-revolution-empire"],
     calendrier: true,
   },
+  {
+    id: "pc-eval-oxydo-avancement-2026-12-14",
+    version: 1,
+    matiere: physique,
+    titre: "Éval : oxydoréduction et tableau d'avancement (chap. 3 et 4)",
+    date: "2026-12-14",
+    dureeMin: 0,
+    notes:
+      "Chap. 4 : couples oxydant/réducteur, demi-équations, équation d'oxydoréduction. Chap. 3 : tableau d'avancement, réactif limitant, avancement maximal, bilan de matière. Entraîne-toi sur les exos types des deux chapitres.",
+    chapitres: ["pc-1re-chap4-oxydoreduction", "pc-1re-chap3-avancement"],
+  },
 ];
