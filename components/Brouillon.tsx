@@ -678,6 +678,22 @@ function Calculatrice({ cs, versAN }: { cs?: number; versAN?: (texte: string) =>
     const el = champ.current;
     if (el && document.activeElement === el) selection.current = [el.selectionStart ?? el.value.length, el.selectionEnd ?? el.value.length];
   };
+  // Sur iPhone, le curseur bouge après pointerup et React ne voit pas toujours le
+  // changement : on suit selectionchange du document, et on note au blur.
+  useEffect(() => {
+    const el = champ.current;
+    if (!el) return;
+    const noter = () => {
+      if (aPoser.current === null && document.activeElement === el)
+        selection.current = [el.selectionStart ?? el.value.length, el.selectionEnd ?? el.value.length];
+    };
+    document.addEventListener("selectionchange", noter);
+    el.addEventListener("blur", noter, true);
+    return () => {
+      document.removeEventListener("selectionchange", noter);
+      el.removeEventListener("blur", noter, true);
+    };
+  }, []);
   useLayoutEffect(() => {
     const el = champ.current;
     if (aPoser.current === null || !el) return;
@@ -702,6 +718,9 @@ function Calculatrice({ cs, versAN }: { cs?: number; versAN?: (texte: string) =>
       selection.current = null;
       return;
     }
+    // Champ encore actif (les touches ne prennent pas le focus) : sa vraie sélection
+    // fait foi, plutôt que la dernière position notée.
+    noterCurseur();
     const [debut, fin] = selection.current
       ? [Math.min(selection.current[0], saisie.length), Math.min(selection.current[1], saisie.length)]
       : [saisie.length, saisie.length];

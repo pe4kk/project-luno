@@ -594,7 +594,8 @@ fiches de révision ; le slider règle la longueur de la fiche.
     Un brouillon par question, en mémoire seulement, jamais noté ; une nouvelle
     séance repart d'une feuille blanche.
     Les touches de la calculatrice écrivent au curseur (vu sur son iPhone le
-    2026-11-12 : elles écrivaient toujours à la fin) ; en-tête en icônes seules
+    2026-11-12 : elles écrivaient toujours à la fin ; le 2026-12-12, ⌫ effaçait encore à la fin : la position est
+    maintenant lue dans le champ au moment de la touche, et suivie par `selectionchange` et au blur) ; en-tête en icônes seules
     sous 420 px. Dessin au doigt sur iPhone : `touchstart`/`touchmove` refusés
     sur la toile, et tout glissement dans la feuille (`data-brouillon`, sauf
     `data-defile`) refusé au niveau du document. Ne pas figer la page tout en
