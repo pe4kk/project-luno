@@ -703,9 +703,18 @@ function Calculatrice({ cs, versAN }: { cs?: number; versAN?: (texte: string) =>
     aPoser.current = null;
   });
   const ecrire = (texte: string, debut: number, fin: number) => {
-    setSaisie(texte);
-    aPoser.current = Math.max(0, Math.min(texte.length, debut));
     void fin;
+    const pos = Math.max(0, Math.min(texte.length, debut));
+    if (texte === saisie) {
+      // Même texte (a/b qui passe au dénominateur) : React ne redessine pas, donc l'effet
+      // qui pose le curseur ne tournerait pas. On le pose ici.
+      const el = champ.current;
+      if (el && document.activeElement === el) el.setSelectionRange(pos, pos);
+      selection.current = [pos, pos];
+      return;
+    }
+    setSaisie(texte);
+    aPoser.current = pos;
   };
 
   const toucher = (mis: string) => {
@@ -803,11 +812,11 @@ function Calculatrice({ cs, versAN }: { cs?: number; versAN?: (texte: string) =>
             )}
           </p>
         )}
-        <p className="mt-0.5 min-h-[44px] font-display text-[34px] leading-tight tabular-nums" aria-live="polite">
-          {erreur ? <span className="text-[18px] text-bad">Calcul incomplet</span> : res === null ? "" : afficher(res)}
+        <p className="mt-0.5 min-h-[40px] font-display text-[34px] leading-tight tabular-nums [@media(max-height:760px)]:min-h-[34px] [@media(max-height:760px)]:text-[28px]" aria-live="polite">
+          {erreur ? <span className="text-[18px] text-bad">Calcul incomplet ou mal écrit</span> : res === null ? "" : afficher(res)}
         </p>
         {res !== null && (
-          <div className="mt-1 flex items-center justify-end gap-1.5 text-[13px] font-semibold text-accent">
+          <div className="mt-1 flex flex-wrap items-center justify-end gap-1.5 text-[13px] font-semibold text-accent">
             <span className="inline-flex items-center rounded-full border border-line bg-surface">
               <button
                 type="button"
@@ -828,6 +837,19 @@ function Calculatrice({ cs, versAN }: { cs?: number; versAN?: (texte: string) =>
               </button>
             </span>
             <span>→ {ecrireAvecCs(res, n)}</span>
+            {versAN && (
+              // Au-dessus du pavé : sur iPhone, sous le pavé, la feuille le cachait.
+              <button
+                type="button"
+                onClick={() => {
+                  versAN(ecrireAvecCs(res, n).replace(/ × 10/, "×10"));
+                  setEnvoye(true);
+                }}
+                className="ml-1 inline-flex min-h-8 items-center rounded-full bg-ink px-3 text-[13px] font-medium text-bg"
+              >
+                {envoye ? "Mis ✓" : "Dans l'A.N."}
+              </button>
+            )}
           </div>
         )}
       </div>
@@ -844,7 +866,7 @@ function Calculatrice({ cs, versAN }: { cs?: number; versAN?: (texte: string) =>
             onPointerDown={(e) => e.preventDefault()}
             onClick={() => toucher(t.mis)}
             aria-label={t.nom}
-            className={`flex h-11 items-center justify-center rounded-[10px] text-[16px] transition-colors duration-100 lg:h-10 ${
+            className={`flex h-11 items-center justify-center rounded-[10px] text-[16px] transition-colors duration-100 [@media(max-height:760px)]:h-9 lg:h-10 ${
               t.style === "egal"
                 ? "bg-ink font-semibold text-bg active:bg-accent"
                 : t.style === "op"
@@ -858,18 +880,6 @@ function Calculatrice({ cs, versAN }: { cs?: number; versAN?: (texte: string) =>
           </button>
         ))}
       </div>
-      {versAN && res !== null && (
-        <button
-          type="button"
-          onClick={() => {
-            versAN(ecrireAvecCs(res, n).replace(/ × 10/, "×10"));
-            setEnvoye(true);
-          }}
-          className="mt-2 flex min-h-11 items-center justify-center gap-2 rounded-[10px] bg-ink px-4 text-[14.5px] font-medium text-bg"
-        >
-          {envoye ? "Mis dans ta réponse ✓" : `Mettre ${ecrireAvecCs(res, n)} dans l'A.N.`}
-        </button>
-      )}
       {historique.length > 0 && (
         <ul className="mt-3 flex flex-col gap-0.5 text-[13px] text-muted" aria-label="Calculs précédents">
           {historique.slice(0, 4).map((h, i) => (

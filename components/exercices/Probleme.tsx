@@ -478,7 +478,7 @@ function LecteurEtapes({
             )}
             {etapesVides.length > 0 && (
               <p className="mt-2 text-[14px] leading-snug text-bad">
-                Non comptées, car vides : {etapesVides.join(", ")}.
+                Non comptées (trop courtes, ou sans les mots du cours) : {etapesVides.join(", ")}.
               </p>
             )}
             {manques.length === 0 ? (

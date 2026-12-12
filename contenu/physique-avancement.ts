@@ -286,7 +286,7 @@ export const CALCULS_AVANCEMENT: Calcul[] = [
 
 export const PHYSIQUE_AVANCEMENT: ChapitrePublie = {
   id: "pc-1re-chap3-avancement",
-  version: 3,
+  version: 4,
   matiere,
   titre: "Chap. 3 · Description de l'évolution d'un système chimique",
   documents: [],
@@ -361,9 +361,9 @@ export const PHYSIQUE_AVANCEMENT: ChapitrePublie = {
   },
   exercices: [
     { question: "Pour la réaction 2 H₂ + O₂ → 2 H₂O, quelle est la quantité de H₂ en cours de transformation, si n₀(H₂) = 3,0 mol ?", choix: ["3,0 − x", "3,0 − 2x", "3,0 + 2x", "2x"], bonneReponse: 1, explication: "Le coefficient stœchiométrique de H₂ est 2, et c'est un réactif : sa quantité diminue de 2x." },
-    { question: "Pour la même réaction, quelle est la quantité d'eau formée en cours de transformation ?", choix: ["0 + x", "0 + 2x", "2,0 − 2x", "0 − 2x"], bonneReponse: 1, explication: "L'eau est un produit de coefficient 2 : 0 + 2x." },
+    { question: "Pour la réaction 2 H₂ + O₂ → 2 H₂O, quelle est la quantité d'eau formée en cours de transformation (pas d'eau au départ) ?", choix: ["0 + x", "0 + 2x", "2,0 − 2x", "0 − 2x"], bonneReponse: 1, explication: "L'eau est un produit de coefficient 2 : 0 + 2x." },
     { question: "N₂ + 3 H₂ → 2 NH₃ avec n₀(N₂) = 2,0 mol et n₀(H₂) = 4,5 mol. Que vaut x_max ?", choix: ["1,5 mol", "2,0 mol", "4,5 mol", "3,0 mol"], bonneReponse: 0, explication: "Hypothèse 1 : 2,0 − x_max = 0, x_max = 2,0 mol. Hypothèse 2 : 4,5 − 3x_max = 0, x_max = 1,5 mol. La plus petite : 1,5 mol, H₂ est limitant." },
-    { question: "Dans cette même réaction, quel est le réactif limitant ?", choix: ["N₂", "H₂", "NH₃", "Aucun"], bonneReponse: 1, explication: "H₂ donne la plus petite valeur de x_max (1,5 mol), alors qu'il y en a plus au départ : il faut tenir compte du coefficient 3." },
+    { question: "N₂ + 3 H₂ → 2 NH₃ avec n₀(N₂) = 2,0 mol et n₀(H₂) = 4,5 mol. Quel est le réactif limitant ?", choix: ["N₂", "H₂", "NH₃", "Aucun"], bonneReponse: 1, explication: "H₂ donne la plus petite valeur de x_max (1,5 mol), alors qu'il y en a plus au départ : il faut tenir compte du coefficient 3." },
     { question: "Pour a A + b B → c C + d D, quelle égalité définit un mélange stœchiométrique ?", choix: ["n₀(A) = n₀(B)", "n₀(A)/a = n₀(B)/b", "a·n₀(A) = b·n₀(B)", "n₀(A) + n₀(B) = a + b"], bonneReponse: 1, explication: "Les quantités initiales sont dans les mêmes proportions que les coefficients stœchiométriques." },
     { question: "On mesure x_f = 0,67 mol alors que x_max = 1,0 mol. La transformation est :", choix: ["totale", "limitée", "stœchiométrique", "impossible"], bonneReponse: 1, explication: "x_f < x_max : la transformation est limitée, elle s'arrête avant que les réactifs soient entièrement consommés." },
     { type: "vraiFaux", affirmation: "Le réactif limitant est toujours celui dont la quantité initiale est la plus petite.", vrai: false, explication: "Il faut tenir compte des coefficients : c'est celui qui donne la plus petite valeur de x_max = n₀ / coefficient." },
@@ -373,7 +373,7 @@ export const PHYSIQUE_AVANCEMENT: ChapitrePublie = {
     { type: "vraiFaux", affirmation: "L'équation d'une transformation limitée s'écrit avec une double flèche.", vrai: true, explication: "Réactifs ⇄ produits ; une transformation totale s'écrit avec une seule flèche." },
     { type: "trou", texte: "Une transformation est totale si l'avancement final est égal à l'avancement ___.", reponses: ["maximal"], explication: "x_f = x_max." },
     { type: "trou", texte: "Le réactif entièrement consommé à l'état final s'appelle le réactif ___.", reponses: ["limitant"], explication: "C'est celui qui donne la plus petite valeur de x_max." },
-    { type: "trou", texte: "Quand l'eau est en très large excès, on écrit « ___ » dans ses cases du tableau d'avancement.", reponses: ["excès", "exces"], explication: "C'est le cas des réactions en solution aqueuse." },
+    { type: "trou", texte: "Quand l'eau est le solvant, on n'écrit pas de nombre dans ses cases du tableau d'avancement, mais « en ___ ».", reponses: ["excès", "exces"], explication: "C'est le cas des réactions en solution aqueuse." },
     { type: "ordre", consigne: "Remets dans l'ordre les étapes pour faire un bilan de matière.", elements: ["Écrire l'équation ajustée", "Remplir l'état initial", "Écrire l'état en cours en fonction de x", "Faire une hypothèse par réactif", "Garder la plus petite valeur : x_max", "Remplacer x par x_max dans l'état final"], explication: "Le tableau d'abord, puis le réactif limitant, puis le bilan." },
     { type: "ouverte", question: "CH₄ + 2 O₂ → CO₂ + 2 H₂O, avec n₀(CH₄) = 1,5 mol et n₀(O₂) = 2,0 mol. Trouve le réactif limitant et fais le bilan de matière (transformation totale).", corrige: "Hypothèse 1 : 1,5 − x_max = 0, x_max = 1,5 mol. Hypothèse 2 : 2,0 − 2x_max = 0, x_max = 1,0 mol. Donc x_max = 1,0 mol, le dioxygène est limitant. Bilan : n_f(CH₄) = 1,5 − 1,0 = 0,5 mol ; n_f(O₂) = 0 mol ; n_f(CO₂) = 1,0 mol ; n_f(H₂O) = 2 × 1,0 = 2,0 mol." },
     { type: "ouverte", question: "Fe + 2 H⁺ → Fe²⁺ + H₂ avec n₀(Fe) = 0,20 mol. Quelle quantité d'ions H⁺ faut-il pour un mélange stœchiométrique ?", corrige: "Mélange stœchiométrique : n₀(Fe)/1 = n₀(H⁺)/2, donc n₀(H⁺) = 2 × 0,20 = 0,40 mol." },

@@ -79,7 +79,10 @@ function Tableau({ chapitre, matiere, et }: { chapitre: Chapitre; matiere: Matie
   const courtType = new Map(et.types.map((t) => [t.id, t.court]));
   const lien = (e: string, v?: string) => lienTravail({ m: matiere.id, c: chapitre.id, o: "exos", e, v });
   // Le prochain exo conseillé : le premier qui couvre un type pas encore réussi seul.
-  const conseille = et.exos.find((x) => x.questions.some((q) => q.types.some((t) => etats.get(t) !== "seul")));
+  // Celui qui en couvre le plus (fer-permanganate plutôt que l'arbre de Diane, tour 5).
+  const aTravailler = (x: (typeof et.exos)[number]) =>
+    new Set(x.questions.flatMap((q) => q.types).filter((t) => etats.get(t) !== "seul")).size;
+  const conseille = [...et.exos].filter((x) => aTravailler(x) > 0).sort((a, b) => aTravailler(b) - aTravailler(a))[0];
 
   return (
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-start">

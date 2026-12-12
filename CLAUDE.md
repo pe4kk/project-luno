@@ -661,6 +661,18 @@ fiches de révision ; le slider règle la longueur de la fiche.
     (Rendement, Exactitude, Fidélité comptent double), problèmes, améliorations, nouvelles fonctionnalités. Rapports
     dans `rapports/evaluation-exigeante/tour-N.md`, suivi dans `historique.md`. Avec une note visée : corriger puis
     recommencer (3 tours par appel), en demandant avant toute grosse fonctionnalité ou changement de design.
+    **Corrections du tour 5** (2026-12-12, focus exercices, brouillon, plannings) : `evaluer()` refuse une saisie pas
+    lue en entier (« 1,2,3×4 », « 2×3)) ») mais ferme les parenthèses ouvertes à la fin ; `ecrireAvecCs()` gère la
+    retenue (9,96 à 2 c.s. = « 10 ») ; `lireNombre()` et `chiffresSignificatifs()` lisent « 1,00.10⁻⁴ », « 3,0 10^-2 »,
+    « 10^(-3) » ; grille d'avancement : `cs` d'un `TableauAvancement` (2 par défaut) garde les c.s. dans la correction,
+    ligne finale en x refusée sans x_max ou x_f ; calculatrice : a/b qui passe au dénominateur, « Dans l'A.N. » à côté
+    du résultat, touches plus basses sous 760 px de haut. Série : « Mélanger avec » (chapitres de la même matière,
+    cochés d'office depuis une éval, questions entrelacées), liste des ratées et « Refaire mes erreurs ». Interro
+    blanche : un exercice d'application par chapitre scientifique (`ouverte` qui commence par « Établis… »), `question`
+    d'une `DefinitionCours` quand le terme ne fait pas une question. Planning : `poidsEval()` (durée et chapitres)
+    partage le temps Auto, surplus posé d'abord hors des jours d'éval, placement d'après tout ce qui est posé (cocher
+    ne fait plus venir le travail du lendemain), jour 1 « Apprendre » d'abord, exo type le plus complet nommé et ouvert
+    (`e=`), bandeau de priorité d'une éval d'exos. Pas fait : cocher tout seul une étape faite ailleurs.
   - **Exos types** (2026-11-16, maquettes A + B choisies,
     https://claude.ai/artifact/2iBmZhc3EGYuLyv3Ex4HAg) : onglet « Exos types » (« Exos » sous
     420 px) des chapitres scientifiques qui en ont (`components/travail/ExosTypes.tsx`,

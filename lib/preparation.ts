@@ -362,15 +362,18 @@ export function etapes(
     for (const c of auProgramme) {
       const types = c.publieId ? EXOS_TYPES[c.publieId] : undefined;
       if (!scientifique || !types?.exos.length) continue;
+      const nbTypes = (x: (typeof types.exos)[number]) => new Set(x.questions.flatMap((q) => q.types)).size;
+      const meilleur = [...types.exos].sort((a, b) => nbTypes(b) - nbTypes(a))[0];
       liste.push({
         id: `exos-types:${c.id}`,
         titre: `Faire un exo type${nom(c)}`,
-        detail: `Sujet entier comme au DST (${types.exos.map((x) => `« ${x.titre} »`).join(", ")}) : ta copie d'abord, puis la correction, question par question.`,
-        href: lienTravail({ m: c.matiereId, c: c.id, o: "exos" }),
+        // L'exo qui couvre le plus de types d'abord (fer-permanganate : tableau compris).
+        detail: `Commence par « ${meilleur.titre} », le plus complet : ta copie d'abord, puis la correction, question par question.`,
+        href: lienTravail({ m: c.matiereId, c: c.id, o: "exos", e: meilleur.id }),
         // Un sujet de DST : environ 30 min de copie, 15 pour corriger et comprendre.
         minutes: 45,
         court: {
-          titre: `Chercher un exo type 20 min, puis la correction${nom(c)}`,
+          titre: `Chercher « ${meilleur.titre} » 20 min, puis la correction`,
           detail: CHERCHER_PUIS_CORRIGER,
           minutes: 30,
         },
@@ -442,6 +445,10 @@ export type JourPreparation = { date: string; etapes: EtapePreparation[] };
  * (« apprendre@2026-11-16 »), pour être cochée jour par jour.
  */
 /** Ce que les autres évals préparées demandent déjà : minutes par jour et jours d'éval. */
+/** Jour 1 : apprendre le cours d'abord, puis s'exercer, puis les révisions de tête
+ *  (tour 5, P5 : les exercices passaient avant « Apprendre 15 notions »). */
+const rangJour1 = (e: EtapePreparation) => (e.notions || e.id.startsWith("apprendre") ? 0 : e.recurrente ? 2 : 1);
+
 export type AutresEvals = { charge: Record<string, number>; joursEval: Record<string, string> };
 
 export function repartir(liste: EtapePreparation[], dateDst: string, autres?: AutresEvals): JourPreparation[] {
@@ -491,7 +498,7 @@ export function repartir(liste: EtapePreparation[], dateDst: string, autres?: Au
     charge[d] += e.minutes;
   }
   // Jour 1 : on comprend le cours avant de se tester dessus.
-  jours[0].etapes.sort((a, b) => Number(Boolean(a.recurrente)) - Number(Boolean(b.recurrente)));
+  jours[0].etapes.sort((a, b) => rangJour1(a) - rangJour1(b));
   jours[jourFin].etapes.push(...fin);
   return jours.filter((j) => j.etapes.length > 0);
 }
@@ -551,8 +558,13 @@ export function planifierSemaine(
   const parEval = new Map<string, JourPreparation[]>();
   for (const { dst } of evals) joursEval[dst.date] = joursEval[dst.date] ? `${joursEval[dst.date]} · ${dst.titre}` : dst.titre;
   const faitsDe = (d: Dst) => new Set(d.preparation?.faits ?? []);
+  // Deux comptes : `charge` (ce qui reste à faire, affiché) et `pose` (tout ce qui est posé,
+  // fait ou non) pour placer les étapes. Placer d'après `charge` faisait remonter le travail
+  // du lendemain dès qu'on cochait une étape (tour 5, P5 : 2 h 02 aujourd'hui).
+  const pose: Record<string, number> = {};
   const ajouter = (d: Dst, j: JourPreparation, e: EtapePreparation) => {
     j.etapes.push(e);
+    pose[j.date] = (pose[j.date] ?? 0) + e.minutes;
     if (!faitsDe(d).has(e.id)) charge[j.date] = (charge[j.date] ?? 0) + e.minutes;
   };
   const capacite = (date: string, d: Dst) => (joursEval[date] && date !== d.date ? plafond / 2 : plafond);
@@ -620,13 +632,16 @@ export function planifierSemaine(
     let d = 0;
     for (const e of etapes.filter((x) => !x.veille && !x.recurrente && !x.facultatif)) {
       let k = d;
-      while (k < libres && (charge[jours[k].date] ?? 0) + e.minutes > capacite(jours[k].date, dst)) k++;
+      while (k < libres && (pose[jours[k].date] ?? 0) + e.minutes > capacite(jours[k].date, dst)) k++;
       if (k >= libres) {
-        // Rien ne tient : le jour le moins chargé parmi ceux qui restent, sans avancer le
-        // curseur (sinon tout le surplus s'entassait sur un seul jour).
-        // (sur toute la fenêtre : sinon, une fois le curseur au dernier jour, tout y allait)
+        // Rien ne tient : le jour le moins chargé, sans avancer le curseur (sinon tout le
+        // surplus s'entassait sur un seul jour). Un jour d'une autre éval compte comme déjà
+        // à moitié plein : le surplus n'y va qu'en dernier (tour 5, P4 : 1 h 25 le jour de
+        // deux DST).
+        const poids = (i: number) =>
+          (pose[jours[i].date] ?? 0) + (joursEval[jours[i].date] && jours[i].date !== dst.date ? plafond / 2 : 0);
         let m = 0;
-        for (let i = 0; i < libres; i++) if ((charge[jours[i].date] ?? 0) < (charge[jours[m].date] ?? 0)) m = i;
+        for (let i = 0; i < libres; i++) if (poids(i) < poids(m)) m = i;
         ajouter(dst, jours[m], e);
         continue;
       }
@@ -634,7 +649,7 @@ export function planifierSemaine(
       d = k;
     }
     // Jour 1 : on comprend le cours avant de se tester dessus.
-    jours[0].etapes.sort((a, b) => Number(Boolean(a.recurrente)) - Number(Boolean(b.recurrente)));
+    jours[0].etapes.sort((a, b) => rangJour1(a) - rangJour1(b));
     parEval.set(dst.id, jours.filter((j) => j.etapes.length > 0));
   }
   return { parEval, charge, joursEval };
@@ -725,6 +740,16 @@ export function ajusterAuBudget(liste: EtapePreparation[], budget: number | unde
  * jours de sa fenêtre, partagée avec les autres évals préparées en même temps (tour 4, S1 : le
  * temps visé par jour ne réduisait rien).
  */
+/**
+ * Poids d'une éval dans le partage du temps : sa durée (une heure si elle n'est pas connue,
+ * un DST de 2 h pèse deux fois plus), et un peu plus par chapitre au programme.
+ */
+export function poidsEval(d: Dst) {
+  const heures = Math.min(4, Math.max(0.5, (d.dureeMin || 60) / 60));
+  const chapitres = Math.max(1, d.chapitreIds?.length ?? 1);
+  return heures * (1 + 0.25 * (chapitres - 1));
+}
+
 export function budgetAuto(dst: Dst, tous: Dst[], plafond: number): number {
   const fenetre = (d: Dst) => {
     const reste = joursAvant(d.date);
@@ -732,9 +757,17 @@ export function budgetAuto(dst: Dst, tous: Dst[], plafond: number): number {
     const premier = Math.max(0, reste - nb);
     return Array.from({ length: nb }, (_, i) => dansJours(premier + i));
   };
-  const autres = tous.filter((d) => d.preparation && joursAvant(d.date) >= 0).map(fenetre);
+  // Part proportionnelle à la taille de l'éval, pas une part égale (tour 5, P4 : le DST de
+  // maths de 2 h avait autant que l'interro de 1 h, et l'histoire n'avait plus ses dates).
+  const autres = tous
+    .filter((d) => d.preparation && joursAvant(d.date) >= 0 && d.id !== dst.id)
+    .map((d) => ({ jours: fenetre(d), poids: poidsEval(d) }));
+  const mien = poidsEval(dst);
   return Math.round(
-    fenetre(dst).reduce((n, jour) => n + plafond / Math.max(1, autres.filter((f) => f.includes(jour)).length), 0),
+    fenetre(dst).reduce(
+      (n, jour) => n + (plafond * mien) / (mien + autres.filter((a) => a.jours.includes(jour)).reduce((t, a) => t + a.poids, 0)),
+      0,
+    ),
   );
 }
 

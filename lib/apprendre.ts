@@ -18,7 +18,7 @@ export const MAITRISEE = 3;
 export const TAILLE_MANCHE = 7;
 
 const VIDES = new Set(
-  "alors aussi avec avoir avant cela celle celui cette dans depuis donc elle elles entre est être fait font leur leurs mais même nous pour plus quand quel quelle qu'il sans selon sont tout tous toute toutes très vers une des les par sur qui que dont ou où son ses aux ils lui cet ces sous peut ainsi comme deux trois quatre cinq exemple exemples comment pourquoi quels quelles quoi faut signifie auquel lequel laquelle lesquels duquel chaque autre autres celles ceux partir notes note finit avait avaient certains maintenant compliquee instaure lorsqu lorsque dite dites parle parlent pendant placent place suffit suffisent date obtenue obtenu obtient uniquement seulement toujours jamais notamment egalement exactement defini definie definis definit relation decompose decomposer succession appelle appele appelee correspond donne".split(
+  "alors aussi avec avoir avant cela celle celui cette dans depuis donc elle elles entre est être fait font leur leurs mais même nous pour plus quand quel quelle qu'il sans selon sont tout tous toute toutes très vers une des les par sur qui que dont ou où son ses aux ils lui cet ces sous peut ainsi comme deux trois quatre cinq exemple exemples comment pourquoi quels quelles quoi faut signifie auquel lequel laquelle lesquels duquel chaque autre autres celles ceux partir notes note finit avait avaient certains maintenant compliquee instaure lorsqu lorsque dite dites parle parlent pendant placent place suffit suffisent date obtenue obtenu obtient uniquement seulement toujours jamais notamment egalement exactement defini definie definis definit relation decompose decomposer succession appelle appele appelee correspond donne permet permettent permettre compte tenu chacune chacun lors".split(
     " ",
   ),
 );
@@ -37,6 +37,7 @@ const SYNONYMES: string[][] = [
   ["intervalle", "duree"],
   ["maximal", "maximale", "max", "xmax"],
   ["instant", "moment", "date"],
+  ["mole", "moles", "mol"],
 ];
 const GROUPE = new Map<string, number>(SYNONYMES.flatMap((g, i) => g.map((m) => [m, i] as const)));
 /** Deux mots (sans accents) de même sens ? */
@@ -518,7 +519,10 @@ export function comparer(reponse: string, verso: string, recto = "") {
     while (i < a.length && a[i] === b[i]) i++;
     return a.slice(i + 1) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i) || a.slice(i) === b.slice(i + 1);
   };
-  const cles = motsCles(verso);
+  // Le terme à définir n'est pas un mot clé de sa définition (« il manque réducteur » pour
+  // la définition de Réducteur, tour 5, P9).
+  const duRecto = new Set(motsCles(recto).map((m) => racine(simplifier(m))));
+  const cles = motsCles(verso).filter((m) => !duRecto.has(racine(simplifier(m))));
   const presents = new Set(
     cles.filter((m) => {
       const s = simplifier(m);

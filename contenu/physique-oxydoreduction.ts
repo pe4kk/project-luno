@@ -58,6 +58,7 @@ const DEFINITIONS: DefinitionCours[] = [
   {
     type: "propriete",
     terme: "Réduction et oxydation",
+    question: "Dans une demi-équation Ox + n e⁻ ⇄ Red, quel sens est une réduction, lequel est une oxydation, et pourquoi ?",
     texte:
       "Dans le sens direct (→), la demi-équation est une réaction de réduction, car elle conduit à la formation du réducteur.\nDans le sens indirect (←), la demi-équation est une réaction d'oxydation, car elle conduit à la formation de l'oxydant.",
     schema: SCHEMA_COUPLE,
@@ -86,12 +87,14 @@ const DEFINITIONS: DefinitionCours[] = [
   {
     type: "propriete",
     terme: "Simplifier l'équation-bilan",
+    question: "Quand et comment faut-il simplifier une équation-bilan ?",
     texte:
       "Lorsqu'une même espèce chimique figure parmi les réactifs et les produits, il est nécessaire de simplifier l'équation-bilan, comme on le ferait avec une équation mathématique, afin que chaque espèce chimique figure exclusivement soit comme un réactif, soit comme un produit.\nIl arrive que tous les nombres stœchiométriques obtenus dans l'équation-bilan soient divisibles par un nombre entier. Il est d'usage de tous les diviser par ce nombre afin d'obtenir une équation-bilan la plus simple possible.",
   },
   {
     type: "propriete",
     terme: "Attention : demi-équation ou équation-bilan",
+    question: "Quelle différence y a-t-il entre une demi-équation électronique et une équation-bilan ?",
     texte:
       "Il ne faut pas confondre :\n– une demi-équation électronique qui lie l'oxydant et le réducteur d'un couple et qui fait apparaître les électrons échangés ;\n– avec une équation-bilan de réaction qui modélise une transformation chimique et qui ne fait PAS apparaître les électrons.",
   },
@@ -190,11 +193,48 @@ export const CALCULS_OXYDOREDUCTION: Calcul[] = [
     methode:
       "D'après l'équation, 2 MnO₄⁻ réagissent avec 10 I⁻ : {{n(I⁻) // 10}} = {{n(MnO₄⁻) // 2}}, donc n(I⁻) = 5 × n(MnO₄⁻).\nOr n(MnO₄⁻) = C × V, d'où n(I⁻) = 5 × C × V.\nConversions avant le calcul : C = {C} × 10⁻² mol·L⁻¹ ; V = {V} mL = {V} × 10⁻³ L.\nA.N. : n(I⁻) = {resultat} mol.",
   },
+  {
+    id: "calc-oxydo-volume-permanganate",
+    titre: "Volume de permanganate pour oxyder le fer(II)",
+    enonce:
+      "Équation : MnO₄⁻(aq) + 8 H⁺(aq) + 5 Fe²⁺(aq) → Mn²⁺(aq) + 4 H₂O(l) + 5 Fe³⁺(aq).\nOn a V₁ = {Va} mL d'une solution d'ions fer(II) de concentration C₁ = {Ca} × 10⁻² mol·L⁻¹.\nLa solution de permanganate a pour concentration C₂ = {Cb} × 10⁻² mol·L⁻¹ ; les ions H⁺ sont en excès.",
+    question: "Calcule le volume V₂ de solution de permanganate qui oxyde exactement tous les ions fer(II).",
+    variables: [
+      { nom: "Va", min: 10.0, max: 25.0, pas: 0.5 },
+      { nom: "Ca", min: 4.00, max: 6.00, pas: 0.05 },
+      { nom: "Cb", min: 1.00, max: 2.00, pas: 0.05 },
+    ],
+    litterale: "V₂ = {{C₁ × V₁ // 5 × C₂}}",
+    formule: "Ca * Va / (5 * Cb)",
+    inconnue: "V₂",
+    unite: "mL",
+    unitesProposees: ["mL", "L", "mol", "mol·L⁻¹"],
+    methode:
+      "Mélange stœchiométrique : {{n(MnO₄⁻) // 1}} = {{n(Fe²⁺) // 5}}, donc C₂ × V₂ = {{C₁ × V₁ // 5}}, d'où V₂ = {{C₁ × V₁ // 5 × C₂}}.\nLes deux concentrations sont en 10⁻² mol·L⁻¹ : elles se simplifient, et V₂ sort dans l'unité de V₁ (mL).\nA.N. : V₂ = {{{Ca} × 10⁻² × {Va} // 5 × {Cb} × 10⁻²}} = {resultat} mL.",
+  },
+  {
+    id: "calc-oxydo-masse-cuivre",
+    titre: "Masse de cuivre déposée sur le zinc",
+    enonce:
+      "Une lame de zinc (en excès) plonge dans V = {V} mL d'une solution de sulfate de cuivre de concentration C = {C} mol·L⁻¹.\nÉquation : Cu²⁺(aq) + Zn(s) → Cu(s) + Zn²⁺(aq). Tous les ions cuivre(II) réagissent.\nDonnée : M(Cu) = 63,5 g·mol⁻¹.",
+    question: "Calcule la masse m de cuivre déposé.",
+    variables: [
+      { nom: "V", min: 20.0, max: 50.0, pas: 0.5 },
+      { nom: "C", min: 0.100, max: 0.500, pas: 0.005 },
+    ],
+    litterale: "m = C × V × M(Cu)",
+    formule: "C * V * 0.001 * 63.5",
+    inconnue: "m",
+    unite: "g",
+    unitesProposees: ["g", "kg", "mol", "mg"],
+    methode:
+      "D'après l'équation, 1 Cu²⁺ donne 1 Cu : n(Cu) = n(Cu²⁺) = C × V.\nPar définition, m = n × M, d'où m = C × V × M(Cu).\nConversion avant le calcul : V = {V} mL = {V} × 10⁻³ L.\nA.N. : m = {C} × {V} × 10⁻³ × 63,5 = {resultat} g.",
+  },
 ];
 
 export const PHYSIQUE_OXYDOREDUCTION: ChapitrePublie = {
   id: "pc-1re-chap4-oxydoreduction",
-  version: 2,
+  version: 3,
   matiere,
   titre: "Chap. 4 · Les réactions d'oxydoréduction",
   documents: [],
@@ -205,8 +245,8 @@ export const PHYSIQUE_OXYDOREDUCTION: ChapitrePublie = {
     { recto: "Oxydant", verso: "Espèce chimique capable de capter un ou plusieurs électrons." },
     { recto: "Réducteur", verso: "Espèce chimique capable de céder un ou plusieurs électrons." },
     { recto: "Couple Ox/Red", verso: "Deux espèces qui se transforment l'une en l'autre par gain ou perte d'électrons : Ox + n e⁻ ⇄ Red.", schema: SCHEMA_COUPLE },
-    { recto: "Réduction", verso: "Sens direct (→) de la demi-équation : elle conduit à la formation du réducteur. L'oxydant capte des électrons." },
-    { recto: "Oxydation", verso: "Sens indirect (←) de la demi-équation : elle conduit à la formation de l'oxydant. Le réducteur cède des électrons." },
+    { recto: "Réduction", verso: "Transformation au cours de laquelle l'oxydant capte des électrons : c'est le sens direct (→) de la demi-équation, qui conduit à la formation du réducteur." },
+    { recto: "Oxydation", verso: "Transformation au cours de laquelle le réducteur cède des électrons : c'est le sens indirect (←) de la demi-équation, qui conduit à la formation de l'oxydant." },
     { recto: "Dans une réaction d'oxydoréduction, qui est oxydé et qui est réduit ?", verso: "Le réducteur cède des électrons : il est oxydé. L'oxydant capte des électrons : il est réduit." },
     { recto: "Quelles sont les 4 étapes pour écrire une demi-équation ?", verso: "1. Atomes autres que O et H. 2. O avec H₂O. 3. H avec H⁺. 4. Charges avec des e⁻, du côté de l'oxydant." },
     { recto: "Quelle est la demi-équation du couple Cr₂O₇²⁻/Cr³⁺ ?", verso: "Cr₂O₇²⁻(aq) + 14 H⁺(aq) + 6 e⁻ ⇄ 2 Cr³⁺(aq) + 7 H₂O(l). Vérification des charges : 14 − 2 − 6 = +6 à gauche, 2 × 3 = +6 à droite." },
@@ -214,7 +254,7 @@ export const PHYSIQUE_OXYDOREDUCTION: ChapitrePublie = {
     { recto: "Quelle est la demi-équation du couple I₂/I⁻ ?", verso: "I₂(aq) + 2 e⁻ ⇄ 2 I⁻(aq)." },
     { recto: "Réaction d'oxydoréduction", verso: "Transfert d'électrons du réducteur Red₁ d'un couple vers l'oxydant Ox₂ d'un autre couple : Red₁ + Ox₂ → Ox₁ + Red₂.", schema: SCHEMA_TRANSFERT },
     { recto: "Quelles sont les 3 étapes pour écrire une équation d'oxydoréduction ?", verso: "1. Identifier les réactifs Red₁ et Ox₂. 2. Écrire les deux demi-équations avec le réactif à gauche. 3. Combiner : électrons cédés = électrons captés." },
-    { recto: "Comment combiner deux demi-équations ?", verso: "On multiplie chacune pour avoir le même nombre d'électrons (le plus petit multiple commun), puis on additionne : les électrons disparaissent." },
+    { recto: "Comment combiner deux demi-équations ?", verso: "On multiplie chacune pour avoir le même nombre d'électrons (le plus petit commun multiple), puis on additionne : les électrons disparaissent." },
     { recto: "Quelle est l'équation de la réaction entre les ions I⁻ et MnO₄⁻ ?", verso: "2 MnO₄⁻(aq) + 16 H⁺(aq) + 10 I⁻(aq) → 2 Mn²⁺(aq) + 8 H₂O(l) + 5 I₂(aq)." },
     { recto: "Comment simplifier une équation-bilan ?", verso: "Une espèce présente des deux côtés se simplifie (comme en maths) ; si tous les nombres stœchiométriques sont divisibles par un même entier, on les divise." },
     { recto: "Où apparaissent les électrons : dans une demi-équation ou dans une équation-bilan ?", verso: "La demi-équation (un seul couple) fait apparaître les électrons ; l'équation-bilan (deux couples) ne les fait JAMAIS apparaître." },

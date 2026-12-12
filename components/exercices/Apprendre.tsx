@@ -1004,7 +1004,9 @@ function ideesOubliees(verso: string, manquants: string[]): string[] {
     .filter((m) => {
       const cles = motsCles(m).map((x) => simplifier(x));
       const absents = cles.filter((x) => manque.has(x)).length;
-      return absents >= 2 && absents > cles.length - absents;
+      // Oubliée seulement si presque rien du morceau n'est dit : une idée redite avec
+      // d'autres mots garde d'ordinaire deux de ses mots (tour 5, P9).
+      return absents >= 2 && cles.length - absents <= 1 && absents > cles.length - absents;
     })
     .slice(0, 3);
 }

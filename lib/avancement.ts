@@ -1,4 +1,4 @@
-import { evaluer, lireNombre } from "./calcul";
+import { ecrireAvecCs, evaluer, lireNombre } from "./calcul";
 import type { TableauAvancement } from "./types";
 
 /**
@@ -25,23 +25,24 @@ export function limitants(t: TableauAvancement) {
 
 const quantiteEnCours = (e: TableauAvancement["especes"][number], x: number) => (e.reactif ? e.n0 - e.coef * x : e.n0 + e.coef * x);
 
-/** Écriture française d'une quantité, avec la puissance de 10 sous 0,01. */
-export function ecrire(n: number) {
-  if (n === 0) return "0";
+/** Écriture française d'une quantité, avec les chiffres significatifs des données
+ *  (« 1,00 × 10⁻⁴ », pas « 1 × 10⁻⁴ ») et la puissance de 10 sous 0,01. */
+export function ecrire(n: number, cs = 2) {
+  if (Math.abs(n) < 1e-15) return "0";
   const exp = Math.floor(Math.log10(Math.abs(n)));
-  if (exp < -2) {
-    const m = n / 10 ** exp;
-    const sup = String(exp).replace("-", "⁻").replace(/\d/g, (c) => "⁰¹²³⁴⁵⁶⁷⁸⁹"[Number(c)]);
-    return `${Number(m.toPrecision(3)).toString().replace(".", ",")} × 10${sup}`;
-  }
-  return Number(n.toPrecision(3)).toString().replace(".", ",");
+  const texte = ecrireAvecCs(n, cs);
+  if (exp >= -2 || texte.includes("×")) return texte;
+  // ecrireAvecCs n'emploie la puissance de 10 que sous 10⁻³ : ici dès 10⁻³.
+  const m = n / 10 ** exp;
+  const sup = String(exp).replace("-", "⁻").replace(/\d/g, (c) => "⁰¹²³⁴⁵⁶⁷⁸⁹"[Number(c)]);
+  return `${m.toFixed(cs - 1).replace(".", ",")} × 10${sup}`;
 }
 
 /** Expression attendue de la ligne « en cours » : « 3,0 − 2x », « 2x ». */
-export function expressionAttendue(e: TableauAvancement["especes"][number]) {
+export function expressionAttendue(e: TableauAvancement["especes"][number], cs = 2) {
   const ax = `${e.coef === 1 ? "" : e.coef}x`;
-  if (e.reactif) return `${ecrire(e.n0)} − ${ax}`;
-  return e.n0 ? `${ecrire(e.n0)} + ${ax}` : ax;
+  if (e.reactif) return `${ecrire(e.n0, cs)} − ${ax}`;
+  return e.n0 ? `${ecrire(e.n0, cs)} + ${ax}` : ax;
 }
 
 /** Une saisie d'élève rendue calculable : virgules, signes, ×10⁻², « 2x ». */
@@ -49,6 +50,7 @@ function enExpression(saisie: string) {
   const sup = "⁰¹²³⁴⁵⁶⁷⁸⁹";
   return saisie
     .trim()
+    .replace(/(\d)\s*[.\s]\s*10(?=\s*(\^|[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]))/g, "$1×10")
     .replace(/\s+/g, "")
     .replace(/[−–]/g, "-")
     .replace(/,/g, ".")
@@ -95,7 +97,8 @@ export function corriger(t: TableauAvancement, g: Grille): Verdicts {
     v[cleEnCours(k)] = expressionJuste(g[cleEnCours(k)] ?? "", e);
     // L'état final s'écrit en valeur (« 0,5 ») ou en x_f (« 3,0 − x_f »), comme la correction.
     const f = g[cleFinal(k)] ?? "";
-    v[cleFinal(k)] = /x/i.test(f) ? expressionJuste(f, e) : nombreJuste(f, quantiteEnCours(e, x));
+    // Une expression doit employer x_f ou x_max : recopier la ligne « en cours » (en x) ne suffit pas.
+    v[cleFinal(k)] = /x/i.test(f) ? /x\s*_?\s*(max|f)/i.test(f) && expressionJuste(f, e) : nombreJuste(f, quantiteEnCours(e, x));
   });
   if (t.sansBilan) return v;
   v.xmax = nombreJuste(g.xmax ?? "", xmaxDe(t));
@@ -109,11 +112,11 @@ export function attendus(t: TableauAvancement): Record<string, string> {
   const x = t.xf ?? xmaxDe(t);
   const a: Record<string, string> = {};
   t.especes.forEach((e, k) => {
-    a[cleInitial(k)] = ecrire(e.n0);
-    a[cleEnCours(k)] = expressionAttendue(e);
-    a[cleFinal(k)] = ecrire(quantiteEnCours(e, x));
+    a[cleInitial(k)] = ecrire(e.n0, t.cs);
+    a[cleEnCours(k)] = expressionAttendue(e, t.cs);
+    a[cleFinal(k)] = ecrire(quantiteEnCours(e, x), t.cs);
   });
-  a.xmax = ecrire(xmaxDe(t));
+  a.xmax = ecrire(xmaxDe(t), t.cs);
   const lim = limitants(t);
   a.lim = lim.length > 1 ? "les deux (mélange stœchiométrique)" : lim[0];
   return a;

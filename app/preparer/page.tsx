@@ -550,7 +550,9 @@ function Programme({ dst }: { dst: Dst }) {
                       Plus que ton temps visé ce jour-là.{" "}
                       {jour.etapes.some((e) => e.id.startsWith("oeuvre-"))
                         ? "Priorité : l'immeuble et les familles, puis plusieurs manches du quiz « Qui est-ce ? »."
-                        : liste.some((e) => e.id === "sujet-blanc")
+                        : type === "exos"
+                          ? "Priorité : un exo type complet, puis les calculs ; le cours seulement là où tu bloques."
+                          : liste.some((e) => e.id === "sujet-blanc")
                           ? `Priorité : rédiger un sujet, puis ${s.reglages?.methodeCours === "flashcards" ? "tes flashcards" : "une manche « Apprendre »"} pour les exemples datés.`
                           : `Priorité : les définitions, puis ${s.reglages?.methodeCours === "flashcards" ? "tes flashcards" : "une ou deux manches « Apprendre »"} et l'interro blanche.`}{" "}
                       Se tester rapporte plus que relire.
@@ -592,6 +594,10 @@ function Programme({ dst }: { dst: Dst }) {
                   <summary className="cursor-pointer text-[15px] font-semibold">
                     Si tu as plus de temps · {pluriel(facultatives.length, "étape")}, environ{" "}
                     {dureeLisible(facultatives.reduce((n, e) => n + e.minutes, 0))}
+                    <span className="mt-0.5 block text-[13px] font-normal text-muted">
+                      Pas dans ton temps choisi : {facultatives.slice(0, 3).map((e) => e.titre.replace(/ · Chap\. \d+ · .*$/, "").replace(/^\p{Lu}/u, (c) => c.toLowerCase())).join(", ")}
+                      {facultatives.length > 3 ? "…" : "."}
+                    </span>
                   </summary>
                   <ul className="mt-1">
                     {facultatives.map((e) => {

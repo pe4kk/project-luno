@@ -65,14 +65,19 @@ export function Accents() {
       setChamp(c);
       // Le champ ne doit pas finir caché derrière la barre.
       if (c) {
+        // Ni le bouton juste sous lui (« Vérifier ») : on garde environ 70 px de plus visibles.
+        document.body.style.paddingBottom = "88px";
         const bas = c.getBoundingClientRect().bottom;
-        if (bas > innerHeight - 80) window.scrollBy({ top: bas - innerHeight + 96, behavior: "smooth" });
+        if (bas > innerHeight - 150) window.scrollBy({ top: bas - innerHeight + 160, behavior: "smooth" });
       }
     };
     // Petit délai : passer d'un champ à l'autre ne fait pas clignoter la barre.
     const sortie = () => {
       quitte.current = window.setTimeout(() => {
-        if (!estChampTexte(document.activeElement)) setChamp(null);
+        if (!estChampTexte(document.activeElement)) {
+          setChamp(null);
+          document.body.style.paddingBottom = "";
+        }
       }, 120);
     };
     const touche = (e: KeyboardEvent) => setShift(e.shiftKey);

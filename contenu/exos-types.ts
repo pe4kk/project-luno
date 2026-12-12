@@ -401,6 +401,7 @@ export const EXOS_TYPES: Record<string, ExosTypes> = {
             types: ["tableau", "limitant"],
             tableau: {
               unite: "mol",
+              cs: 3,
               especes: [
                 { nom: "Cu", coef: 1, reactif: true, n0: 1.0e-2 },
                 { nom: "Ag⁺", coef: 2, reactif: true, n0: 1.0e-2 },
@@ -552,6 +553,7 @@ export const EXOS_TYPES: Record<string, ExosTypes> = {
             types: ["avancement"],
             tableau: {
               unite: "mol",
+              cs: 3,
               especes: [
                 { nom: "MnO₄⁻", coef: 1, reactif: true, n0: 1.0e-4 },
                 { nom: "Fe²⁺", coef: 5, reactif: true, n0: 1.0e-3 },
@@ -567,7 +569,7 @@ export const EXOS_TYPES: Record<string, ExosTypes> = {
             texte: "Fais le bilan de matière à l'état final. De quelle couleur est la solution à la fin ? Justifie.",
             types: ["avancement", "couleur"],
             correction:
-              "Transformation totale : x_f = x_max = 1,00 × 10⁻⁴ mol.\nn_f(MnO₄⁻) = 0 mol\nn_f(Fe²⁺) = 1,00 × 10⁻³ − 5 × 1,00 × 10⁻⁴ = __5,0 × 10⁻⁴ mol__\nn_f(Mn²⁺) = __1,00 × 10⁻⁴ mol__\nn_f(Fe³⁺) = 5 × 1,00 × 10⁻⁴ = __5,00 × 10⁻⁴ mol__\nCouleur : ==les ions permanganate, seule espèce violette, sont limitants : ils ont entièrement disparu==, donc la solution n'est plus violette. Elle est presque incolore (Mn²⁺ est incolore, les ions fer la colorent à peine).",
+              "Transformation totale : x_f = x_max = 1,00 × 10⁻⁴ mol.\nn_f(MnO₄⁻) = 0 mol\nn_f(Fe²⁺) = 1,00 × 10⁻³ − 5 × 1,00 × 10⁻⁴ = __5,00 × 10⁻⁴ mol__\nn_f(Mn²⁺) = __1,00 × 10⁻⁴ mol__\nn_f(Fe³⁺) = 5 × 1,00 × 10⁻⁴ = __5,00 × 10⁻⁴ mol__\nCouleur : ==les ions permanganate, seule espèce violette, sont limitants : ils ont entièrement disparu==, donc la solution n'est plus violette. Elle est presque incolore (Mn²⁺ est incolore, les ions fer la colorent à peine).",
             points: 3,
           },
           {

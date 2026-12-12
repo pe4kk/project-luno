@@ -9,6 +9,13 @@ import { SaisieFormule } from "@/components/SaisieFormule";
 import { Bouton, BoutonIcone, classeSaisie } from "@/components/ui";
 import { remplir, tirer, verifier, type Verdict, type Version } from "@/lib/calcul";
 import type { Calcul } from "@/lib/types";
+import { comparer } from "@/lib/apprendre";
+
+/** La même expression littérale, aux espaces, flèches et majuscules près. */
+function litteraleJuste(tapee: string, attendue: string) {
+  const r = comparer(tapee, attendue);
+  return r.formules.length > 0 && r.formules.every((f) => f.trouvee);
+}
 
 /** Valeur numérique + unité, comme la ligne « A.N. » d'une copie. */
 export function ChampAN({
@@ -132,7 +139,7 @@ export function LecteurCalcul({ calcul, quitter }: { calcul: Calcul; quitter: ()
       >
         <p className="surtitre text-accent">Énoncé</p>
         <h2 className="mt-1 text-[24px] leading-tight">{calcul.titre}</h2>
-        <p className="mt-2 text-[15px] leading-relaxed">{formule(remplir(calcul.enonce, version))}</p>
+        <p className="mt-2 whitespace-pre-line text-[15px] leading-relaxed">{formule(remplir(calcul.enonce, version))}</p>
         <p className="mt-2 text-[15px] font-semibold leading-relaxed">{formule(remplir(calcul.question, version))}</p>
       </motion.div>
 
@@ -152,10 +159,20 @@ export function LecteurCalcul({ calcul, quitter }: { calcul: Calcul; quitter: ()
             <Eye size={16} /> Comparer avec la bonne
           </Bouton>
         ) : (
-          <p className="mt-2 rounded-xl bg-accent-soft px-3.5 py-2.5 text-[15px]">
-            <span className="mr-2 text-[12px] font-semibold uppercase tracking-wider text-accent">Encadrée</span>
-            {formule(calcul.litterale)}
-          </p>
+          <>
+            <p className="mt-2 rounded-xl bg-accent-soft px-3.5 py-2.5 text-[15px]">
+              <span className="mr-2 text-[12px] font-semibold uppercase tracking-wider text-accent">Encadrée</span>
+              {formule(calcul.litterale)}
+            </p>
+            {/* Un verdict, pas seulement la bonne : la même formule tapée autrement compte (tour 5, P11). */}
+            {litterale.trim() && (
+              <p className={`mt-1.5 text-[13.5px] ${litteraleJuste(litterale, calcul.litterale) ? "text-ok" : "text-muted"}`}>
+                {litteraleJuste(litterale, calcul.litterale)
+                  ? "✓ C'est la même expression que la tienne."
+                  : "Compare avec la tienne : même formule, écrite autrement ? Sinon, reprends la définition."}
+              </p>
+            )}
+          </>
         )}
 
         <p className="mt-5 text-[15px] font-semibold">2. A.N.</p>

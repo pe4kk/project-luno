@@ -135,6 +135,8 @@ export type DefinitionCours = {
   texte: string;
   precision?: string;
   schema?: Schema;
+  /** Question d'interro quand le terme n'en fait pas une seule (« Attention : … »). */
+  question?: string;
 };
 
 /**
@@ -578,6 +580,8 @@ export type TableauAvancement = {
   xf?: number;
   /** Sans les cases x_max et réactif limitant, quand une autre question les demande. */
   sansBilan?: boolean;
+  /** Chiffres significatifs des données (2 par défaut) : la correction les garde (« 1,00 × 10⁻⁴ »). */
+  cs?: number;
 };
 
 export type QuestionExo = {

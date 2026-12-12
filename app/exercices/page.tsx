@@ -27,6 +27,7 @@ import {
   reponseJuste,
 } from "@/lib/contenu";
 import type {
+  Chapitre,
   Exercice,
   Ordre,
   Ouverte,
@@ -51,6 +52,14 @@ import { ModeInterro } from "@/components/exercices/Interro";
 import { ModeApprendre } from "@/components/exercices/Apprendre";
 import { classePastille, usePastille } from "@/lib/pastille";
 
+/** L'énoncé d'un exercice en une ligne, pour la liste des ratées. */
+function enonceCourt(q: Exercice): string {
+  if (q.type === "vraiFaux") return q.affirmation;
+  if (q.type === "trou") return q.texte;
+  if (q.type === "ordre") return q.consigne;
+  return q.question;
+}
+
 function ModeSerie({
   entete,
   occupe,
@@ -72,8 +81,12 @@ function ModeSerie({
       null
     );
   });
-  const [nombre, setNombre] = useState(5);
-  const [questions, setQuestions] = useState<Exercice[] | null>(null);
+  // Chapitres mêlés au premier (même matière) : depuis une éval de deux chapitres, les
+  // deux sont mélangés d'office (entrelacement, Rohrer et Taylor 2007 ; tour 5, P10).
+  const [avec, setAvec] = useState<string[]>(() => initiaux.filter((id) => id !== chapitreId));
+  const [nombre, setNombre] = useState(initiaux.length > 1 ? 10 : 5);
+  const [questions, setQuestions] = useState<{ q: Exercice; c: Chapitre }[] | null>(null);
+  const [ratees, setRatees] = useState<number[]>([]);
   const [index, setIndex] = useState(0);
   const [resultat, setResultat] = useState<boolean | null>(null);
   const [score, setScore] = useState(0);
@@ -83,13 +96,23 @@ function ModeSerie({
   // Les chapitres des prochains DST en premier : c'est eux qu'on révise.
   const disponibles = trierParDst(chapitres.filter(peutSExercer), dsts);
   const chapitre = disponibles.find((c) => c.id === chapitreId) ?? null;
-  const max = chapitre ? maxQuestions(chapitre) : 10;
+  const voisins = chapitre ? disponibles.filter((c) => c.id !== chapitre.id && c.matiereId === chapitre.matiereId) : [];
+  const serie = chapitre ? [chapitre, ...voisins.filter((c) => avec.includes(c.id))] : [];
+  const max = chapitre ? Math.min(30, serie.reduce((t, c) => t + maxQuestions(c), 0)) : 10;
   const min = Math.min(3, max);
   const n = Math.max(min, Math.min(nombre, max));
 
   const lancer = () => {
     if (!chapitre) return;
-    setQuestions(preparerExercices(chapitre, n));
+    // Une part par chapitre, puis tour à tour : chap. 3, chap. 4, chap. 3…
+    const parts = serie.map((c) =>
+      preparerExercices(c, Math.min(maxQuestions(c), Math.ceil(n / serie.length))).map((q) => ({ q, c })),
+    );
+    const melange: { q: Exercice; c: Chapitre }[] = [];
+    for (let k = 0; melange.length < n && parts.some((p) => p.length > k); k++)
+      for (const p of parts) if (p[k] && melange.length < n) melange.push(p[k]);
+    setQuestions(melange);
+    setRatees([]);
     setIndex(0);
     setScore(0);
     setResultat(null);
@@ -97,19 +120,21 @@ function ModeSerie({
   const quitter = () => setQuestions(null);
 
   // Séance en cours
-  if (questions && chapitre && index < questions.length) {
-    const q = questions[index];
+  if (questions && index < questions.length) {
+    const { q, c: origine } = questions[index];
     const repondre = (juste: boolean) => {
       if (resultat !== null) return;
       setResultat(juste);
       if (juste) setScore((x) => x + 1);
-      // Une erreur remet la flashcard d'origine dans les cartes à revoir.
-      else if ("carteId" in q && q.carteId)
-        noterFlashcard(chapitre.id, q.carteId, false);
+      else {
+        setRatees((r) => [...r, index]);
+        // Une erreur remet la flashcard d'origine dans les cartes à revoir.
+        if ("carteId" in q && q.carteId) noterFlashcard(origine.id, q.carteId, false);
+      }
     };
     const explication = "explication" in q ? q.explication : "";
     return (
-      <AvecBrouillon cle={`serie-${chapitre.id}-${index}`}>
+      <AvecBrouillon cle={`serie-${origine.id}-${index}`}>
       <div className="mx-auto max-w-[640px]">
         <div className="mb-4 flex items-center gap-3">
           <div className="h-2 flex-1 overflow-hidden rounded-full bg-line">
@@ -139,7 +164,7 @@ function ModeSerie({
           >
             <Enonce
               q={q}
-              titre={chapitre.titre}
+              titre={origine.titre}
               resultat={resultat}
               repondre={repondre}
             />
@@ -244,17 +269,50 @@ function ModeSerie({
                 ? "Pas mal"
                 : "À retravailler"}
         </h2>
-        <p className="mt-1 text-[15px] text-muted">{chapitre?.titre}</p>
+        <p className="mt-1 text-[15px] text-muted">
+          {[...new Set(questions.map((x) => x.c.titre))].join(" · ")}
+        </p>
+        {ratees.length > 0 && (
+          <div className="mt-5 w-full text-left">
+            <p className="surtitre text-muted">À revoir</p>
+            <ul className="mt-2 grid gap-1.5">
+              {ratees.map((i) => (
+                <li key={i} className="rounded-xl bg-ink/5 px-3 py-2 text-[14px]">
+                  {formule(enonceCourt(questions[i].q))}
+                  {"explication" in questions[i].q && questions[i].q.explication ? (
+                    <span className="mt-0.5 block text-[13px] text-muted">{formule(questions[i].q.explication)}</span>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         {score < questions.length &&
-          questions.some((q) => "carteId" in q && q.carteId) && (
+          questions.some(({ q }) => "carteId" in q && q.carteId) && (
             <p className="mt-2 text-[13.5px] text-muted">
               Les notions ratées sont revenues dans tes flashcards à revoir.
             </p>
           )}
         <div className="mt-6 flex gap-2">
-          <Bouton variante="contour" onClick={lancer}>
-            <RotateCcw size={16} /> Rejouer
-          </Bouton>
+          {ratees.length > 0 ? (
+            <Bouton
+              variante="contour"
+              onClick={() => {
+                const refaire = ratees.map((i) => questions[i]);
+                setQuestions(refaire);
+                setRatees([]);
+                setIndex(0);
+                setScore(0);
+                setResultat(null);
+              }}
+            >
+              <RotateCcw size={16} /> Refaire mes erreurs
+            </Bouton>
+          ) : (
+            <Bouton variante="contour" onClick={lancer}>
+              <RotateCcw size={16} /> Rejouer
+            </Bouton>
+          )}
           <Bouton onClick={quitter}>Terminer</Bouton>
         </div>
       </motion.div>
@@ -356,6 +414,29 @@ function ModeSerie({
               onChange={setNombre}
               className="mt-3"
             />
+            {voisins.length > 0 && (
+              <div className="mt-4">
+                <p className="text-[13.5px] font-semibold">Mélanger avec</p>
+                <div className="mt-1.5 flex flex-wrap gap-1.5">
+                  {voisins.map((c) => {
+                    const coche = avec.includes(c.id);
+                    return (
+                      <button
+                        key={c.id}
+                        type="button"
+                        aria-pressed={coche}
+                        onClick={() => setAvec((a) => (coche ? a.filter((x) => x !== c.id) : [...a, c.id]))}
+                        className={`rounded-full border px-3 py-1 text-left text-[12.5px] ${
+                          coche ? "border-accent bg-accent-soft font-semibold text-accent" : "border-line text-muted"
+                        }`}
+                      >
+                        {c.titre}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
             <Bouton
               // Sur téléphone, la barre collée en bas porte déjà « Commencer ».
               className={`mt-6 w-full ${chapitre ? "max-lg:hidden" : ""}`}

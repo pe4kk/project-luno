@@ -39,7 +39,8 @@ const DUREES = [
 // Hors sciences, une « propriété » est une notion à expliquer, pas un énoncé à réciter
 // (« Énonce : Les Lumières », évaluation exigeante, tour 2, N6).
 const consigneCours = (d: DefinitionCours, scientifique = true) =>
-  d.type === "definition"
+  d.question ??
+  (d.type === "definition"
     ? `Donne la définition : ${d.terme}`
     : d.type === "formule"
       ? `Écris la formule et ce que représente chaque lettre : ${d.terme}`
@@ -47,7 +48,7 @@ const consigneCours = (d: DefinitionCours, scientifique = true) =>
         ? `Explique la méthode : ${d.terme}`
         : d.type === "loi" || scientifique
           ? `Énonce : ${d.terme}`
-          : `Explique : ${d.terme}`;
+          : `Explique : ${d.terme}`);
 
 /** Heure actuelle, lue seulement dans les gestionnaires et les minuteries. */
 const horloge = () => Date.now();
@@ -161,6 +162,7 @@ export function ModeInterro({
           ...tableau,
           xf: undefined,
           sansBilan: undefined,
+          cs: undefined,
           especes: tableau.especes.map((e) => (e.reactif ? { ...e, n0: arrondi(e.n0 * (0.6 + Math.random())) } : e)),
         };
         const quantites = t.especes
@@ -177,7 +179,32 @@ export function ModeInterro({
           points: 4,
         };
       });
-    const qs = [...tableaux, ...cours, ...calculs];
+    // En sciences, un exercice d'application par chapitre (« Établis l'équation… ») : une
+    // éval d'exos ne se prépare pas qu'avec des définitions (tour 5, P10). Corrigé = celui
+    // de l'exercice, noté par l'élève comme une question de cours.
+    const applications = melanger(
+      selection
+        .filter((c) => estScientifique(matieres.find((m) => m.id === c.matiereId)?.nom))
+        .flatMap((c) => {
+          const choisi = melanger(
+            (c.exercices ?? []).filter(
+              (e): e is Extract<typeof e, { type: "ouverte" }> =>
+                "type" in e && e.type === "ouverte" && /^(Établis|Écris|Trouve|Équilibre|Calcule|Fais)/.test(e.question),
+            ),
+          )[0];
+          return choisi ? [{ c, e: choisi }] : [];
+        }),
+    )
+      .slice(0, 2)
+      .map(({ c, e }): Question => ({
+        type: "cours",
+        matiereId: c.matiereId,
+        chapitre: c.titre,
+        def: { type: "methode", terme: e.question, texte: e.corrige, question: e.question },
+        points: 3,
+        scientifique: true,
+      }));
+    const qs = [...tableaux, ...applications, ...cours, ...calculs];
     setQuestions(qs);
     setReponses(qs.map(() => ({ texte: "", unite: "" })));
     setNotes(qs.map(() => null));
@@ -333,7 +360,7 @@ export function ModeInterro({
   if (rendu) {
     // Part des mots clés du cours présents dans chaque réponse de cours (aide à se noter).
     const couverture = questions.map((q, i) =>
-      q.type === "cours" && motsCles(q.def.texte).length >= 3 ? comparer(reponses[i].texte, q.def.texte) : null,
+      q.type === "cours" && motsCles(q.def.texte).length >= 3 ? comparer(reponses[i].texte, q.def.texte, q.def.terme) : null,
     );
     const points = questions.map((q, i) => {
       if (q.type === "cours") return notesVues[i] === null ? null : notesVues[i]! * q.points;
@@ -373,7 +400,7 @@ export function ModeInterro({
               // système…). Les plus rares d'abord : « attache » plutôt que « contact ».
               const duTerme = new Set(motsCles(q.def.terme).map((m) => m.toLowerCase()));
               const utiles = (l: string[]) => l.filter((m) => !duTerme.has(m.toLowerCase())).sort((x, y) => (rarete.get(x.toLowerCase()) ?? 0) - (rarete.get(y.toLowerCase()) ?? 0));
-              const manquants = utiles(comparer(reponses[i].texte, q.def.texte).manquants);
+              const manquants = utiles(comparer(reponses[i].texte, q.def.texte, q.def.terme).manquants);
               const cles = (manquants.length ? manquants : utiles(motsCles(q.def.texte))).slice(0, 3);
               return `${q.def.terme} : ne pas oublier ${cles.map((m) => `« ${m} »`).join(", ")}`;
             })(),

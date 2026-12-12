@@ -19,6 +19,9 @@ function decouper(expr: string): Jeton[] {
     else if (m[3]) jetons.push({ t: "op", v: m[3] === "**" ? "^" : m[3] });
     if (!m[0]) break;
   }
+  // Un caractère que rien ne lit (« 2,5,3 », « 3 % ») : on refuse plutôt que de
+  // calculer la moitié de la saisie sans rien dire.
+  if (expr.slice(re.lastIndex).trim()) throw new Error("saisie illisible");
   return jetons;
 }
 
@@ -33,6 +36,11 @@ export function evaluer(expr: string, valeurs: Record<string, number>): number {
   let i = 0;
   const voir = () => j[i];
   const prendre = () => j[i++];
+  const fermer = () => {
+    // Comme sur la calculatrice : les parenthèses encore ouvertes à la fin se ferment.
+    if (i >= j.length) return;
+    if (prendre()?.v !== ")") throw new Error("parenthèse non fermée");
+  };
   const primaire = (): number => {
     const x = prendre();
     if (!x) throw new Error("expression incomplète");
@@ -46,13 +54,13 @@ export function evaluer(expr: string, valeurs: Record<string, number>): number {
           prendre();
           args.push(somme());
         }
-        prendre();
+        fermer();
         return x.v === "min" ? Math.min(...args) : Math.max(...args);
       }
       if (FONCTIONS[x.v] && voir()?.v === "(") {
         prendre();
         const v = somme();
-        prendre();
+        fermer();
         return FONCTIONS[x.v](v);
       }
       if (!(x.v in valeurs)) throw new Error(`valeur inconnue : ${x.v}`);
@@ -60,7 +68,7 @@ export function evaluer(expr: string, valeurs: Record<string, number>): number {
     }
     if (x.v === "(") {
       const v = somme();
-      prendre();
+      fermer();
       return v;
     }
     if (x.v === "-") return -puissance();
@@ -93,7 +101,10 @@ export function evaluer(expr: string, valeurs: Record<string, number>): number {
     }
     return v;
   };
-  return somme();
+  const v = somme();
+  // Tout doit avoir été lu : « 2×3)) » ou « 1,2,3×4 » ne donnent pas un résultat partiel.
+  if (i < j.length) throw new Error("saisie incomplète");
+  return v;
 }
 
 // ———————————————————— Nombres et chiffres significatifs ————————————————————
@@ -107,8 +118,10 @@ export const enFrancais = (x: number, d?: number) =>
 /** Nombre de chiffres significatifs d'une écriture (« 0,040 » → 2, « 7500 » → 4). */
 export function chiffresSignificatifs(ecriture: string): number {
   const mantisse = ecriture
+    .replace(/(\d)\s*[.\s]\s*10(?=\s*(\^|[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]))/g, "$1×10")
+    .replace(/\^\s*\(\s*([+\-−]?\d+)\s*\)/g, "^$1")
     .replace(/\s/g, "")
-    .replace(/[×x·*]10\^?[⁻\-+]?[\d⁰¹²³⁴⁵⁶⁷⁸⁹]+$/i, "")
+    .replace(/[×x·*]10\^?[⁻\-−+]?[\d⁰¹²³⁴⁵⁶⁷⁸⁹]+$/i, "")
     .replace(/e[+-]?\d+$/i, "")
     .replace(/^[+\-−]/, "")
     .replace(",", ".");
@@ -119,12 +132,19 @@ export function chiffresSignificatifs(ecriture: string): number {
 /** Arrondit à n chiffres significatifs et l'écrit comme ton prof (puissance de 10 au-delà de 10⁴). */
 export function ecrireAvecCs(x: number, n: number): string {
   if (x === 0) return "0";
-  const exp = Math.floor(Math.log10(Math.abs(x)));
+  let exp = Math.floor(Math.log10(Math.abs(x)));
   // Arrondi décimal exact : (0,082 / 0,040).toPrecision(2) donnait « 2,0 » au lieu de
   // 2,1, car 2,05 est stocké 2,0499999… On corrige l'erreur de représentation d'abord.
-  const pas = 10 ** (exp - n + 1);
-  const m0 = Math.abs(x) / pas;
-  const arrondi = Math.sign(x) * Number((Math.round(m0 * (1 + 1e-12)) * pas).toPrecision(n));
+  let pas = 10 ** (exp - n + 1);
+  let k = Math.round((Math.abs(x) / pas) * (1 + 1e-12));
+  // Retenue : 9,96 à 2 c.s. devient 10, qui a un chiffre de plus avant la virgule.
+  // On passe à l'ordre de grandeur suivant pour garder n chiffres (« 10 », pas « 10,0 »).
+  if (k >= 10 ** n) {
+    exp += 1;
+    pas = 10 ** (exp - n + 1);
+    k = Math.round((Math.abs(x) / pas) * (1 + 1e-12));
+  }
+  const arrondi = Math.sign(x) * Number((k * pas).toPrecision(n));
   if (exp >= 4 || (exp >= n && exp >= 2) || exp < -3) {
     const m = arrondi / 10 ** exp;
     const exposant = String(exp)
@@ -140,12 +160,17 @@ export function lireNombre(saisie: string): number | null {
   const sup = "⁰¹²³⁴⁵⁶⁷⁸⁹";
   const t = saisie
     .trim()
+    // « 1,00.10⁻⁴ », « 3,0 10^-2 » (écriture des copies) : le point ou l'espace avant 10
+    // vaut « × » quand un exposant suit (« 1.10 » seul reste 1,1).
+    .replace(/(\d)\s*[.\s]\s*10(?=\s*(\^|[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]))/g, "$1×10")
+    .replace(/\^\s*\(\s*([+\-−]?\d+)\s*\)/g, "^$1")
     .replace(/\s/g, "")
     .replace(/−/g, "-")
     .replace(/[⁻]/g, "-")
     .replace(/[⁰-⁹¹²³]/g, (c) => String(sup.indexOf(c)))
     .replace(/,/g, ".")
     .replace(/[×x·*]10\^?\+?(-?\d+)$/i, "e$1")
+    .replace(/E/g, "e")
     // « 3,4e+3 » (écriture des calculatrices) : le « + » de l'exposant est accepté.
     .replace(/e\+(\d)/i, "e$1");
   if (!/^-?\d*\.?\d+(e-?\d+)?$/i.test(t)) return null;
