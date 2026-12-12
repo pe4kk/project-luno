@@ -759,15 +759,18 @@ export function budgetAuto(dst: Dst, tous: Dst[], plafond: number): number {
   };
   // Part proportionnelle à la taille de l'éval, pas une part égale (tour 5, P4 : le DST de
   // maths de 2 h avait autant que l'interro de 1 h, et l'histoire n'avait plus ses dates).
+  // Et l'urgence : chaque jour, une éval pèse d'autant plus qu'elle est proche (tour 6, P1 :
+  // l'éval du surlendemain tombait à 30 min dès qu'un DST plus lointain était préparé).
+  const poidsLeJour = (d: Dst, jour: string) => poidsEval(d) / Math.max(1, joursAvant(d.date) - joursAvant(jour));
   const autres = tous
     .filter((d) => d.preparation && joursAvant(d.date) >= 0 && d.id !== dst.id)
-    .map((d) => ({ jours: fenetre(d), poids: poidsEval(d) }));
-  const mien = poidsEval(dst);
+    .map((d) => ({ d, jours: fenetre(d) }));
   return Math.round(
-    fenetre(dst).reduce(
-      (n, jour) => n + (plafond * mien) / (mien + autres.filter((a) => a.jours.includes(jour)).reduce((t, a) => t + a.poids, 0)),
-      0,
-    ),
+    fenetre(dst).reduce((n, jour) => {
+      const mien = poidsLeJour(dst, jour);
+      const reste = autres.filter((a) => a.jours.includes(jour)).reduce((t, a) => t + poidsLeJour(a.d, jour), 0);
+      return n + (plafond * mien) / (mien + reste);
+    }, 0),
   );
 }
 

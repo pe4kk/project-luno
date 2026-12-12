@@ -75,7 +75,7 @@ function expressionJuste(saisie: string, e: TableauAvancement["especes"][number]
   }
 }
 
-function nombreJuste(saisie: string, attendu: number) {
+function nombreJuste(saisie: string, attendu: number, cs = 2) {
   const v = lireNombre(saisie) ?? (() => {
     try {
       return evaluer(enExpression(saisie), {});
@@ -83,7 +83,9 @@ function nombreJuste(saisie: string, attendu: number) {
       return null;
     }
   })();
-  return v !== null && proche(v, attendu);
+  // Juste aussi si la valeur est l'arrondi affiché dans la correction (3,25 → « 3,3 » à
+  // 2 c.s.) : recopier la correction ne doit jamais être compté faux (tour 6, P2).
+  return v !== null && (proche(v, attendu) || ecrireAvecCs(v, cs) === ecrireAvecCs(attendu, cs));
 }
 
 export type Verdicts = Record<string, boolean>;
@@ -93,15 +95,15 @@ export function corriger(t: TableauAvancement, g: Grille): Verdicts {
   const x = t.xf ?? xmaxDe(t);
   const v: Verdicts = {};
   t.especes.forEach((e, k) => {
-    v[cleInitial(k)] = nombreJuste(g[cleInitial(k)] ?? "", e.n0);
+    v[cleInitial(k)] = nombreJuste(g[cleInitial(k)] ?? "", e.n0, t.cs);
     v[cleEnCours(k)] = expressionJuste(g[cleEnCours(k)] ?? "", e);
     // L'état final s'écrit en valeur (« 0,5 ») ou en x_f (« 3,0 − x_f »), comme la correction.
     const f = g[cleFinal(k)] ?? "";
     // Une expression doit employer x_f ou x_max : recopier la ligne « en cours » (en x) ne suffit pas.
-    v[cleFinal(k)] = /x/i.test(f) ? /x\s*_?\s*(max|f)/i.test(f) && expressionJuste(f, e) : nombreJuste(f, quantiteEnCours(e, x));
+    v[cleFinal(k)] = /x/i.test(f) ? /x\s*_?\s*(max|f)/i.test(f) && expressionJuste(f, e) : nombreJuste(f, quantiteEnCours(e, x), t.cs);
   });
   if (t.sansBilan) return v;
-  v.xmax = nombreJuste(g.xmax ?? "", xmaxDe(t));
+  v.xmax = nombreJuste(g.xmax ?? "", xmaxDe(t), t.cs);
   const lim = limitants(t);
   v.lim = (g.lim ?? "") === (lim.length > 1 ? "deux" : lim[0]);
   return v;

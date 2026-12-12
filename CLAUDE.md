@@ -673,6 +673,8 @@ fiches de révision ; le slider règle la longueur de la fiche.
     partage le temps Auto, surplus posé d'abord hors des jours d'éval, placement d'après tout ce qui est posé (cocher
     ne fait plus venir le travail du lendemain), jour 1 « Apprendre » d'abord, exo type le plus complet nommé et ouvert
     (`e=`), bandeau de priorité d'une éval d'exos. Pas fait : cocher tout seul une étape faite ailleurs.
+    Après le tour 6 (7,6) : le partage Auto tient compte de l'urgence (poids ÷ jours restants, chaque jour) ; une case
+    de la grille est juste si elle vaut l'arrondi affiché dans la correction ; pas de points de c.s. pour une valeur fausse.
   - **Exos types** (2026-11-16, maquettes A + B choisies,
     https://claude.ai/artifact/2iBmZhc3EGYuLyv3Ex4HAg) : onglet « Exos types » (« Exos » sous
     420 px) des chapitres scientifiques qui en ont (`components/travail/ExosTypes.tsx`,

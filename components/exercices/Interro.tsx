@@ -369,7 +369,8 @@ export function ModeInterro({
         return Math.round((Object.values(v).filter(Boolean).length / Object.keys(v).length) * q.points * 2) / 2;
       }
       const v = verdicts[i];
-      return v ? (v.valeur ? 1.5 : 0) + (v.unite ? 0.75 : 0) + (v.cs ? 0.75 : 0) : 0;
+      // Les c.s. d'une valeur fausse ne rapportent rien (tour 6, P4).
+      return v ? (v.valeur ? 1.5 : 0) + (v.unite ? 0.75 : 0) + (v.cs && v.valeur ? 0.75 : 0) : 0;
     });
     const total = questions.reduce((t, q) => t + q.points, 0);
     const obtenu = points.reduce<number>((t, p) => t + (p ?? 0), 0);
