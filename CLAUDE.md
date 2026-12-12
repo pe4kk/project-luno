@@ -429,6 +429,15 @@ fiches de révision ; le slider règle la longueur de la fiche.
     fiche fait un `push` (le geste retour ramène au sommaire). Faits : Pot-Bouille (immeuble, familles, intrigue), méthode de
     rédaction de physique (générale, lois de Newton, dilutions), dérivation (nombre dérivé, fonction
     dérivée).
+  - **Trier en lisant (lecture active)** (2026-12-12, demandé, maquette B choisie : https://claude.ai/artifact/9vAhCQxFFvP1NsxRkrXt5k) :
+    carte « Trier en lisant le cours » dans l'onglet Flashcards → `?o=flashcards&v=lire&f=<passage>`
+    (`components/travail/LectureActive.tsx`, `lib/lecture.ts`). La fiche section par section, chaque carte surlignée à
+    la phrase qui partage le plus de mots rares (au moins 2 mots communs, ou le terme d'une carte de vocabulaire ; du
+    premier au dernier mot commun, bout de phrase court pris avec) ; surlignages qui se chevauchent fusionnés ; sinon
+    « Cartes sans passage précis ». Toucher un surlignage : bulle sous le paragraphe, Secondaire / Normale / Essentielle
+    (`importance`) ou Retirer (`suspendue`, « La remettre ») ; définition mot pour mot du cours : confirmation. Style :
+    fond cuivré et gras = essentielle, fond = normale, pointillés = secondaire, barré = retirée, point rouge = pas
+    triée. Il veut surtout HG / HGGSP ; la question avant chaque passage (maquette C) n'est pas faite.
   - **Flashcards par fiche** (2026-11-30, demandé : « travailler la frise et une nouvelle France séparément ») : dans
     l'onglet Flashcards d'un chapitre découpé, « Réviser seulement : » avec une pastille par fiche (plusieurs cochées
     possibles, choix gardé dans `luno-parties-<chapitre>`). `lib/parties.ts` : chaque carte va à la fiche dont elle

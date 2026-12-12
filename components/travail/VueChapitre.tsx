@@ -15,6 +15,7 @@ import {
   FileDown,
   Printer,
   FileText,
+  Highlighter,
   Layers,
   Pencil,
   Play,
@@ -45,6 +46,8 @@ import {
 } from "@/components/ui";
 import { seanceAReprendre } from "@/lib/reprise";
 import { Revision, type CarteARevoir } from "./Revision";
+import { LectureActive } from "./LectureActive";
+import { estJugee } from "@/lib/lecture";
 import { aRetenirDe, estDefinitionDuCours, partiesDuChapitre } from "@/lib/parties";
 import { MotPourMot } from "@/components/MotPourMot";
 import { formule, texteBrut } from "@/components/Formule";
@@ -242,6 +245,7 @@ export function VueChapitre({
             <ZoneExplicable chapitre={chapitre} matiere={matiere.nom} onglet="flashcards">
               <OngletFlashcards
                 chapitre={chapitre}
+                matiere={matiere}
                 envoyer={() => setEnvoi(true)}
                 versCours={() => setOnglet("cours")}
               />
@@ -473,14 +477,20 @@ function prochaineRevue(c: Flashcard): string {
 
 function OngletFlashcards({
   chapitre,
+  matiere,
   envoyer,
   versCours,
 }: {
   chapitre: Chapitre;
+  matiere: Matiere;
   envoyer: () => void;
   versCours: () => void;
 }) {
   const s = useLuno();
+  const router = useRouter();
+  const params = useSearchParams();
+  // Trier en lisant (lecture active, maquette B du 2026-12-12) : `v=lire`, passage dans `f`.
+  const lecture = params.get("v") === "lire" && (chapitre.fiche?.sections.length ?? 0) > 0 && chapitre.flashcards.length > 0;
   // Après « Recharger », la séance de ce chapitre se rouvre (lib/reprise.ts).
   const [seance, setSeance] = useState<CarteARevoir[] | null>(() => seanceAReprendre()?.cartes ?? null);
   const [edition, setEdition] = useState<Flashcard | "nouvelle" | null>(null);
@@ -522,6 +532,8 @@ function OngletFlashcards({
 
   if (seance)
     return <Revision cartes={seance} terminer={() => setSeance(null)} />;
+  if (lecture) return <LectureActive chapitre={chapitre} matiere={matiere} index={Number(params.get("f")) || 0} />;
+  const triees = toutes.filter(estJugee).length;
 
   return (
     <div>
@@ -627,6 +639,27 @@ function OngletFlashcards({
               />
             </div>
           </Carte>
+
+          {(chapitre.fiche?.sections.length ?? 0) > 0 && (
+            <button
+              type="button"
+              onClick={() => router.push(lienTravail({ m: matiere.id, c: chapitre.id, o: "flashcards", v: "lire" }), { scroll: false })}
+              className="mb-5 flex w-full items-center gap-3 rounded-2xl border border-line bg-surface p-4 text-left shadow-card transition-colors hover:border-ink/30"
+            >
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
+                <Highlighter size={19} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[15.5px] font-semibold">Trier en lisant le cours</span>
+                <span className="block text-[13.5px] leading-snug text-muted">
+                  {triees === 0
+                    ? "Relis la fiche : chaque carte y est surlignée, tu dis si elle tombera."
+                    : `${triees} sur ${toutes.length} cartes triées. Reprendre la lecture.`}
+                </span>
+              </span>
+              <ChevronRight size={18} className="shrink-0 text-muted" />
+            </button>
+          )}
 
           <div className="grid gap-3 sm:grid-cols-2">
             <AnimatePresence initial={false}>
