@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { Check, ChevronDown, EyeOff, HelpCircle, Undo2, X } from "lucide-react";
@@ -41,6 +41,19 @@ export type CarteARevoir = { chapitreId: string; carteId: string };
 /** `retour` : carte ratée qui repasse une fois, quelques cartes plus loin, dans la même séance. */
 type Passage = CarteARevoir & { retour?: boolean };
 
+/** Écran d'ordinateur (≥ 1024 px) : la carte et son schéma s'agrandissent. */
+function useGrandEcran() {
+  return useSyncExternalStore(
+    (f) => {
+      const mq = window.matchMedia("(min-width: 1024px)");
+      mq.addEventListener("change", f);
+      return () => mq.removeEventListener("change", f);
+    },
+    () => window.matchMedia("(min-width: 1024px)").matches,
+    () => false,
+  );
+}
+
 export function Revision({
   cartes,
   terminer,
@@ -51,6 +64,7 @@ export function Revision({
   const { chapitres, matieres, dsts, revisions, noterFlashcard, annulerRevision, suspendreCarte, importanceCarte, reglages } = useLuno();
   // Délais affichés sous les boutons : mêmes réglages et même étalement que la vraie réponse.
   const options = useMemo(() => ({ ...optionsDe(reglages), charge: chargeParJour(chapitres) }), [reglages, chapitres]);
+  const grandEcran = useGrandEcran();
   const [explication, setExplication] = useState<string | null>(null);
   // Pour « Annuler » : l'état de la séance avant chaque réponse ou suspension.
   // `enregistree` : la réponse a été notée dans la répétition espacée (pas pour un retour).
@@ -251,7 +265,7 @@ export function Revision({
   }
 
   return (
-    <div className="mx-auto max-w-[560px]">
+    <div className="mx-auto max-w-[560px] lg:max-w-[720px]">
       <div className="mb-2 flex items-center gap-3">
         <div className="h-2 flex-1 overflow-hidden rounded-full bg-line">
           <motion.div
@@ -312,7 +326,7 @@ export function Revision({
             style={{ transformStyle: "preserve-3d" }}
             className={`relative block w-full cursor-pointer text-center ${
               carte.schema
-                ? "h-[min(400px,calc(100dvh-440px))] min-h-[300px]"
+                ? "h-[min(400px,calc(100dvh-440px))] min-h-[300px] lg:h-[min(620px,calc(100dvh-320px))] lg:min-h-[380px]"
                 : "h-[min(320px,calc(100dvh-530px))] min-h-[160px]"
             }`}
             aria-label={retournee ? "Voir le recto" : "Voir la réponse"}
@@ -356,8 +370,8 @@ export function Revision({
                 <DessinSchema
                   schema={carte.schema}
                   dansBouton
-                  hauteurMax={110}
-                  className="w-full max-w-[400px] shrink-0 !px-3 !py-2.5"
+                  hauteurMax={grandEcran ? 260 : 150}
+                  className="w-full max-w-[640px] shrink-0 !mb-auto !px-3 !py-2.5"
                 />
               )}
             </span>

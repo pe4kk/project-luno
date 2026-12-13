@@ -34,8 +34,15 @@ export function PanneauJour() {
       <h2 className="-mb-1 text-[18px]">{dateLongue(todayISO())}</h2>
 
       {prochain && (
-        <div className="rounded-[18px] border border-line bg-surface p-5 shadow-card">
-          <p className="text-[13px] font-semibold text-muted">Prochain DST</p>
+        <Link
+          href={`/preparer?d=${encodeURIComponent(prochain.id)}`}
+          aria-label={`Préparer : ${m(prochain.matiereId)?.nom ?? ""}, ${prochain.titre}`}
+          className="group block rounded-[18px] border border-line bg-surface p-5 shadow-card transition-transform active:scale-[0.98] hover:border-accent/40"
+        >
+          <p className="flex items-center justify-between text-[13px] font-semibold text-muted">
+            Prochain DST
+            <ArrowRight size={15} className="text-accent opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" />
+          </p>
           <p
             className={`mt-1 font-display leading-none ${
               compteARebours(prochain.date).length <= 4 ? "text-[44px]" : "text-[34px]"
@@ -49,7 +56,7 @@ export function PanneauJour() {
           <p className="line-clamp-2 text-[13.5px] text-muted">
             {prochain.titre.replace(/ ([:;!?»])/g, "\u00a0$1")}
           </p>
-        </div>
+        </Link>
       )}
 
       <div className="rounded-[18px] border border-line bg-surface p-5 shadow-card">
@@ -61,9 +68,10 @@ export function PanneauJour() {
         ) : (
           <ul className="flex flex-col gap-2">
             {semaine.map((d) => (
-              <li
-                key={d.id}
-                className="flex items-center gap-3 rounded-xl px-2 py-1.5"
+              <li key={d.id}>
+              <Link
+                href={`/preparer?d=${encodeURIComponent(d.id)}`}
+                className="flex items-center gap-3 rounded-xl px-2 py-1.5 transition-[transform,filter] hover:brightness-[0.97] active:scale-[0.98]"
                 style={{
                   background: pastel(m(d.matiereId)?.couleur ?? "#888", 12),
                 }}
@@ -87,6 +95,7 @@ export function PanneauJour() {
                     {d.titre.replace(/ ([:;!?»])/g, "\u00a0$1")}
                   </span>
                 </span>
+              </Link>
               </li>
             ))}
           </ul>
