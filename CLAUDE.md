@@ -721,7 +721,7 @@ fiches de révision ; le slider règle la longueur de la fiche.
     Ma copie (SaisieFormule, enregistrée) / Correction, puis « Réussi seul / Avec la correction / Raté » par question.
     **Correction question par question** (2026-12-13, demandé : « corriger la question 1 sans voir la 2 ») : chaque
     correction s'ouvre à part (« Voir la correction de la question N », dans Ma copie sous la réponse et dans Correction),
-    « J'ai fini, voir toute la correction » ou « Tout afficher » ouvre tout ; une question déjà notée reste ouverte.
+    « J'ai fini, voir toute la correction » ou « Tout afficher » ouvre tout ; une question déjà notée reste ouverte. **Toute correction révélée peut être recachée** (2026-12-13, demandé) : bouton « Cacher » dans l'encadré (Exos types, avec « Tout cacher » ; « Ce que ton prof attend » de Rédiger, la réponse restant figée ; corrigé d'une question ouverte de la Série ; « Vérifie-toi » des leçons). À reprendre pour tout nouvel écran qui montre un corrigé.
     Progression `exos` des données (synchronisée, clé « publié/exo/numéro », la meilleure
     note gagne à la fusion). Sujets inspirés de sujets type bac et de manuels ; les
     exercices de ses profs passeront devant s'il les envoie.

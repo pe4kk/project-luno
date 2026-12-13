@@ -4,7 +4,7 @@ import { donneesDe } from "@/lib/donnees";
 import { useEffect, useState, type ReactNode } from "react";
 import { AvecBrouillon } from "@/components/Brouillon";
 import { AnimatePresence, motion } from "motion/react";
-import { BookOpen, Check, CheckCircle2, ChevronRight, Eye, PenLine, RotateCcw, X } from "lucide-react";
+import { BookOpen, Check, CheckCircle2, ChevronRight, Eye, EyeOff, PenLine, RotateCcw, X } from "lucide-react";
 import { aDesBonus, aEncadre, formule } from "@/components/Formule";
 import { DessinSchema } from "@/components/Schema";
 import { SaisieFormule } from "@/components/SaisieFormule";
@@ -192,6 +192,9 @@ function LecteurEtapes({
   const [etape, setEtape] = useState(0);
   const [reponses, setReponses] = useState<string[]>(() => probleme.etapes.map(() => ""));
   const [vu, setVu] = useState<boolean[]>(() => probleme.etapes.map(() => false));
+  // Corrigé d'une étape recaché par l'élève (demandé le 2026-12-13) ; la réponse reste figée.
+  const [cache, setCache] = useState<boolean[]>(() => probleme.etapes.map(() => false));
+  const cacher = (k: number, v: boolean) => setCache((c) => c.map((x, i) => (i === k ? v : x)));
   const [coches, setCoches] = useState<boolean[][]>(() =>
     probleme.etapes.map((e) => e.criteres.map(() => false)),
   );
@@ -264,6 +267,7 @@ function LecteurEtapes({
     setEtape(0);
     setReponses(probleme.etapes.map(() => ""));
     setVu(probleme.etapes.map(() => false));
+    setCache(probleme.etapes.map(() => false));
     setCoches(probleme.etapes.map((e) => e.criteres.map(() => false)));
     setAjoute(false);
   };
@@ -412,12 +416,27 @@ function LecteurEtapes({
                       initial={{ opacity: 0, transform: "translate3d(0, 8px, 0)" }}
                       animate={{ opacity: 1, transform: "translate3d(0, 0px, 0)" }}
                     >
-                      <div className="mt-3 rounded-2xl bg-accent-soft p-4">
-                        <p className="surtitre text-accent">Ce que ton prof attend</p>
-                        <p className="mt-1.5 whitespace-pre-line text-[15px] leading-relaxed">{formule(e.attendu)}</p>
-                        {aDesBonus(e.attendu) && <LegendeBonus />}
-                        {e.schema && <DessinSchema schema={e.schema} className="mt-3 max-w-[380px]" />}
-                      </div>
+                      {cache[etape] ? (
+                        <Bouton variante="contour" className="mt-3 w-full" onClick={() => cacher(etape, false)}>
+                          <Eye size={16} /> Revoir ce que ton prof attend
+                        </Bouton>
+                      ) : (
+                        <div className="mt-3 rounded-2xl bg-accent-soft p-4">
+                          <div className="flex items-start justify-between gap-2">
+                            <p className="surtitre text-accent">Ce que ton prof attend</p>
+                            <button
+                              type="button"
+                              onClick={() => cacher(etape, true)}
+                              className="-my-2 -mr-2 inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg px-2 text-[13px] font-semibold text-muted hover:text-ink"
+                            >
+                              <EyeOff size={15} /> Cacher
+                            </button>
+                          </div>
+                          <p className="mt-1.5 whitespace-pre-line text-[15px] leading-relaxed">{formule(e.attendu)}</p>
+                          {aDesBonus(e.attendu) && <LegendeBonus />}
+                          {e.schema && <DessinSchema schema={e.schema} className="mt-3 max-w-[380px]" />}
+                        </div>
+                      )}
                       {e.encadrer && (
                         <p
                           className={`mt-3 flex items-start gap-2 rounded-xl px-3.5 py-2.5 text-[14px] ${

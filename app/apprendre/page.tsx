@@ -12,6 +12,7 @@ import {
   Check,
   Clock,
   Eye,
+  EyeOff,
   GraduationCap,
   Send,
   Sparkles,
@@ -362,14 +363,23 @@ function Lecteur({ lecon }: { lecon: Lecon }) {
                     {formule(e.question.q)}
                   </p>
                   {reponseVue ? (
-                    <motion.p
-                      role="status"
-                      initial={{ opacity: 0, transform: "translate3d(0, 6px, 0)" }}
-                      animate={{ opacity: 1, transform: "translate3d(0, 0px, 0)" }}
-                      className="whitespace-pre-line mt-2 text-[15px] leading-relaxed"
-                    >
-                      {formule(e.question.r)}
-                    </motion.p>
+                    <>
+                      <motion.p
+                        role="status"
+                        initial={{ opacity: 0, transform: "translate3d(0, 6px, 0)" }}
+                        animate={{ opacity: 1, transform: "translate3d(0, 0px, 0)" }}
+                        className="whitespace-pre-line mt-2 text-[15px] leading-relaxed"
+                      >
+                        {formule(e.question.r)}
+                      </motion.p>
+                      <button
+                        type="button"
+                        onClick={() => setReponseVue(false)}
+                        className="-ml-2 mt-1 inline-flex min-h-10 items-center gap-1.5 rounded-lg px-2 text-[13px] font-semibold text-muted hover:text-ink"
+                      >
+                        <EyeOff size={15} /> Cacher la réponse
+                      </button>
+                    </>
                   ) : (
                     <Bouton
                       variante="contour"

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, Check, ChevronRight, Clock, Eye, PencilLine } from "lucide-react";
+import { ArrowLeft, Check, ChevronRight, Clock, Eye, EyeOff, PencilLine } from "lucide-react";
 import { formule } from "@/components/Formule";
 import { DessinSchema } from "@/components/Schema";
 import { SaisieFormule } from "@/components/SaisieFormule";
@@ -194,6 +194,13 @@ function VueExo({ chapitre, matiere, et, exo }: { chapitre: Chapitre; matiere: M
     () => new Set(exo.questions.flatMap((_, i) => (exos[cle(i)]?.note ? [i] : []))),
   );
   const ouvrir = (i: number) => setOuvertes((o) => new Set(o).add(i));
+  // On peut recacher une correction déjà ouverte (demandé le 2026-12-13), pour refaire la question.
+  const fermer = (i: number) =>
+    setOuvertes((o) => {
+      const n = new Set(o);
+      n.delete(i);
+      return n;
+    });
   const toutOuvrir = () => setOuvertes(new Set(exo.questions.map((_, i) => i)));
   const blocCorrection = (i: number) => {
     const q = exo.questions[i];
@@ -211,7 +218,16 @@ function VueExo({ chapitre, matiere, et, exo }: { chapitre: Chapitre; matiere: M
     return (
       <>
         <div className="rounded-xl bg-accent-soft px-3.5 py-3">
-          <p className="surtitre text-accent">Correction{q.points ? ` · ${q.points} pts` : ""}</p>
+          <div className="flex items-start justify-between gap-2">
+            <p className="surtitre text-accent">Correction{q.points ? ` · ${q.points} pts` : ""}</p>
+            <button
+              type="button"
+              onClick={() => fermer(i)}
+              className="-my-2 -mr-2 inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg px-2 text-[13px] font-semibold text-muted hover:text-ink"
+            >
+              <EyeOff size={15} /> Cacher
+            </button>
+          </div>
           <p className="mt-1 whitespace-pre-line text-[15px] leading-relaxed">{formule(q.correction)}</p>
           {q.schema && <DessinSchema schema={q.schema} className="mt-3 max-w-[460px]" />}
         </div>
@@ -337,13 +353,15 @@ function VueExo({ chapitre, matiere, et, exo }: { chapitre: Chapitre; matiere: M
           <div className="grid grid-cols-1 gap-4">
             <p className="text-[14px] leading-relaxed text-muted">
               Chaque correction s&apos;ouvre à part : corrige une question sans voir les suivantes.
-              {ouvertes.size < exo.questions.length && (
-                <>
-                  {" "}
-                  <button type="button" onClick={toutOuvrir} className="font-semibold text-accent underline-offset-2 hover:underline">
-                    Tout afficher
-                  </button>
-                </>
+              {" "}
+              {ouvertes.size < exo.questions.length ? (
+                <button type="button" onClick={toutOuvrir} className="font-semibold text-accent underline-offset-2 hover:underline">
+                  Tout afficher
+                </button>
+              ) : (
+                <button type="button" onClick={() => setOuvertes(new Set())} className="font-semibold text-accent underline-offset-2 hover:underline">
+                  Tout cacher
+                </button>
               )}
             </p>
             {exo.questions.map((q, i) => {

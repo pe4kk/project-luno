@@ -14,6 +14,7 @@ import {
   ArrowUp,
   Check,
   Eye,
+  EyeOff,
   RotateCcw,
   Target,
   X,
@@ -762,7 +763,16 @@ function ExOuverte({ q, resultat, repondre }: PropsEnonce<Ouverte>) {
           animate={{ opacity: 1, transform: "translate3d(0, 0px, 0)" }}
         >
           <div className="mt-4 rounded-2xl bg-accent-soft p-4">
-            <p className="surtitre mb-1 text-accent">Corrigé</p>
+            <div className="mb-1 flex items-start justify-between gap-2">
+              <p className="surtitre text-accent">Corrigé</p>
+              <button
+                type="button"
+                onClick={() => setVu(false)}
+                className="-my-2 -mr-2 inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg px-2 text-[13px] font-semibold text-muted hover:text-ink"
+              >
+                <EyeOff size={15} /> Cacher
+              </button>
+            </div>
             <p className="text-[15.5px] leading-relaxed">
               {formule(q.corrige)}
             </p>
