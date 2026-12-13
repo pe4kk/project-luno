@@ -18,9 +18,9 @@ export const MAITRISEE = 3;
 export const TAILLE_MANCHE = 7;
 
 const VIDES = new Set(
-  "alors aussi avec avoir avant cela celle celui cette dans depuis donc elle elles entre est être fait font leur leurs mais même nous pour plus quand quel quelle qu'il sans selon sont tout tous toute toutes très vers une des les par sur qui que dont ou où son ses aux ils lui cet ces sous peut ainsi comme deux trois quatre cinq exemple exemples comment pourquoi quels quelles quoi faut signifie auquel lequel laquelle lesquels duquel chaque autre autres celles ceux partir notes note finit avait avaient certains maintenant compliquee instaure lorsqu lorsque dite dites parle parlent pendant placent place suffit suffisent date obtenue obtenu obtient uniquement seulement toujours jamais notamment egalement exactement defini definie definis definit relation decompose decomposer succession appelle appele appelee correspond donne permet permettent permettre compte tenu chacune chacun lors capable capables plusieurs gauche droite parmi figure cours demi conduit susceptible susceptibles chimique chimiques modelise".split(
+  "alors aussi avec avoir avant cela celle celui cette dans depuis donc elle elles entre est être fait font leur leurs mais même nous pour plus quand quel quelle qu'il sans selon sont tout tous toute toutes très vers une des les par sur qui que dont ou où son ses aux ils lui cet ces sous peut ainsi comme deux trois quatre cinq exemple exemples comment pourquoi quels quelles quoi faut signifie auquel lequel laquelle lesquels duquel chaque autre autres celles ceux partir notes note finit avait avaient certains maintenant compliquee instaure lorsqu lorsque dite dites parle parlent pendant placent place suffit suffisent date obtenue obtenu obtient uniquement seulement toujours jamais notamment egalement exactement defini definie definis definit relation decompose decomposer succession appelle appele appelee correspond donne permet permettent permettre compte tenu chacune chacun lors capable capables plusieurs gauche droite parmi figure cours demi conduit susceptible susceptibles chimique chimiques modelise ferait feraient mathematique mathematiques suivante suivant suivantes necessaire necessaires verification verifier".split(
     " ",
-  ),
+  ).map((m) => m.normalize("NFD").replace(/[\u0300-\u036f]/g, "")),
 );
 
 /**
@@ -64,7 +64,7 @@ export function motsCles(texte: string): string[] {
       brut
         .split(/[\s,;:.!?()«»"'’/—–-]+/)
         .map((m) => m.trim())
-        .filter((m) => m.length >= 4 && /^[A-Za-zÀ-ÿ]+$/.test(m) && !VIDES.has(simplifier(m))),
+        .filter((m) => m.length >= 4 && /^[A-Za-zÀ-ÿœæŒÆ]+$/.test(m) && !VIDES.has(simplifier(m))),
     ),
   ];
 }
@@ -121,6 +121,12 @@ function forme(verso: string) {
   return "phrase";
 }
 
+/** L'année dont parle une carte (recto d'abord, sinon verso), ou null. */
+const annee = (f: Flashcard) => {
+  const m = /\b(1[0-9]{3}|20[0-9]{2})\b/.exec(f.recto) ?? /\b(1[0-9]{3}|20[0-9]{2})\b/.exec(f.verso);
+  return m ? Number(m[1]) : null;
+};
+
 /** Le début d'une question (« Que vaut », « Comment », « À quoi »), pour des intrus du même genre. */
 const debutQuestion = (recto: string) =>
   estQuestion(recto) ? simplifier(recto).split(" ").slice(0, 2).join(" ") : "";
@@ -150,6 +156,7 @@ function choixPour(carte: Flashcard, memeChapitre: Flashcard[], ailleurs: Flashc
   const formeBonne = forme(carte.verso);
   const reprendQuestion = recouvrement(carte.verso, carte.recto) > 0;
   const debut = debutQuestion(carte.recto);
+  const anBonne = annee(carte);
   const ecart = (f: Flashcard, ailleursPenalite: number) => {
     let e = ailleursPenalite;
     const fo = forme(f.verso);
@@ -158,6 +165,12 @@ function choixPour(carte: Flashcard, memeChapitre: Flashcard[], ailleurs: Flashc
     e += (2 * Math.abs(f.verso.length - la)) / Math.max(la, f.verso.length);
     if (reprendQuestion && recouvrement(f.verso, carte.recto) === 0) e += 1.5;
     if (debut && debutQuestion(f.recto) === debut) e -= 1;
+    // Même époque (loi des suspects : Comité de salut public, Constitution de 1793… plutôt
+    // que « Ancien Régime ») : on ne l'élimine pas à la date (tour 7, P7).
+    if (anBonne !== null) {
+      const an = annee(f);
+      if (an !== null && Math.abs(an - anBonne) <= 3) e -= 1.5;
+    }
     // Carte de vocabulaire (« Référentiel géocentrique ») : les intrus sont les définitions
     // des notions voisines (« Référentiel terrestre », « héliocentrique »), d'autres mots à
     // définir, jamais des réponses à des questions (tour 3, défaut 5).
@@ -194,7 +207,8 @@ const memeMot = (a: string, b: string) => a === b || a.replace(/s$/, "") === b.r
 /** La définition, avec les mots du recto remplacés par « … » (le QCM inversé ne se devine pas). */
 function cacherRecto(carte: Flashcard) {
   const mots = [...motsDuRecto(carte)];
-  return sansMiseEnForme(carte.verso).replace(/[A-Za-zÀ-ÿ]+/g, (m) =>
+  // \p{L} : « stœchiométrique » (œ hors de À-ÿ) restait visible, coupé en deux (tour 7, P7).
+  return sansMiseEnForme(carte.verso).replace(/\p{L}+/gu, (m) =>
     mots.some((r) => memeMot(simplifier(m), r)) ? "…" : m,
   ).replace(/(…\s*)+…/g, "…");
 }
@@ -257,7 +271,7 @@ const motDePassage = (m: string) => PASSAGE.has(m) || /(ent|ez|ons|e|ee|ees|es|e
 
 /** Position d'un mot entier dans un texte (sans le prendre dans un autre mot). */
 const positionMot = (texte: string, mot: string, depuis = 0) => {
-  const m = new RegExp(`(?<![A-Za-zÀ-ÿ])${mot}(?![A-Za-zÀ-ÿ])`, "g");
+  const m = new RegExp(`(?<![A-Za-zÀ-ÿœæ])${mot}(?![A-Za-zÀ-ÿœæ])`, "g");
   m.lastIndex = depuis;
   return m.exec(texte)?.index ?? -1;
 };
@@ -555,6 +569,94 @@ export function datesDe(texte: string): DateLue[] {
 export const demandeUneDate = (recto: string) =>
   /^(quand|en quelle annee|a quelle date|quelle est la date|de quand|depuis quand)\b/.test(simplifier(recto).trim());
 
+/**
+ * Mots de sens opposé (sans accents) : écrire l'un à la place de l'autre est un contresens,
+ * pas une reformulation (tour 7, P1 : « le réducteur gagne des électrons » notait 7/7).
+ */
+const OPPOSES: [string[], string[]][] = [
+  [
+    ["capter", "capte", "captent", "gagner", "gagne", "gagnent", "recevoir", "recoit", "recoivent", "accepter", "accepte", "acceptent", "fixer", "fixe", "fixent", "gain"],
+    ["ceder", "cede", "cedent", "perdre", "perd", "perdent", "donner", "donne", "donnent", "liberer", "libere", "liberent", "perte"],
+  ],
+  [["oxydant", "oxydants"], ["reducteur", "reducteurs"]],
+  [["oxyde", "oxydee", "oxydes", "oxydees", "oxydation"], ["reduit", "reduite", "reduits", "reduites", "reduction"]],
+  [["initial", "initiale", "initiaux", "initiales"], ["final", "finale", "finaux", "finales"]],
+  [["reactif", "reactifs"], ["produit", "produits"]],
+  [["augmente", "augmentent", "augmenter", "croissant", "croissante", "croit"], ["diminue", "diminuent", "diminuer", "decroissant", "decroissante", "decroit"]],
+  [["direct"], ["indirect"]],
+];
+/** Le camp d'un mot : [n° de paire, côté 0 ou 1], ou null. */
+const GROUPE_OPPOSE = (m: string) => campDe(m)?.[0] ?? -1;
+const campDe = (m: string): [number, number] | null => {
+  for (let i = 0; i < OPPOSES.length; i++)
+    for (const c of [0, 1]) if (OPPOSES[i][c].includes(m)) return [i, c];
+  return null;
+};
+const propositions = (t: string, fin = false) =>
+  sansMiseEnForme(t)
+    // La réponse est coupée plus fin (virgules, « et ») : « les réactifs augmentent, les produits
+    // diminuent » fait deux liens, pas quatre.
+    .split(fin ? /[.;!?:](?:\s|$)|\n|,\s|\set\s/ : /[.;!?](?:\s|$)|\n/)
+    .map((x) => simplifier(x).split(" ").filter(Boolean))
+    .filter((x) => x.length);
+
+/**
+ * Contresens : dans une même phrase, le cours relie deux mots (« réducteur » et « cède ») et
+ * l'élève relie l'un d'eux au contraire de l'autre (« réducteur » et « gagne »). Pour un terme à
+ * définir (« Oxydant »), le terme est le sujet de chaque phrase.
+ */
+export function contresens(reponse: string, verso: string, recto = ""): { ecrit: string; attendu: string }[] {
+  const brut = estQuestion(recto) ? [] : simplifier(recto).split(" ").filter(Boolean);
+  // « Réduction et oxydation » nomme les deux contraires : pas de sujet.
+  const sujet = brut.filter((m) => {
+    const c = campDe(m);
+    return !c || !brut.some((x) => campDe(x)?.[0] === c[0] && campDe(x)?.[1] !== c[1]);
+  });
+  const lier = (p: string[]) => [...sujet, ...p].map((m) => ({ m, c: campDe(m) })).filter((x) => x.c) as { m: string; c: [number, number] }[];
+  const liens: [{ m: string; c: [number, number] }, { m: string; c: [number, number] }][] = [];
+  for (const p of propositions(sansExemples(verso))) {
+    const mots = lier(p);
+    // Une phrase qui nomme les deux contraires (« l'oxydant capte… formation du réducteur ») ne
+    // relie ni l'un ni l'autre : on ne saurait pas lequel va avec quoi.
+    const net = mots.filter((x) => !mots.some((y) => y.c[0] === x.c[0] && y.c[1] !== x.c[1]));
+    for (const a of net) for (const b of net) if (a.c[0] !== b.c[0]) liens.push([a, b]);
+  }
+  const trouves = new Map<string, { ecrit: string; attendu: string }>();
+  const sujets = new Set([1, 4]);
+  let avant: { m: string; c: [number, number] }[] = [];
+  // Les propositions de la réponse, phrase par phrase : le sujet ne passe pas d'une phrase à l'autre.
+  const phrasesReponse = sansMiseEnForme(reponse).split(/[.;!?](?:\s|$)|\n/);
+  const morceaux = phrasesReponse.flatMap((ph) => [null, ...propositions(ph, true)]);
+  for (const p of morceaux) {
+    if (p === null) {
+      avant = [];
+      continue;
+    }
+    let mots = lier(p);
+    // « …, il est réduit » : le sujet est celui de la proposition d'avant.
+    if (!mots.some((x) => sujets.has(x.c[0]))) mots = [...mots, ...avant.filter((x) => sujets.has(x.c[0]))];
+    avant = mots;
+    for (const [a, b] of liens) {
+      const aDit = mots.some((x) => x.c[0] === a.c[0] && x.c[1] === a.c[1]);
+      if (!aDit) continue;
+      const bonB = mots.some((x) => x.c[0] === b.c[0] && x.c[1] === b.c[1]);
+      const faux = mots.find((x) => x.c[0] === b.c[0] && x.c[1] !== b.c[1]);
+      if (faux && !bonB) trouves.set(`${faux.m}|${b.m}`, { ecrit: faux.m, attendu: b.m });
+    }
+  }
+  // « Réducteur gagne » : le verbe est faux ou le sujet l'est ; on montre le verbe (les noms
+  // comme oxydant / réducteur ne sont signalés que seuls).
+  const tous = [...trouves.values()];
+  const verbes = tous.filter((c) => !sujets.has(campDe(c.ecrit)![0]));
+  const garde = verbes.length ? verbes : tous;
+  // Les mots tels qu'ils sont écrits (« cède », pas « cede ») pour l'affichage.
+  const original = (texte: string, m: string) =>
+    texte.match(/[\p{L}’']+/gu)?.find((x) => simplifier(x) === m) ?? m;
+  return garde
+    .filter((c, i) => garde.findIndex((x) => x.ecrit === c.ecrit) === i)
+    .map((c) => ({ ecrit: original(reponse, c.ecrit), attendu: original(verso, c.attendu) }));
+}
+
 export function comparer(reponse: string, verso: string, recto = "") {
   // Pour une question de date, la bonne date suffit (demandé le 2026-11-30) : le reste du
   // cours s'affiche quand même, mais ne compte pas.
@@ -604,7 +706,14 @@ export function comparer(reponse: string, verso: string, recto = "") {
     if (!vientDuRecto(s)) return true;
     return estQuestion(recto) && dit(s);
   });
-  const presents = new Set(cles.filter((m) => dit(simplifier(m))));
+  // Un mot clé contredit par un contresens ne compte pas, même si un synonyme est écrit ailleurs.
+  const contre = reponse.trim() ? contresens(reponse, verso, recto) : [];
+  const contredit = (s: string) =>
+    contre.some((c) => {
+      const a = simplifier(c.attendu);
+      return GROUPE_OPPOSE(a) === GROUPE_OPPOSE(s) && campDe(s)?.[1] === campDe(a)?.[1];
+    });
+  const presents = new Set(cles.filter((m) => dit(simplifier(m)) && !contredit(simplifier(m))));
   // Les formules comptent aussi : « Δv⃗ = 0⃗ » écrit tel quel, c'est l'essentiel de la réponse.
   // Il faut les flèches de vecteur si le cours en met (« v = MM'/Δt » pour un vecteur
   // vitesse perd des points), et le bon parenthésage. Une formule juste à une majuscule
@@ -627,5 +736,6 @@ export function comparer(reponse: string, verso: string, recto = "") {
     part: cles.length ? presents.size / cles.length : 1,
     formules,
     dateJuste,
+    contresens: contre,
   };
 }

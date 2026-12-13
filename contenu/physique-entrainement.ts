@@ -395,7 +395,7 @@ export const CALCULS_CHAP11: Calcul[] = [
     unite: "N",
     unitesProposees: ["N", "kg", "m·s⁻²", "N·s", "J"],
     methode:
-      "2e loi de Newton projetée sur l'axe du mouvement : −f = m·(0 − v_i)/Δt, donc f = m·v_i/Δt.\nConversions : m = {m} × 10³ kg ; v_i = {v} km/h = {v} × 10³ m / 3600 s (on convertit les km en m et les h en s).\nA.N. : f = {resultat} N (autant de chiffres significatifs que la donnée la moins précise).",
+      "2e loi de Newton projetée sur l'axe du mouvement : −f = m·(0 − v_i)/Δt, donc f = m·v_i/Δt.\nConversions : m = {m} × 10³ kg ; v_i = {v} km/h = {v} × 10³ m / 3600 s (on convertit les km en m et les h en s).\nA.N. : f = {{{m} × 10³ × {v} × 10³ // 3600 × {dt}}} = {resultat} N (autant de chiffres significatifs que la donnée la moins précise).",
   },
   {
     id: "calc-cycliste",
@@ -451,7 +451,7 @@ export const CALCULS_CHAP9: Calcul[] = [
     unite: "m·s⁻¹",
     unitesProposees: ["m·s⁻¹", "cm·s⁻¹", "km/h", "m"],
     methode:
-      "On encadre M_3 par les points voisins : v_3 = M_2M_4 / (t_4 − t_2) = M_2M_4 / 2τ.\nConversions : M_2M_4 = {d} × 10⁻² m ; τ = {tau} × 10⁻³ s.\nA.N. : v_3 = {resultat} m·s⁻¹.",
+      "On encadre M_3 par les points voisins : v_3 = M_2M_4 / (t_4 − t_2) = M_2M_4 / 2τ.\nConversions : M_2M_4 = {d} × 10⁻² m ; τ = {tau} × 10⁻³ s.\nA.N. : v_3 = {{{d} × 10⁻² // 2 × {tau} × 10⁻³}} = {resultat} m·s⁻¹.",
   },
 ];
 

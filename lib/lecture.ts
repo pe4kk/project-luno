@@ -103,6 +103,19 @@ export function passagesDeLecture(c: Chapitre): PassageLu[] {
         fin = m.index! + m[0].length;
       }
     }
+    // Un seul mot commun après une virgule, au début d'un groupe qui continue (« Ancien
+    // Régime, monarchie constitutionnelle (1789-1792) ») : ce mot est à la période suivante,
+    // on s'arrête avant la virgule (tour 7, P12).
+    {
+      const morceau = ph.texte.slice(debut, fin);
+      const v = morceau.lastIndexOf(",");
+      if (v > 0) {
+        const queue = morceau.slice(v + 1);
+        const communs = [...queue.matchAll(MOT)].filter((m) => utile(plat(m[0])) && siens.has(plat(m[0]))).length;
+        const suite = ph.texte.slice(fin).match(/^[^,:;.!?]*/)![0];
+        if (communs === 1 && suite.trim().length > 12) fin = debut + v;
+      }
+    }
     // Un bout de phrase très court avant ou après (« Le 14 », « du roi ») est pris avec.
     const avant = ph.texte.slice(0, debut);
     const coupure = Math.max(avant.lastIndexOf(":"), avant.lastIndexOf(","), avant.lastIndexOf(";"));

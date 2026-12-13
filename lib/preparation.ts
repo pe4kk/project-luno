@@ -121,6 +121,8 @@ export function etapes(
   type: "cours" | "exos",
   scientifique = true,
   methode: "apprendre" | "flashcards" = "apprendre",
+  /** Chapitres déjà au programme d'une éval plus proche (tour 7, P2 : le chap. 3 était appris deux fois). */
+  communs?: { chapitres: Set<string>; titre: string },
 ): EtapePreparation[] {
   const auProgramme = chapitres.filter((c) => dst.chapitreIds.includes(c.id));
   const plusieurs = auProgramme.length > 1;
@@ -249,6 +251,17 @@ export function etapes(
         minutes: entre(nbDefs * MIN_PAR_DEF, 10, 90),
       });
     const nbDates = c.dates?.length ?? 0;
+    // Hors sciences, un sujet à rédiger veut un exemple daté par argument : les dates
+    // essentielles passent dans le temps choisi, avant le deuxième sujet (tour 7, P2).
+    const essentielles = (c.dates ?? []).filter((x) => x.importance === 1).length;
+    if (type === "exos" && !scientifique && essentielles >= 5 && essentielles < nbDates)
+      liste.push({
+        id: `dates-cles:${c.id}`,
+        titre: `Apprendre les ${essentielles} dates essentielles${nom(c)}`,
+        detail: "Coche « Seulement les essentielles », puis « Quelle date ? » : ce sont les exemples datés de tes arguments.",
+        href: lien(c, "dates"),
+        minutes: entre(essentielles * MIN_PAR_DATE, 10, 30),
+      });
     if (nbDates)
       liste.push({
         id: `dates:${c.id}`,
@@ -259,7 +272,21 @@ export function etapes(
       });
   }
   const nbCartes = auProgramme.reduce((n, c) => n + c.flashcards.length, 0);
-  const nbNotions = auProgramme.reduce((n, c) => n + c.flashcards.filter((f) => dansLeQuiz(c, f)).length, 0);
+  // Les notions d'un chapitre déjà appris pour une éval plus proche ne s'apprennent pas deux
+  // fois : on les revoit de tête (ci-dessous).
+  const dejaAppris = (c: Chapitre) => !!communs?.chapitres.has(c.id);
+  const nbNotions = auProgramme.reduce((n, c) => n + (dejaAppris(c) ? 0 : c.flashcards.filter((f) => dansLeQuiz(c, f)).length), 0);
+  const nbARevoir = auProgramme.reduce((n, c) => n + (dejaAppris(c) ? c.flashcards.filter((f) => dansLeQuiz(c, f)).length : 0), 0);
+  if (nbARevoir && communs && methode !== "flashcards")
+    liste.push({
+      id: "revoir-commun",
+      titre: `Revoir de tête les ${nbARevoir} notions déjà apprises`,
+      detail: `Elles sont aussi au programme de « ${communs.titre} », plus tôt : tu les apprends pour cette éval-là, ici tu les redis de tête seulement.`,
+      href: exos("apprendre"),
+      minutes: entre(nbARevoir * 0.5, 5, 20),
+      recurrente: true,
+      parJour: true,
+    });
   const nbDefsCouvertes = auProgramme.reduce(
     (n, c) => n + (c.flashcards.some((f) => dansLeQuiz(c, f)) ? (c.definitions?.length ?? 0) : 0),
     0,
@@ -292,17 +319,18 @@ export function etapes(
   // Les cartes du quiz avancent déjà avec « Apprendre » : on ne fait revoir à part que les
   // autres (méthodes, exemples), pour ne pas apprendre deux fois le même contenu.
   // Moins de 5 cartes hors quiz : pas une étape de 10 min par jour pour elles (tour 2, N4).
-  const nbAutres = nbCartes - nbNotions;
-  if (methode !== "flashcards" && (nbNotions ? nbAutres >= 5 : nbCartes > 0))
+  const nbQuiz = nbNotions + nbARevoir;
+  const nbAutres = nbCartes - nbQuiz;
+  if (methode !== "flashcards" && (nbQuiz ? nbAutres >= 5 : nbCartes > 0))
     liste.push({
       id: "cartes",
-      titre: nbNotions ? `Revoir les ${nbAutres} autres cartes` : `Réviser les ${nbCartes} flashcards`,
-      detail: nbNotions
+      titre: nbQuiz ? `Revoir les ${nbAutres} autres cartes` : `Réviser les ${nbCartes} flashcards`,
+      detail: nbQuiz
         ? "Méthodes et exemples, hors quiz : dis honnêtement si tu les savais."
         : "Les cartes des chapitres au programme : dis honnêtement si tu les savais.",
       href: lienTravail({ r: dst.id }),
       // Environ 20 s par carte (lire, chercher de tête, retourner, se noter), à chaque passage.
-      minutes: Math.max(5, Math.round((nbNotions ? nbAutres : nbCartes) / 3)),
+      minutes: Math.max(5, Math.round((nbQuiz ? nbAutres : nbCartes) / 3)),
       recurrente: true,
       parJour: true,
     });
@@ -593,8 +621,12 @@ export function planifierSemaine(
     const jours = fenetres.get(dst.id)!;
     const nb = jours.length;
     jours.forEach((j, i) => {
+      // La veille d'une éval plus proche, ses révisions de tête passent d'abord : celles-ci
+      // sont réduites de moitié ce jour-là (tour 7, P2).
+      const veilleAutre = evals.some((x) => x.dst.id !== dst.id && x.dst.date < dst.date && dansJours(joursAvant(x.dst.date) - 1) === j.date);
       for (const e of etapes.filter((x) => x.recurrente && !x.facultatif)) {
-        ajouter(dst, j, { ...partDuJour(e, i, nb), id: nb > 1 ? `${e.id}@${j.date}` : e.id });
+        const part = partDuJour(veilleAutre ? { ...e, minutes: Math.max(5, Math.round(e.minutes / 2)) } : e, i, nb);
+        ajouter(dst, j, { ...part, id: nb > 1 ? `${e.id}@${j.date}` : e.id });
       }
     });
   }
@@ -621,7 +653,13 @@ export function planifierSemaine(
           // Comptée une seule fois dans la journée.
           minutes: premier ? e.minutes : 0,
         });
-      } else ajouter(dst, jours[k], e);
+      } else {
+        // Un sujet complet qui ferait déborder la veille (110 min un jour déjà chargé, tour 7,
+        // P2) va l'avant-veille si elle a plus de place.
+        const deborde = (i: number) => (pose[jours[i].date] ?? 0) + e.minutes - capacite(jours[i].date, dst);
+        const j = k > 0 && e.minutes >= 45 && deborde(k) > 0 && deborde(k - 1) < deborde(k) ? k - 1 : k;
+        ajouter(dst, jours[j], e);
+      }
     }
   }
   // 3. Le reste, dans l'ordre, sous le plafond.
@@ -667,6 +705,8 @@ function priorite(e: EtapePreparation): number {
     // Le cours d'abord : sans lui, aucun sujet ne se réussit (2026-11-30 : avec 2 h, le sujet
     // complet prenait tout et il ne restait rien pour apprendre).
     apprendre: 0,
+    "revoir-commun": 1,
+    "dates-cles": 2,
     "sujet-blanc": 1,
     problemes: 2,
     "exos-types": 2,
@@ -702,7 +742,16 @@ function cout(e: EtapePreparation, nbJours: number) {
  * raccourcies plutôt que retirées ; le reste devient facultatif (« si tu as plus de temps »).
  * L'ordre d'origine est gardé (comprendre avant de s'entraîner).
  */
-export function ajusterAuBudget(liste: EtapePreparation[], budget: number | undefined, dateDst: string): EtapePreparation[] {
+export function ajusterAuBudget(
+  liste: EtapePreparation[],
+  budget: number | undefined,
+  dateDst: string,
+  plafondJour?: number,
+): EtapePreparation[] {
+  // Une étape d'un seul tenant plus longue que le temps visé par jour (sujet complet de 2 h 10
+  // pour 1 h 30 par jour) ne tient dans aucune journée : sa version courte (tour 7, P2).
+  if (plafondJour)
+    liste = liste.map((e) => (e.court && !e.recurrente && e.minutes > plafondJour ? { ...e, ...e.court, court: undefined } : e));
   if (!budget) return liste;
   const nbJours = Math.max(1, Math.min(5, joursAvant(dateDst)));
   const ordre = liste.map((e, i) => ({ e, i })).sort((a, b) => priorite(a.e) - priorite(b.e) || a.i - b.i);
@@ -765,11 +814,21 @@ export function budgetAuto(dst: Dst, tous: Dst[], plafond: number): number {
   const autres = tous
     .filter((d) => d.preparation && joursAvant(d.date) >= 0 && d.id !== dst.id)
     .map((d) => ({ d, jours: fenetre(d) }));
+  // La veille d'une éval, elle passe d'abord : au moins 90 % du temps visé (tour 7, P2 :
+  // l'éval du lendemain n'avait qu'1 h sur 1 h 30, et 29 min allaient aux évals lointaines).
+  const veille = (d: Dst, jour: string) => joursAvant(d.date) - joursAvant(jour) === 1;
   return Math.round(
     fenetre(dst).reduce((n, jour) => {
+      const ici = autres.filter((a) => a.jours.includes(jour));
       const mien = poidsLeJour(dst, jour);
-      const reste = autres.filter((a) => a.jours.includes(jour)).reduce((t, a) => t + poidsLeJour(a.d, jour), 0);
-      return n + (plafond * mien) / (mien + reste);
+      const reste = ici.reduce((t, a) => t + poidsLeJour(a.d, jour), 0);
+      const part = (plafond * mien) / (mien + reste);
+      const veilles = ici.filter((a) => veille(a.d, jour)).length + (veille(dst, jour) ? 1 : 0);
+      if (!veilles || !ici.length) return n + part;
+      if (veille(dst, jour)) return n + Math.max(part, (plafond * 0.9) / veilles);
+      // Les autres se partagent ce qui reste, à proportion de leur poids.
+      const autresPoids = ici.filter((a) => !veille(a.d, jour)).reduce((t, a) => t + poidsLeJour(a.d, jour), 0) + mien;
+      return n + Math.min(part, (plafond * 0.1 * mien) / autresPoids);
     }, 0),
   );
 }

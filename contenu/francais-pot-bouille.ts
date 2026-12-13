@@ -175,7 +175,7 @@ const exercices: Exercice[] = [
 
 export const FRANCAIS_POT_BOUILLE: ChapitrePublie = {
   id: "francais-1re-pot-bouille",
-  version: 4,
+  version: 5,
   matiere: { nom: "Français", couleur: "#d98a8a", emoji: "📚" },
   titre: O.luJusqua < O.chapitres ? `Zola, Pot-Bouille (chap. I à ${ROMAINS[O.luJusqua]})` : "Zola, Pot-Bouille",
   flashcards: [...cartesImmeuble, ...cartesFamilles, ...cartesPersonnages, ...cartesIntrigue],

@@ -12,7 +12,7 @@ import { SaisieFormule } from "@/components/SaisieFormule";
 import { DessinSchema } from "@/components/Schema";
 import { Bouton, BoutonIcone, Carte, EtatVide, ZoneAction, pluriel } from "@/components/ui";
 import { reponseJuste, simplifier } from "@/lib/contenu";
-import { estScientifique, versNotation } from "@/lib/saisie";
+import { estScientifique, versNotation, parleDeChimie } from "@/lib/saisie";
 import { encre, pastel, useLuno } from "@/lib/store";
 import {
   MAITRISEE,
@@ -427,6 +427,7 @@ function Question({
   const [saisie, setSaisie] = useState("");
   const [verdict, setVerdict] = useState<boolean | null>(null);
   const [compare, setCompare] = useState(false);
+  const [confirmeContre, setConfirmeContre] = useState(false);
   const champs = useRef<(HTMLInputElement | null)[]>([]);
   const [mots, setMots] = useState<string[]>(() => (q.trous ?? []).map(() => ""));
   const [justes, setJustes] = useState<boolean[] | null>(null);
@@ -700,6 +701,7 @@ function Question({
                 label="Ta réponse"
                 placeholder="Écris ce que tu sais, même incomplet"
                 scientifique={scientifique}
+                chimie={parleDeChimie(carte.verso)}
               />
               <ZoneAction cle={carte.id} className="mt-3 flex flex-wrap gap-2">
                 <Bouton onClick={() => setCompare(true)}>
@@ -785,12 +787,34 @@ function Question({
                       ))}
                     </div>
                   ))}
+                {resultat.contresens.length > 0 && (
+                  <div className="grid gap-1 rounded-xl border border-bad/40 p-3 text-[13.5px]" role="alert">
+                    {resultat.contresens.map((c) => (
+                      <p key={c.ecrit}>
+                        <span className="font-semibold text-bad">Contresens :</span> tu as écrit « {c.ecrit} », le
+                        cours dit « {c.attendu} ».
+                      </p>
+                    ))}
+                  </div>
+                )}
                 {verdict === null && (
                   <ZoneAction cle={resultat} className="flex flex-wrap items-center gap-2">
                     {/* Plus de confirmation (demandé le 2026-11-30 : « je suis déjà honnête avec moi-même ») :
-                        les idées oubliées restent affichées au-dessus, l'élève tranche en un geste. */}
-                    <Bouton onClick={() => decider(true)}>
-                      <Check size={17} /> C&apos;était juste
+                        les idées oubliées restent affichées au-dessus, l'élève tranche en un geste.
+                        Seule exception : un contresens détecté (sens inversé), qui n'est pas un oubli. */}
+                    <Bouton
+                      onClick={() => {
+                        if (resultat.contresens.length > 0 && !confirmeContre) {
+                          setConfirmeContre(true);
+                          return;
+                        }
+                        decider(true);
+                      }}
+                    >
+                      <Check size={17} />{" "}
+                      {resultat.contresens.length > 0 && confirmeContre
+                        ? "Juste quand même : confirmer"
+                        : "C'était juste"}
                     </Bouton>
                     <Bouton variante="contour" onClick={() => decider(false)}>
                       Presque : à revoir

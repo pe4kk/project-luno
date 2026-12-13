@@ -400,6 +400,11 @@ export function Revision({
                 )}
               </span>
             )}
+            {verifie?.contresens.map((c) => (
+              <span key={c.ecrit} className="mt-1 block text-[13px] leading-snug">
+                <span className="font-semibold text-bad">Contresens :</span> tu as écrit « {c.ecrit} », le cours dit « {c.attendu} ».
+              </span>
+            ))}
           </p>
         )
       )}

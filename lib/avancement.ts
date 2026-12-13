@@ -29,13 +29,10 @@ const quantiteEnCours = (e: TableauAvancement["especes"][number], x: number) => 
  *  (« 1,00 × 10⁻⁴ », pas « 1 × 10⁻⁴ ») et la puissance de 10 sous 0,01. */
 export function ecrire(n: number, cs = 2) {
   if (Math.abs(n) < 1e-15) return "0";
-  const exp = Math.floor(Math.log10(Math.abs(n)));
-  const texte = ecrireAvecCs(n, cs);
-  if (exp >= -2 || texte.includes("×")) return texte;
-  // ecrireAvecCs n'emploie la puissance de 10 que sous 10⁻³ : ici dès 10⁻³.
-  const m = n / 10 ** exp;
-  const sup = String(exp).replace("-", "⁻").replace(/\d/g, (c) => "⁰¹²³⁴⁵⁶⁷⁸⁹"[Number(c)]);
-  return `${m.toFixed(cs - 1).replace(".", ",")} × 10${sup}`;
+  // ecrireAvecCs arrondit juste (retenue comprise) et passe en puissance de 10 sous 0,1 :
+  // une seule écriture dans la grille (« 10,0 × 10⁻³ » et « 0,010 » à côté de
+  // « 4,2 × 10⁻³ » déroutaient, tour 7, P3).
+  return ecrireAvecCs(n, cs);
 }
 
 /** Expression attendue de la ligne « en cours » : « 3,0 − 2x », « 2x ». */
@@ -85,7 +82,13 @@ function nombreJuste(saisie: string, attendu: number, cs = 2) {
   })();
   // Juste aussi si la valeur est l'arrondi affiché dans la correction (3,25 → « 3,3 » à
   // 2 c.s.) : recopier la correction ne doit jamais être compté faux (tour 6, P2).
-  return v !== null && (proche(v, attendu) || ecrireAvecCs(v, cs) === ecrireAvecCs(attendu, cs));
+  // Un 5 final s'arrondit dans les deux sens selon les profs (0,125 → 0,13 ou 0,12) : les deux comptent.
+  return (
+    v !== null &&
+    (proche(v, attendu) ||
+      ecrireAvecCs(v, cs) === ecrireAvecCs(attendu, cs) ||
+      ecrireAvecCs(v, cs) === ecrireAvecCs(attendu * (1 - 1e-9), cs))
+  );
 }
 
 export type Verdicts = Record<string, boolean>;
@@ -122,4 +125,60 @@ export function attendus(t: TableauAvancement): Record<string, string> {
   const lim = limitants(t);
   a.lim = lim.length > 1 ? "les deux (mélange stœchiométrique)" : lim[0];
   return a;
+}
+
+/** Réactions simples pour un exercice « réactif limitant et bilan » tiré au hasard. */
+const REACTIONS: { equation: string; especes: { nom: string; coef: number; reactif: boolean }[] }[] = [
+  { equation: "Fe(s) + 2 H⁺(aq) → Fe²⁺(aq) + H₂(g)", especes: [{ nom: "Fe", coef: 1, reactif: true }, { nom: "H⁺", coef: 2, reactif: true }, { nom: "Fe²⁺", coef: 1, reactif: false }, { nom: "H₂", coef: 1, reactif: false }] },
+  { equation: "2 H₂(g) + O₂(g) → 2 H₂O(l)", especes: [{ nom: "H₂", coef: 2, reactif: true }, { nom: "O₂", coef: 1, reactif: true }, { nom: "H₂O", coef: 2, reactif: false }] },
+  { equation: "2 Al(s) + 6 H⁺(aq) → 2 Al³⁺(aq) + 3 H₂(g)", especes: [{ nom: "Al", coef: 2, reactif: true }, { nom: "H⁺", coef: 6, reactif: true }, { nom: "Al³⁺", coef: 2, reactif: false }, { nom: "H₂", coef: 3, reactif: false }] },
+  { equation: "CH₄(g) + 2 O₂(g) → CO₂(g) + 2 H₂O(g)", especes: [{ nom: "CH₄", coef: 1, reactif: true }, { nom: "O₂", coef: 2, reactif: true }, { nom: "CO₂", coef: 1, reactif: false }, { nom: "H₂O", coef: 2, reactif: false }] },
+  { equation: "C₃H₈(g) + 5 O₂(g) → 3 CO₂(g) + 4 H₂O(g)", especes: [{ nom: "C₃H₈", coef: 1, reactif: true }, { nom: "O₂", coef: 5, reactif: true }, { nom: "CO₂", coef: 3, reactif: false }, { nom: "H₂O", coef: 4, reactif: false }] },
+];
+
+/**
+ * Un exercice « réactif limitant et bilan de matière » neuf à chaque interro : réaction
+ * différente de celle du tableau déjà posé, quantités tirées (tour 7, P5).
+ */
+export function exerciceLimitant(exclus: string[] = [], hasard = Math.random): { question: string; corrige: string } {
+  const pris = new Set(exclus);
+  const possibles = REACTIONS.filter((r) => !r.especes.filter((e) => e.reactif).every((e) => pris.has(e.nom)));
+  const r = possibles[Math.floor(hasard() * possibles.length)] ?? REACTIONS[0];
+  const [a, b] = r.especes.filter((e) => e.reactif);
+  const t = (x: number) => Number(x.toPrecision(2));
+  let na = 0;
+  let nb = 0;
+  // Pas de mélange stœchiométrique par hasard : un réactif limitant net.
+  // Et un x_max qui tombe juste à 2 c.s. (2,5 / 2 = 1,25 laissait « 2,5 − 2 × 1,3 »).
+  const juste = (n: number, k: number) => Math.abs(t(n / k) * k - n) < 1e-9;
+  for (let k = 0; k < 200; k++) {
+    na = t(0.5 + hasard() * 2.5);
+    nb = t(0.5 + hasard() * 2.5);
+    const limite = na / a.coef <= nb / b.coef ? juste(na, a.coef) : juste(nb, b.coef);
+    if (limite && Math.abs(na / a.coef - nb / b.coef) > 0.05 * Math.max(na / a.coef, nb / b.coef)) break;
+  }
+  const f = (x: number) => ecrireAvecCs(x, 2);
+  const xa = na / a.coef;
+  const xb = nb / b.coef;
+  const xmax = Math.min(xa, xb);
+  const lim = xa <= xb ? a : b;
+  const c = (k: number) => (k === 1 ? "" : `${k}`);
+  const hyp = (e: typeof a, n: number, x: number, i: number) =>
+    `Hypothèse ${i} : si ${e.nom} est limitant, ${f(n)} − ${c(e.coef)}x_max = 0, soit x_max = ${f(x)} mol.`;
+  const bilan = r.especes
+    .map((e) => {
+      const n0 = e === a ? na : e === b ? nb : 0;
+      // Avec x_max arrondi, comme l'élève le recopie (« 2 × 0,42 = 0,84 », pas 0,83).
+      const xr = lireNombre(f(xmax)) ?? xmax;
+      const nf = e === lim ? 0 : e.reactif ? n0 - e.coef * xr : e.coef * xr;
+      const fois = e.coef === 1 ? f(xmax) : `${e.coef} × ${f(xmax)}`;
+      const resultat = Math.abs(nf) < 1e-9 ? "0" : f(nf);
+      if (!e.reactif) return e.coef === 1 ? `n_f(${e.nom}) = x_max = ${resultat} mol` : `n_f(${e.nom}) = ${fois} = ${resultat} mol`;
+      return `n_f(${e.nom}) = ${f(n0)} − ${fois} = ${resultat} mol`;
+    })
+    .join(" ; ");
+  return {
+    question: `${r.equation}, avec n₀(${a.nom}) = ${f(na)} mol et n₀(${b.nom}) = ${f(nb)} mol. Trouve le réactif limitant et fais le bilan de matière (transformation totale).`,
+    corrige: `${hyp(a, na, xa, 1)} ${hyp(b, nb, xb, 2)} Donc x_max = ${f(xmax)} mol : ${lim.nom} est le réactif limitant. Bilan : ${bilan}.`,
+  };
 }

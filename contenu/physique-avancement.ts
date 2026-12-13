@@ -259,7 +259,7 @@ export const CALCULS_AVANCEMENT: Calcul[] = [
     unite: "mmol",
     unitesProposees: ["mmol", "mol", "g", "mol·L⁻¹"],
     methode:
-      "Hypothèse 1 : si Al est limitant, {nA} − 2x_max = 0, soit x_max = {{{nA} // 2}} mmol.\nHypothèse 2 : si H⁺ est limitant, {nH} − 6x_max = 0, soit x_max = {{{nH} // 6}} mmol.\nx_max est la plus petite des deux valeurs : le réactif de cette hypothèse est le réactif limitant (compare-les toi-même).\nD'après le tableau, n_f(H₂) = 3x_max.\nA.N. : n_f(H₂) = {resultat} mmol.",
+      "Hypothèse 1 : si Al est limitant, {nA} − 2x_max = 0, soit x_max = {{{nA} // 2}} mmol.\nHypothèse 2 : si H⁺ est limitant, {nH} − 6x_max = 0, soit x_max = {{{nH} // 6}} mmol.\nx_max est la plus petite des deux valeurs : le réactif de cette hypothèse est le réactif limitant (compare-les toi-même).\nD'après le tableau, n_f(H₂) = 3x_max.\nA.N. : n_f(H₂) = 3 × x_max = {resultat} mmol (avec la plus petite des deux valeurs de x_max).",
   },
   {
     id: "calc-avancement-stoechio",
@@ -278,7 +278,7 @@ export const CALCULS_AVANCEMENT: Calcul[] = [
     unite: "mL",
     unitesProposees: ["mL", "L", "mol", "g"],
     methode:
-      "Mélange stœchiométrique : {{n₀(Zn) // 1}} = {{n₀(H⁺) // 2}}, donc n₀(H⁺) = 2 × n₀(Zn).\nOr n₀(Zn) = {{m // M}} et n₀(H⁺) = C × V, donc C × V = {{2m // M}}, d'où V = {{2m // M × C}}.\nA.N. : V = {{2 × {m} // 65,4 × {C}}} L, à convertir en mL (× 10³) : V = {resultat} mL.",
+      "Mélange stœchiométrique : {{n₀(Zn) // 1}} = {{n₀(H⁺) // 2}}, donc n₀(H⁺) = 2 × n₀(Zn).\nOr n₀(Zn) = {{m // M}} et n₀(H⁺) = C × V, donc C × V = {{2m // M}}, d'où V = {{2m // M × C}}.\nA.N. : V = {{2 × {m} // 65,4 × {C}}} = {resultat} × 10⁻³ L = {resultat} mL.",
   },
 ];
 
@@ -286,7 +286,7 @@ export const CALCULS_AVANCEMENT: Calcul[] = [
 
 export const PHYSIQUE_AVANCEMENT: ChapitrePublie = {
   id: "pc-1re-chap3-avancement",
-  version: 4,
+  version: 5,
   matiere,
   titre: "Chap. 3 · Description de l'évolution d'un système chimique",
   documents: [],
@@ -296,7 +296,7 @@ export const PHYSIQUE_AVANCEMENT: ChapitrePublie = {
   flashcards: [
     { recto: "Système chimique", verso: "L'ensemble des espèces chimiques susceptibles de réagir entre elles." },
     { recto: "Avancement x d'une réaction", verso: "Grandeur en mol qui décrit l'évolution des quantités de matière : c'est la quantité de matière consommée (réactif) ou formée (produit) si son coefficient stœchiométrique valait 1. Nul à l'état initial." },
-    { recto: "Tableau d'avancement", verso: "Il donne l'évolution des quantités de matière des réactifs et des produits, de l'état initial à l'état final, en fonction de l'avancement x. Première ligne : l'équation ajustée.", schema: SCHEMA_TABLEAU },
+    { recto: "Tableau d'avancement", verso: "Tableau qui donne l'évolution des quantités de matière des réactifs et des produits, de l'état initial à l'état final, en fonction de l'avancement x. Première ligne : l'équation ajustée.", schema: SCHEMA_TABLEAU },
     { recto: "Quelles sont les trois lignes d'état d'un tableau d'avancement ?", verso: "L'état initial (x = 0), l'état en cours de transformation (x), l'état final (x = x_f)." },
     { recto: "Dans un tableau d'avancement, que signifient les signes « − » et « + » ?", verso: "« − » : les quantités des réactifs diminuent (n₀ − a·x) ; « + » : celles des produits augmentent (0 + c·x)." },
     { recto: "Quand écrit-on « excès » dans un tableau d'avancement ?", verso: "Quand une espèce est en très large excès devant les autres, comme l'eau quand les réactifs sont en solution aqueuse." },

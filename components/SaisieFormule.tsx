@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { formule, IconeFraction } from "@/components/Formule";
-import { AIDE_RACCOURCIS, raccourcis, versNotation } from "@/lib/saisie";
+import { AIDE_RACCOURCIS, indicesChimiques, parleDeChimie, raccourcis, versNotation } from "@/lib/saisie";
 
 const FLECHE = String.fromCharCode(0x20d7);
 
@@ -27,6 +27,8 @@ const TOUCHES: [string, string, string][] = [
   ["⇒", " ⇒ ", "Donc"],
   ["▢", "[[]]", "Encadrer"],
 ];
+
+const CHIMIE = ["⇄", "e⁻", "⁺", "⁻", "²", "→"];
 
 /** Mise en forme d'une copie : [ouvrant, fermant]. */
 const MARQUES = {
@@ -83,6 +85,7 @@ export function SaisieFormule({
   desactive = false,
   label,
   scientifique = true,
+  chimie = false,
 }: {
   valeur: string;
   changer: (v: string) => void;
@@ -92,6 +95,8 @@ export function SaisieFormule({
   label: string;
   /** Faux hors des matières scientifiques : texte simple, sans touches ni raccourcis. */
   scientifique?: boolean;
+  /** Chapitre de chimie : touches ⇄ e⁻ ⁺ ⁻ en tête, indices dans l'aperçu (tour 7, P10). */
+  chimie?: boolean;
 }) {
   const zone = useRef<HTMLTextAreaElement>(null);
 
@@ -161,9 +166,13 @@ export function SaisieFormule({
     poserCurseur(debut + texte.length);
   };
 
-  const apercu = scientifique ? versNotation(valeur) : valeur;
+  const enChimie = scientifique && (chimie || parleDeChimie(valeur));
+  const apercu = scientifique ? (enChimie ? indicesChimiques(versNotation(valeur)) : versNotation(valeur)) : valeur;
+  const touches = enChimie
+    ? [...TOUCHES.filter(([vu]) => CHIMIE.includes(vu)), ...TOUCHES.filter(([vu]) => !CHIMIE.includes(vu))]
+    : TOUCHES;
   const misEnForme = /\[\[|__|==/.test(valeur);
-  const utile = misEnForme || (scientifique && /[\/Δ Σ⃗²⁻√]|\{\{/.test(valeur));
+  const utile = misEnForme || (scientifique && (/[\/Δ Σ⃗²⁻√]|\{\{/.test(valeur) || apercu !== valeur));
 
   return (
     <div>
@@ -173,7 +182,7 @@ export function SaisieFormule({
         role="toolbar"
         aria-label="Symboles"
       >
-        {TOUCHES.map(([vu, mis, nom]) => (
+        {touches.map(([vu, mis, nom]) => (
           <button
             key={nom}
             type="button"
@@ -252,20 +261,19 @@ export function SaisieFormule({
           {formule(apercu)}
         </p>
       ) : scientifique ? (
-        <p className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[12px] text-muted">
-          {
-            <>
-              <span>Raccourcis :</span>
-              {AIDE_RACCOURCIS.map(([tape, donne]) => (
-                <span key={tape} className="whitespace-nowrap">
-                  <kbd className="rounded border border-line bg-surface px-1 font-sans text-[11.5px] text-ink">{tape}</kbd>{" "}
-                  {donne}
-                </span>
-              ))}
-              <span>· sélectionne un passage pour l&apos;encadrer</span>
-            </>
-          }
-        </p>
+        // Replié : sous chacune des questions d'une copie, 11 lignes répétées noyaient l'énoncé (tour 7, P10).
+        <details className="mt-1.5 text-[12px] text-muted">
+          <summary className="cursor-pointer select-none">Raccourcis clavier</summary>
+          <p className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+            {AIDE_RACCOURCIS.map(([tape, donne]) => (
+              <span key={tape} className="whitespace-nowrap">
+                <kbd className="rounded border border-line bg-surface px-1 font-sans text-[11.5px] text-ink">{tape}</kbd>{" "}
+                {donne}
+              </span>
+            ))}
+            <span>· sélectionne un passage pour l&apos;encadrer</span>
+          </p>
+        </details>
       ) : null}
     </div>
   );

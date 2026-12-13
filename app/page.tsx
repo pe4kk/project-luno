@@ -95,7 +95,8 @@ export default function Accueil() {
                 <span className="font-semibold">
                   <Emoji e={matiere(prochain.matiereId)?.emoji} /> {matiere(prochain.matiereId)?.nom}
                 </span>{" "}
-                · {prochain.titre}
+                {/* Espace insécable avant « : » : à 320 px, « : oxydoréduction » passait seul à la ligne. */}
+                · {prochain.titre.replace(/ ([:;!?»])/g, "\u00a0$1")}
               </p>
               <p className="mt-1 text-[14.5px] text-muted">
                 {[

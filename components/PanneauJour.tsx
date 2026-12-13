@@ -47,7 +47,7 @@ export function PanneauJour() {
             <Emoji e={m(prochain.matiereId)?.emoji} /> {m(prochain.matiereId)?.nom}
           </p>
           <p className="line-clamp-2 text-[13.5px] text-muted">
-            {prochain.titre}
+            {prochain.titre.replace(/ ([:;!?»])/g, "\u00a0$1")}
           </p>
         </div>
       )}
@@ -84,7 +84,7 @@ export function PanneauJour() {
                     {m(d.matiereId)?.nom}
                   </span>
                   <span className="block truncate text-[12.5px] text-muted">
-                    {d.titre}
+                    {d.titre.replace(/ ([:;!?»])/g, "\u00a0$1")}
                   </span>
                 </span>
               </li>

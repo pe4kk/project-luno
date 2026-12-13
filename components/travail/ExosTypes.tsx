@@ -12,7 +12,7 @@ import { ecrireGrille, GrilleAvancement, lireGrille } from "@/components/Avancem
 import { Bouton, Carte, ZoneAction, pluriel } from "@/components/ui";
 import { EXOS_TYPES } from "@/contenu/exos-types";
 import { lienTravail } from "@/lib/liens";
-import { estScientifique, versNotation } from "@/lib/saisie";
+import { estScientifique, versNotation, parleDeChimie } from "@/lib/saisie";
 import { encre, pastel, useLuno } from "@/lib/store";
 import type { Chapitre, ExoType, ExosTypes, Matiere, NoteQuestion, ProgresQuestion } from "@/lib/types";
 
@@ -278,6 +278,7 @@ function VueExo({ chapitre, matiere, et, exo }: { chapitre: Chapitre; matiere: M
                   label={`Ta réponse à la question ${i + 1}`}
                   placeholder="Ta réponse…"
                   scientifique={scientifique}
+                  chimie={parleDeChimie(exo.enonce)}
                 />
               )}
             </div>

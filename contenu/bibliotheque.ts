@@ -34,7 +34,8 @@ const terme = (t: string) => net(t.replace(/\(.*?\)/g, ""));
  * qui supposent le titre au-dessus : « Ou le Marais, le plus modéré… », vu le 2026-11-30, « pas
  * clair ») : la carte garde sa version complète, rédigée pour être comprise seule.
  */
-const NE_TIENNENT_PAS_SEULES = new Set(["les girondins", "les montagnards", "la plaine (ou le marais)"]);
+// « Il donne… » (tableau d'avancement) ne dit pas ce que c'est : la carte garde « Tableau qui donne… » (tour 7, P12).
+const NE_TIENNENT_PAS_SEULES = new Set(["les girondins", "les montagnards", "la plaine (ou le marais)", "tableau d'avancement"]);
 
 function definitionsMotPourMot(p: ChapitrePublie): ChapitrePublie {
   const defs = new Map((p.definitions ?? []).map((d) => [terme(d.terme), d.texte]));

@@ -51,6 +51,19 @@ function budgetDe(d: Dst, s: ReturnType<typeof useLuno.getState>): number | unde
   return b ?? budgetAuto(d, s.dsts, s.reglages?.plafondJour ?? PLAFOND_PAR_DEFAUT);
 }
 
+/**
+ * Chapitres de cette éval déjà au programme d'une éval préparée plus proche : on ne les
+ * apprend qu'une fois, pour la plus proche (tour 7, P2).
+ */
+function communsDe(d: Dst, s: ReturnType<typeof useLuno.getState>): { chapitres: Set<string>; titre: string } | undefined {
+  const avant = s.dsts.filter(
+    (x) => x.id !== d.id && x.preparation && joursAvant(x.date) >= 0 && x.date < d.date && x.chapitreIds.some((c) => d.chapitreIds.includes(c)),
+  );
+  if (!avant.length) return undefined;
+  const chapitres = new Set(avant.flatMap((x) => x.chapitreIds).filter((c) => d.chapitreIds.includes(c)));
+  return { chapitres, titre: avant.sort((a, b) => a.date.localeCompare(b.date))[0].titre };
+}
+
 /** Les étapes d'une éval préparée, ajustées au temps que l'élève veut y passer. */
 function etapesAjustees(d: Dst, s: ReturnType<typeof useLuno.getState>): EtapePreparation[] {
   if (!d.preparation) return [];
@@ -61,8 +74,9 @@ function etapesAjustees(d: Dst, s: ReturnType<typeof useLuno.getState>): EtapePr
     d.preparation.type,
     estScientifique(s.matieres.find((x) => x.id === d.matiereId)?.nom),
     s.reglages?.methodeCours ?? "apprendre",
+    communsDe(d, s),
   );
-  return ajusterAuBudget(brutes, budgetDe(d, s), d.date);
+  return ajusterAuBudget(brutes, budgetDe(d, s), d.date, s.reglages?.plafondJour ?? PLAFOND_PAR_DEFAUT);
 }
 
 function usePlanSemaine(): PlanSemaine {
@@ -555,10 +569,10 @@ function Programme({ dst }: { dst: Dst }) {
                       Plus que ton temps visé ce jour-là.{" "}
                       {jour.etapes.some((e) => e.id.startsWith("oeuvre-"))
                         ? "Priorité : l'immeuble et les familles, puis plusieurs manches du quiz « Qui est-ce ? »."
-                        : type === "exos"
-                          ? "Priorité : un exo type complet, puis les calculs ; le cours seulement là où tu bloques."
-                          : liste.some((e) => e.id === "sujet-blanc")
+                        : liste.some((e) => e.id === "sujet-blanc")
                           ? `Priorité : rédiger un sujet, puis ${s.reglages?.methodeCours === "flashcards" ? "tes flashcards" : "une manche « Apprendre »"} pour les exemples datés.`
+                          : type === "exos"
+                          ? "Priorité : un exo type complet, puis les calculs ; le cours seulement là où tu bloques."
                           : `Priorité : les définitions, puis ${s.reglages?.methodeCours === "flashcards" ? "tes flashcards" : "une ou deux manches « Apprendre »"} et l'interro blanche.`}{" "}
                       Se tester rapporte plus que relire.
                     </p>

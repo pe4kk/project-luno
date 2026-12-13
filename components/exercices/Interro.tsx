@@ -16,10 +16,10 @@ import { ecrireAvecCs, remplir, tirer, verifier, type Verdict, type Version } fr
 import { bilans, useDemandes, type Demande } from "@/lib/demandes";
 import { melanger } from "@/lib/contenu";
 import { comparer, motsCles } from "@/lib/apprendre";
-import { corriger } from "@/lib/avancement";
+import { corriger, exerciceLimitant } from "@/lib/avancement";
 import { ecrireGrille, GrilleAvancement, lireGrille } from "@/components/Avancement";
 import { EXOS_TYPES } from "@/contenu/exos-types";
-import { estScientifique, versNotation } from "@/lib/saisie";
+import { estScientifique, versNotation, parleDeChimie } from "@/lib/saisie";
 import { encre, pastel, useLuno } from "@/lib/store";
 import type { Calcul, Chapitre, DefinitionCours, TableauAvancement } from "@/lib/types";
 import { ChampAN, RetourAN } from "./Calcul";
@@ -186,6 +186,13 @@ export function ModeInterro({
       selection
         .filter((c) => estScientifique(matieres.find((m) => m.id === c.matiereId)?.nom))
         .flatMap((c) => {
+          // Chapitre du tableau d'avancement : une réaction neuve et des quantités tirées,
+          // jamais celle du tableau déjà posé (tour 7, P5).
+          const aDesTableaux = !!c.publieId && (EXOS_TYPES[c.publieId]?.exos ?? []).some((x) => x.questions.some((q) => q.tableau));
+          if (aDesTableaux) {
+            const dejaPose = tableaux.flatMap((t) => (t.type === "tableau" ? t.tableau.especes.map((e) => e.nom) : []));
+            return [{ c, e: { type: "ouverte" as const, ...exerciceLimitant(dejaPose) } }];
+          }
           const choisi = melanger(
             (c.exercices ?? []).filter(
               (e): e is Extract<typeof e, { type: "ouverte" }> =>
@@ -574,7 +581,7 @@ export function ModeInterro({
                         onClick={() => {
                           // « Juste » alors que la moitié des mots clés du cours manque : on
                           // demande de confirmer (la note qu'on se met soi-même gonfle vite).
-                          if (o.v === 1 && aConfirmer !== i && couverture[i] !== null && couverture[i]!.part < 0.5) {
+                          if (o.v === 1 && aConfirmer !== i && couverture[i] !== null && (couverture[i]!.part < 0.5 || couverture[i]!.contresens.length > 0)) {
                             setAConfirmer(i);
                             return;
                           }
@@ -603,9 +610,16 @@ export function ModeInterro({
                       )}
                     </p>
                   )}
+                  {couverture[i]?.contresens.map((c) => (
+                    <p key={c.ecrit} className="mt-1 text-[13px]">
+                      <span className="font-semibold text-bad">Contresens :</span> tu as écrit « {c.ecrit} », le cours dit « {c.attendu} ».
+                    </p>
+                  ))}
                   {aConfirmer === i && (
                     <p className="mt-1 text-[13.5px] font-semibold text-bad" role="alert">
-                      Il manque plus de la moitié des mots clés. Ton prof compterait-il juste ? Si oui, touche encore « Oui, juste ».
+                      {couverture[i]!.contresens.length > 0
+                        ? "Ta réponse dit le contraire du cours sur un point. Ton prof compterait-il juste ? Si oui, touche encore « Oui, juste »."
+                        : "Il manque plus de la moitié des mots clés. Ton prof compterait-il juste ? Si oui, touche encore « Oui, juste »."}
                     </p>
                   )}
                 </>
@@ -707,6 +721,7 @@ export function ModeInterro({
               <div className="mt-3">
                 <SaisieFormule
                   scientifique={q.scientifique}
+                  chimie={parleDeChimie(q.def.texte)}
                   label="Ta réponse"
                   valeur={reponses[index].texte}
                   changer={(t) => changer({ texte: t, unite: "" })}

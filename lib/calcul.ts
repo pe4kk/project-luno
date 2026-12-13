@@ -145,7 +145,9 @@ export function ecrireAvecCs(x: number, n: number): string {
     k = Math.round((Math.abs(x) / pas) * (1 + 1e-12));
   }
   const arrondi = Math.sign(x) * Number((k * pas).toPrecision(n));
-  if (exp >= 4 || (exp >= n && exp >= 2) || exp < -3) {
+  // Puissance de 10 dès que l'écriture décimale trompe sur les c.s. (« 10 » pour 9,96 à 1 c.s.,
+  // tour 7, P11) ou sous 0,1, comme le prof l'exige pour une quantité de matière (tour 7, P6).
+  if (exp >= 4 || exp >= n || exp < -1) {
     const m = arrondi / 10 ** exp;
     const exposant = String(exp)
       .replace("-", "⁻")

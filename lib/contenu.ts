@@ -124,6 +124,9 @@ export function simplifier(s: string): string {
     .normalize("NFKD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
+    // « stœchiométrique » tapé « stoechiometrique » (tour 7, P8) : œ et æ ne se décomposent pas.
+    .replace(/œ/g, "oe")
+    .replace(/æ/g, "ae")
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
 }

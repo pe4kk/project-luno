@@ -101,6 +101,8 @@ const DEFINITIONS: DefinitionCours[] = [
   {
     type: "formule",
     terme: "Synthèse : combiner deux demi-équations",
+    // Une méthode, pas une formule à lettres : l'interro la pose en vraie question (tour 7, P12).
+    question: "Comment combine-t-on deux demi-équations pour obtenir l'équation de la réaction ? Écris le schéma général.",
     texte:
       "Red₁ = Ox₁ + n₁ e⁻ (× n₂)\nOx₂ + n₂ e⁻ = Red₂ (× n₁)\nn₂ Red₁ + n₁ Ox₂ → n₂ Ox₁ + n₁ Red₂",
     schema: SCHEMA_TRANSFERT,
@@ -191,7 +193,7 @@ export const CALCULS_OXYDOREDUCTION: Calcul[] = [
     unite: "mol",
     unitesProposees: ["mol", "mol·L⁻¹", "g", "L"],
     methode:
-      "D'après l'équation, 2 MnO₄⁻ réagissent avec 10 I⁻ : {{n(I⁻) // 10}} = {{n(MnO₄⁻) // 2}}, donc n(I⁻) = 5 × n(MnO₄⁻).\nOr n(MnO₄⁻) = C × V, d'où n(I⁻) = 5 × C × V.\nConversions avant le calcul : C = {C} × 10⁻² mol·L⁻¹ ; V = {V} mL = {V} × 10⁻³ L.\nA.N. : n(I⁻) = {resultat} mol.",
+      "D'après l'équation, 2 MnO₄⁻ réagissent avec 10 I⁻ : {{n(I⁻) // 10}} = {{n(MnO₄⁻) // 2}}, donc n(I⁻) = 5 × n(MnO₄⁻).\nOr n(MnO₄⁻) = C × V, d'où n(I⁻) = 5 × C × V.\nConversions avant le calcul : C = {C} × 10⁻² mol·L⁻¹ ; V = {V} mL = {V} × 10⁻³ L.\nA.N. : n(I⁻) = 5 × {C} × 10⁻² × {V} × 10⁻³ = {resultat} mol.",
   },
   {
     id: "calc-oxydo-volume-permanganate",
@@ -234,7 +236,7 @@ export const CALCULS_OXYDOREDUCTION: Calcul[] = [
 
 export const PHYSIQUE_OXYDOREDUCTION: ChapitrePublie = {
   id: "pc-1re-chap4-oxydoreduction",
-  version: 4,
+  version: 5,
   matiere,
   titre: "Chap. 4 · Les réactions d'oxydoréduction",
   documents: [],

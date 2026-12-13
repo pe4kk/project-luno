@@ -62,7 +62,7 @@ const CARTE_REFERENTIEL = {
 export const PHYSIQUE_MOUVEMENT: ChapitrePublie[] = [
   {
     id: "pc-1re-chap9-mouvement",
-    version: 13,
+    version: 14,
     // Retirées : « Point matériel » (fondu dans « Système ») ; les logiciels de TP (inutile à l'éval).
     cartesRetirees: [
       "Point matériel",
@@ -528,7 +528,7 @@ export const PHYSIQUE_MOUVEMENT: ChapitrePublie[] = [
   },
   {
     id: "pc-1re-chap11-newton",
-    version: 17,
+    version: 18,
     cartesRetirees: ["Système ponctuel"],
     problemes: PROBLEMES_CHAP11,
     calculs: CALCULS_CHAP11,

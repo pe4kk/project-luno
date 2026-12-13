@@ -231,6 +231,22 @@ function Immeuble({ ctx }: { ctx: Ctx }) {
   const resume = o.resumes.find((r) => r.n === ch);
   const lieu = (id: string) => o.logements.find((l) => l.id === id)!;
   const choisir = (id: string) => setChoix((c) => (!large && c === id ? null : id));
+  // Qui arrive, qui part à ce chapitre : sans cela, glisser de XVII à XVIII semblait ne rien
+  // changer, sans dire qu'Octave est déjà parti (tour 7, P12).
+  const mouvements = useMemo(() => {
+    if (ch <= 1) return [];
+    const dans = (p: Personnage, n: number) =>
+      new Set(adressesAu(p, n).map((a) => a.lieu).filter((l) => l !== "dehors" && o.logements.some((x) => x.id === l)));
+    return o.personnages.flatMap((p) => {
+      const avant = dans(p, ch - 1);
+      const apres = dans(p, ch);
+      const nom = p.court ?? p.nom;
+      if (avant.size && !apres.size) return [`${nom} quitte l’immeuble`];
+      if (!avant.size && apres.size) return [`${nom} s’installe`];
+      if ([...apres].some((l) => !avant.has(l))) return [`${nom} change de logement`];
+      return [];
+    });
+  }, [o, ch]);
 
   const bulle =
     !large && logement ? (
@@ -254,6 +270,13 @@ function Immeuble({ ctx }: { ctx: Ctx }) {
             label="Chapitre"
             valueText={`Chapitre ${ROMAINS[ch]}`}
           />
+          <p className="mt-1 text-[13px] leading-snug" aria-live="polite">
+            {ch === 1
+              ? "Début du roman."
+              : mouvements.length
+                ? `Depuis le ${nomChapitre(ch - 1)} : ${mouvements.join(" ; ")}.`
+                : `Personne n’arrive ni ne part depuis le ${nomChapitre(ch - 1)}.`}
+          </p>
           <p className="mt-1 text-[12.5px] leading-snug text-muted">
             Fais glisser : les habitants changent au fil du roman (mariage de Berthe, Gasparine qui s&apos;installe, mort du
             vieux Vabre…). Touche un appartement pour voir qui y vit.

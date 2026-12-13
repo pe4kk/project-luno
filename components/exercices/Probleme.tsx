@@ -8,7 +8,7 @@ import { aDesBonus, aEncadre, formule } from "@/components/Formule";
 import { DessinSchema } from "@/components/Schema";
 import { SaisieFormule } from "@/components/SaisieFormule";
 import { Bouton, BoutonIcone, ZoneAction } from "@/components/ui";
-import { estScientifique, versNotation } from "@/lib/saisie";
+import { estScientifique, versNotation, parleDeChimie } from "@/lib/saisie";
 import { useLuno } from "@/lib/store";
 import type { Chapitre, Probleme } from "@/lib/types";
 
@@ -201,21 +201,24 @@ function LecteurEtapes({
   const seuil = (e: Probleme["etapes"][number]) => (scientifique ? 1 : /^Analyser/.test(e.titre) ? 5 : 15);
   // Et pas de remplissage : des mots variés, et dans une partie au moins une date ou une
   // citation (« 16 bla » passait : tour 3, R1).
-  const vide = probleme.etapes.map((e, i) => {
+  // Pourquoi une étape ne compte pas, pour le dire précisément (tour 7, P9).
+  const raisons: (string | null)[] = probleme.etapes.map((e, i) => {
     const mots = reponses[i].trim().toLowerCase().split(/\s+/).filter(Boolean);
-    if (mots.length < seuil(e)) return true;
-    if (scientifique) return false;
-    if (new Set(mots).size < mots.length * 0.5) return true;
+    if (mots.length < seuil(e)) return "trop peu écrit";
+    if (scientifique) return null;
+    if (new Set(mots).size < mots.length * 0.5) return "des mots répétés plutôt qu'une rédaction";
     // Recopier le corrigé n'est pas rédiger (tour 6, P12).
-    if (partRecopiee(reponses[i], `${e.attendu}\n${e.developpe?.attendu ?? ""}`) > 0.6) return true;
-    if (/^Partie/.test(e.titre) && !/\b1[0-9]{3}\b|«/.test(reponses[i])) return true;
+    if (partRecopiee(reponses[i], `${e.attendu}\n${e.developpe?.attendu ?? ""}`) > 0.6)
+      return "recopié du corrigé : reformule avec tes mots";
+    if (/^Partie/.test(e.titre) && !/\b1[0-9]{3}\b|«/.test(reponses[i])) return "aucun exemple daté ni citation";
     // Des mots du cours : 3 dans une partie, 2 dans l'introduction ou la conclusion, 1 ailleurs.
-    if (!vocabulaire.length) return false;
+    if (!vocabulaire.length) return null;
     const dits = new Set(plat(reponses[i]).split(/[^a-z0-9]+/));
     const duCours = vocabulaire.filter((m) => dits.has(m)).length;
     const attendu = /^Partie/.test(e.titre) ? 3 : /^(Rédiger l|Conclusion)/.test(e.titre) ? 2 : 1;
-    return duCours < attendu;
+    return duCours < attendu ? "pas assez de mots du cours" : null;
   });
+  const vide = raisons.map((r) => r !== null);
   // Chrono qui tourne depuis l'ouverture, comparé à la durée de l'épreuve (tour 2, N2).
   const [debut] = useState(() => Date.now());
   const [secondes, setSecondes] = useState(0);
@@ -242,7 +245,7 @@ function LecteurEtapes({
   const manques = probleme.etapes.flatMap((e, i) =>
     e.criteres.filter((_, k) => vide[i] || !coches[i][k]).map((c) => ({ critere: c, etape: e })),
   );
-  const etapesVides = probleme.etapes.filter((_, i) => vide[i]).map((e) => e.titre);
+  const etapesVides = probleme.etapes.flatMap((e, i) => (vide[i] ? [`${e.titre} (${raisons[i]})`] : []));
   // Un sujet bâclé (moins d'un dixième de la durée de l'épreuve) n'est pas compté comme fait.
   const tropRapide = !scientifique && cibleMin !== null && finEn !== null && finEn < cibleMin * 6;
   // Le résultat est gardé pour la liste des sujets (« Fait · 18/21 »).
@@ -390,6 +393,7 @@ function LecteurEtapes({
                   <div className="mt-3">
                     <SaisieFormule
                       scientifique={scientifique}
+                      chimie={parleDeChimie(`${probleme.enonce} ${e.consigne}`)}
                       label={`Ta réponse : ${e.titre}`}
                       valeur={reponses[etape]}
                       changer={(v) => setReponses(reponses.map((r, i) => (i === etape ? v : r)))}
@@ -427,9 +431,8 @@ function LecteurEtapes({
                       )}
                       {vide[etape] ? (
                         <p className="mt-4 rounded-xl bg-ink/5 px-3.5 py-2.5 text-[14px] leading-snug text-muted">
-                          Cette étape compte 0 : trop peu écrit, pas assez de mots du cours
-                          {/^Partie/.test(e.titre) ? ", ou aucun exemple daté ni citation" : ""}. Pour être noté, rédige
-                          avant de regarder le corrigé.
+                          Cette étape compte 0 : {raisons[etape]}.
+                          {raisons[etape]?.startsWith("recopié") ? "" : " Pour être noté, rédige avant de regarder le corrigé."}
                         </p>
                       ) : (
                         <p className="mt-4 text-[14px] font-semibold">Coche ce que tu as écrit :</p>
@@ -513,7 +516,7 @@ function LecteurEtapes({
             )}
             {etapesVides.length > 0 && (
               <p className="mt-2 text-[14px] leading-snug text-bad">
-                Non comptées (trop courtes, sans les mots du cours, ou recopiées du corrigé) : {etapesVides.join(", ")}.
+                Non comptées : {etapesVides.join(" ; ")}.
               </p>
             )}
             {manques.length === 0 ? (

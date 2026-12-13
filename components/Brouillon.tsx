@@ -276,7 +276,8 @@ function Panneau({
         ) : onglet === "notes" ? (
           <Notes key={cle} cle={cle} />
         ) : (
-          <Calculatrice cs={cs} versAN={versAN} />
+          // Une calculatrice par question : le nombre de c.s. revient à celui de l'exercice (tour 7, P11).
+          <Calculatrice key={cle} cs={cs} versAN={versAN} />
         )}
       </div>
     </div>
@@ -648,7 +649,8 @@ function Calculatrice({ cs, versAN }: { cs?: number; versAN?: (texte: string) =>
   const [saisie, setSaisie] = useState("");
   const [res, setRes] = useState<number | null>(null);
   const [erreur, setErreur] = useState(false);
-  const [divZero, setDivZero] = useState(false);
+  // Pourquoi le résultat n'existe pas : division par zéro, nombre trop grand (tour 7, P11).
+  const [divZero, setDivZero] = useState<string | false>(false);
   const [n, setN] = useState(cs ?? 2);
   const [envoye, setEnvoye] = useState(false);
   const [, rafraichir] = useState(0);
@@ -660,7 +662,8 @@ function Calculatrice({ cs, versAN }: { cs?: number; versAN?: (texte: string) =>
     try {
       const x = evaluer(versExpression(saisie), { pi: Math.PI, ans });
       if (!Number.isFinite(x)) {
-        setDivZero(true);
+        const parZero = Number.isNaN(x) || /[÷/]\s*\(?\s*[0,.]+\s*\)?(?![\d,.])/.test(saisie);
+        setDivZero(parZero ? "Division par zéro" : "Nombre trop grand");
         throw new Error("infini");
       }
       setDivZero(false);
@@ -834,7 +837,7 @@ function Calculatrice({ cs, versAN }: { cs?: number; versAN?: (texte: string) =>
           </p>
         )}
         <p className="mt-0.5 min-h-[40px] font-display text-[34px] leading-tight tabular-nums [@media(max-height:760px)]:min-h-[34px] [@media(max-height:760px)]:text-[28px]" aria-live="polite">
-          {erreur ? <span className="text-[18px] text-bad">{divZero ? "Division par zéro" : "Calcul incomplet ou mal écrit"}</span> : res === null ? "" : afficher(res)}
+          {erreur ? <span className="text-[18px] text-bad">{divZero || "Calcul incomplet ou mal écrit"}</span> : res === null ? "" : afficher(res)}
         </p>
         {res !== null && (
           <div className="mt-1 flex flex-wrap items-center justify-end gap-1.5 text-[13px] font-semibold text-accent">
@@ -868,7 +871,7 @@ function Calculatrice({ cs, versAN }: { cs?: number; versAN?: (texte: string) =>
                 }}
                 className="ml-1 inline-flex min-h-8 items-center rounded-full bg-ink px-3 text-[13px] font-medium text-bg"
               >
-                {envoye ? "Mis ✓" : "Dans l'A.N."}
+                {envoye ? "Mis ✓" : `Dans l'A.N. (${n} c.s.)`}
               </button>
             )}
           </div>

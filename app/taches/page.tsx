@@ -24,6 +24,8 @@ const titreJour = (iso: string) => {
   const j = joursAvant(iso);
   if (j === 0) return "Aujourd'hui";
   if (j === 1) return "Demain";
+  // Au-delà de deux semaines, le mois compte (« Dimanche 3 janvier », tour 7, P12).
+  if (j > 13) return dateLongue(iso);
   return dateLongue(iso).replace(/ (janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre)$/, "");
 };
 

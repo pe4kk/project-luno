@@ -685,6 +685,24 @@ fiches de révision ; le slider règle la longueur de la fiche.
     nombre tapé ou Ans comme numérateur, « Division par zéro ». Calendrier : Enregistrer jamais grisé. Recherche : « xmax »
     trouve x_max, citations de la dissertation cherchables. Rédiger : une étape recopiée du corrigé (plus de 60 % de
     suites de 5 mots) ne compte pas ; « sujet suivant » évite les corrigés complets lus (`luno-corriges-lus`).
+    Corrections du tour 7 (2026-12-13, 7,9/10) : **contresens** (`contresens()` de `lib/apprendre.ts`, groupes `OPPOSES` :
+    capter/céder, oxydant/réducteur, initial/final…) : un mot du camp opposé à celui du cours, dans la même proposition,
+    est signalé « Contresens : tu as écrit « gagne », le cours dit « cède » » (Apprendre, révision, interro) et le mot clé
+    ne compte pas ; « C'était juste » demande alors une confirmation (seul cas). Les mots avec « œ » comptent enfin
+    (`motsCles`, `simplifier` : œ → oe, recherche « stoechiometrique ») ; `VIDES` comparé sans accents. Nombres :
+    `ecrireAvecCs()` passe en puissance de 10 sous 0,1 et quand l'écriture décimale trompe (9,96 à 1 c.s. = 1 × 10¹) ;
+    la grille d'avancement s'écrit avec lui (plus de « 10,0 × 10⁻³ ») et accepte les deux arrondis d'un 5 final ; les
+    lignes « A.N. » des calculs remplacent chaque lettre par sa valeur. Interro : exercice « réactif limitant » tiré
+    (`exerciceLimitant()`, réaction autre que celle du tableau). QCM : intrus de la même époque (année à ±3 ans). Rédiger :
+    le motif du refus est dit (« recopié du corrigé : reformule avec tes mots »). Saisie : en chimie, touches ⇄ e⁻ ⁺ ⁻ en
+    tête et indices dans l'aperçu (`indicesChimiques()` : MnO4 → MnO₄), « Raccourcis clavier » replié. Calculatrice :
+    « Nombre trop grand », c.s. de l'exercice à chaque question, « Dans l'A.N. (n c.s.) ». Planning : la veille d'une éval
+    elle reçoit au moins 90 % du temps visé (`budgetAuto`), les révisions de tête des autres sont réduites de moitié ce
+    jour-là ; un chapitre déjà au programme d'une éval plus proche n'est pas appris deux fois (« Revoir de tête les N
+    notions déjà apprises », `communs` de `etapes()`) ; un DST d'histoire avec exercices a « Apprendre les N dates
+    essentielles » (priorité 2) ; une étape plus longue que le temps visé par jour prend sa version courte ; un sujet
+    complet qui ferait déborder la veille va l'avant-veille. Pot-Bouille : « Depuis le chap. … : X quitte l'immeuble »
+    sous le curseur. À faire : le mois au-delà de deux semaines.
   - **Exos types** (2026-11-16, maquettes A + B choisies,
     https://claude.ai/artifact/2iBmZhc3EGYuLyv3Ex4HAg) : onglet « Exos types » (« Exos » sous
     420 px) des chapitres scientifiques qui en ont (`components/travail/ExosTypes.tsx`,
@@ -903,7 +921,8 @@ fiches de révision ; le slider règle la longueur de la fiche.
    titre elliptique ni une date nue.
    **Le verso dit d'abord ce que c'est** (2026-12-02, « Les Montagnards » : « pas bcp de sens ») : « Groupe de
    députés de la Convention… », « Application qui… », puis les traits ; jamais seulement des détails (bancs,
-   date d'invention). Fait pour Girondins, Montagnards, Plaine, World Wide Web.
+   date d'invention). Fait pour Girondins, Montagnards, Plaine, World Wide Web, puis le 2026-12-13 « Loi des suspects »
+   (« Loi votée par la Convention qui… ») et « Tableau d'avancement » (« Tableau qui donne… », gardé hors du mot pour mot).
    **Pas de description spatiale sans image** (2026-12-02 : « soit tu mets la photo à côté, soit rien du tout ») :
    où l'on siège, ce qui est en haut ou à gauche d'un plan, d'une carte ou d'un tableau, seulement avec le
    schéma ou l'image à côté ; sinon on l'enlève (bancs de la Convention retirés des cartes, fiche et QCM ;

@@ -174,3 +174,18 @@ export function estScientifique(nomMatiere?: string) {
     .toLowerCase();
   return /math|physique|chimie|\bpc\b|svt|science|scientifique|\bses\b|economi|\bnsi\b|informatique|\bsi\b|ingenieur|biolog|geolog|technolog/.test(n);
 }
+
+/** Le texte parle de chimie (couple, électrons, ions, quantités de matière). */
+export function parleDeChimie(t: string) {
+  return /⇄|e⁻|demi-équation|oxyd|réduct|avancement|réactif|\bmol\b|mol·|[A-Z][a-z]?[²³]?[⁺⁻]/.test(t);
+}
+
+/**
+ * Aperçu de chimie : un chiffre collé après un symbole d'élément devient un indice
+ * (« MnO4 » → MnO₄, « H2O » → H₂O), jamais un coefficient en tête (« 2H2O » → 2H₂O)
+ * ni un exposant déjà écrit (tour 7, P10).
+ */
+export function indicesChimiques(t: string) {
+  const bas = "₀₁₂₃₄₅₆₇₈₉";
+  return t.replace(/([A-Z][a-z]?|\))(\d+)(?![\d,.]|\s*[×x*]\s*10|[+\-−](?=[\s),]|$))/g, (_, el: string, n: string) => el + [...n].map((c) => bas[Number(c)]).join(""));
+}
