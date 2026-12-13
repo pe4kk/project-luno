@@ -263,7 +263,14 @@ fiches de révision ; le slider règle la longueur de la fiche.
   - **Tableau d'avancement à remplir** (2026-11-29, demandé) : `TableauAvancement` (espèces, coefficients, n₀, unité,
     `xf`) sur une `QuestionExo` ; `components/Avancement.tsx` (`GrilleAvancement`, cases état initial / en cours /
     final, x_max, réactif limitant, grille qui défile dans son cadre sur téléphone) et `lib/avancement.ts` (correction :
-    nombres à 1 % près, expressions en x testées en trois valeurs, « 5,0-2x », « 2 x », ×10⁻² acceptés). Dans Exos
+    nombres à 1 % près, expressions en x testées en trois valeurs, « 5,0-2x », « 2 x », ×10⁻² acceptés).
+    **Au format du prof** (2026-12-13, d'après son DM corrigé) : ligne « Équation de la réaction » (`equation` du
+    tableau, sinon faite des espèces), puis « État du système | Avancement | n(A)… », lignes État initial (0), État en
+    cours (x), État final (x_max) ; quantités initiales notées **nᵢ** (pas n₀), produits « +2x » ; une espèce en excès
+    (H⁺, H₂O) a sa colonne avec « excès » (`mention`, ni remplie ni corrigée ; les clés des cases comptent les
+    espèces suivies seulement). Réactif limitant, la phrase du prof : « Si A est le réactif limitant, alors d'après le
+    tableau d'avancement, à l'état final : n_f(A) = 0 = nᵢ(A) − a x_max, donc x_max = … » (corrections, fiche et
+    problèmes du chap. 3 en version 6, exos types, interro). L'onglet Déf garde le texte du polycopié. Dans Exos
     types (copie gardée en JSON `{"grille":…}`) et une question « tableau » par interro blanche d'un chapitre qui en a.
   - **Exemples bonus des corrigés** (2026-11-29, demandé) : notation `{+…+}` (pointillés cuivrés, classe `bonus`,
     légende « En pointillés : exemples bonus, qui ne viennent pas de ton cours ») pour les faits d'un corrigé absents du
@@ -966,6 +973,9 @@ fiches de révision ; le slider règle la longueur de la fiche.
     correction ; un sujet blanc = la durée de l'épreuve + 20 min), jamais une durée fixe ; un titre dit ce qui tient
     dans ce temps (« 7 notions sur 51 »), et si le temps choisi ne suffit pas, on le dit. Vaut aussi pour la `duree`
     des leçons (environ 2 à 3 min par étape).
+17. **Copier la mise en page et les phrases du prof** (2026-12-13, tableau d'avancement : « le but, c'est que Luno
+    soit pareil que mon prof ») : quand il montre une copie corrigée, reprendre sa notation (nᵢ), sa disposition
+    (lignes et colonnes du tableau) et ses phrases types, dans les grilles comme dans les corrigés.
 16. **Dates en calendrier grégorien** (2026-11-30 : « enlève floréal, thermidor… ; si je connais 28 juillet 1794,
     ça devrait être assez ») : jamais de date du calendrier républicain (ni « 9 thermidor an II », ni « 18 floréal
     an II », ni « 28 floréal an XII ») ; seulement la date grégorienne. Exceptions : quand c'est le nom de

@@ -1,12 +1,14 @@
 "use client";
 
-import { attendus, cleEnCours, cleFinal, cleInitial, corriger, type Grille } from "@/lib/avancement";
+import { attendus, cleEnCours, cleFinal, cleInitial, corriger, equationDe, suivies, type Grille } from "@/lib/avancement";
 import type { TableauAvancement } from "@/lib/types";
 import { formule } from "@/components/Formule";
 
 /**
- * Tableau d'avancement à remplir case par case, comme sur la copie : état initial, en cours,
- * état final, puis x_max et le réactif limitant. Corrigé : chaque case passe au vert ou au
+ * Tableau d'avancement à remplir case par case, au format du prof (DM corrigé, 2026-12-13) :
+ * une ligne « Équation de la réaction », puis « État du système | Avancement | n(A)… »,
+ * état initial (0), en cours (x), état final (x_max) ; « excès » ou « solvant » écrits dans
+ * leur colonne. Puis x_max et le réactif limitant. Corrigé : chaque case passe au vert ou au
  * rouge, avec la valeur attendue sous les cases fausses (évaluation exigeante, tour 3).
  */
 export function GrilleAvancement({
@@ -23,7 +25,7 @@ export function GrilleAvancement({
   const verdicts = corrige ? corriger(tableau, valeur) : null;
   const justes = attendus(tableau);
   const ecrire = (cle: string, v: string) => changer?.({ ...valeur, [cle]: v });
-  const reactifs = tableau.especes.filter((e) => e.reactif);
+  const reactifs = suivies(tableau).filter((e) => e.reactif);
 
   // Une fonction, pas un composant : un composant défini ici serait recréé à chaque frappe
   // et le champ perdrait le focus.
@@ -51,10 +53,14 @@ export function GrilleAvancement({
   };
 
   const lignes = [
-    { titre: "État initial", sous: "x = 0", cle: cleInitial, aide: "n₀" },
-    { titre: "En cours", sous: "x", cle: cleEnCours, aide: "en x" },
-    { titre: "État final", sous: tableau.xf !== undefined ? "x = x_f" : "x = x_max", cle: cleFinal, aide: "valeur" },
+    { titre: "État initial", av: "0", cle: cleInitial, aide: "nᵢ" },
+    { titre: "État en cours", av: "x", cle: cleEnCours, aide: "en x" },
+    { titre: "État final", av: tableau.xf !== undefined ? "x_f" : "x_max", cle: cleFinal, aide: "valeur" },
   ];
+  // Rang de chaque espèce parmi les espèces suivies (les clés des cases), null pour « excès ».
+  const suiv = suivies(tableau);
+  const rangs = tableau.especes.map((e) => (e.mention ? null : suiv.indexOf(e)));
+  const entete = "text-left text-[12px] font-semibold leading-tight text-muted";
 
   return (
     <div className="grid min-w-0 gap-3">
@@ -63,13 +69,19 @@ export function GrilleAvancement({
         <table className="border-separate border-spacing-x-1.5 border-spacing-y-1.5 text-[13.5px]">
           <thead>
             <tr>
-              <th className="text-left text-[12px] font-semibold uppercase tracking-wider text-muted">
-                Quantités ({tableau.unite})
+              <th colSpan={2} className={entete}>
+                Équation de la réaction
               </th>
+              <th colSpan={tableau.especes.length} className="whitespace-nowrap rounded-lg bg-blush/60 px-3 py-1.5 text-left text-[14.5px] font-semibold">
+                {formule(equationDe(tableau))}
+              </th>
+            </tr>
+            <tr>
+              <th className={entete}>État du système</th>
+              <th className={entete}>Avancement</th>
               {tableau.especes.map((e) => (
                 <th key={e.nom} className="whitespace-nowrap text-center font-semibold">
-                  {e.coef > 1 ? `${e.coef} ` : ""}
-                  {e.nom}
+                  n({e.nom})
                 </th>
               ))}
             </tr>
@@ -77,19 +89,22 @@ export function GrilleAvancement({
           <tbody>
             {lignes.map((l) => (
               <tr key={l.titre}>
-                <th className="whitespace-nowrap pr-1 text-left align-top font-normal">
-                  <span className="block font-semibold leading-tight">{l.titre}</span>
-                  <span className="text-[12px] text-muted">{formule(l.sous)}</span>
-                </th>
-                {tableau.especes.map((e, k) => (
+                <th className="whitespace-nowrap pr-1 text-left align-top font-semibold leading-tight">{l.titre}</th>
+                <td className="whitespace-nowrap px-1 pt-1.5 text-center align-top">{formule(l.av)}</td>
+                {tableau.especes.map((e, j) => (
                   <td key={e.nom} className="align-top">
-                    {caseDe(l.cle(k), `${l.titre}, ${e.nom}`, l.aide)}
+                    {rangs[j] === null ? (
+                      <div className="w-[84px] pt-1.5 text-center italic text-muted">{e.mention}</div>
+                    ) : (
+                      caseDe(l.cle(rangs[j]!), `${l.titre}, ${e.nom}`, l.aide)
+                    )}
                   </td>
                 ))}
               </tr>
             ))}
           </tbody>
         </table>
+        <p className="mt-1 text-[12px] text-muted">Quantités en {tableau.unite}.</p>
       </div>
       {!tableau.sansBilan && (
       <div className="flex flex-wrap items-start gap-x-5 gap-y-3">

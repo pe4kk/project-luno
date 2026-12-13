@@ -27,7 +27,7 @@ const colonne = (x: number, y1: number, y2 = 168): ElementSchema => ({ f: "trait
 const X = [4, 70, 116, 176, 236, 296, 356];
 const milieu = (i: number) => (X[i] + X[i + 1]) / 2;
 
-/** L'exemple du cours : I₂ + 2 S₂O₃²⁻ → 2 I⁻ + S₄O₆²⁻, n₀(I₂) = 1,0 mmol, n₀(S₂O₃²⁻) = 4,0 mmol. */
+/** L'exemple du cours : I₂ + 2 S₂O₃²⁻ → 2 I⁻ + S₄O₆²⁻, nᵢ(I₂) = 1,0 mmol, nᵢ(S₂O₃²⁻) = 4,0 mmol. */
 export const SCHEMA_TABLEAU: Schema = {
   l: 360,
   h: 172,
@@ -81,13 +81,13 @@ export const SCHEMA_HYPOTHESES: Schema = {
   legende: "Trouver x_max : une hypothèse par réactif, puis garder la plus petite valeur.",
   elements: [
     { f: "rect", de: [8, 8], a: [160, 74], ton: "ok", arrondi: 10 },
-    c(84, 28, "Hypothèse 1 : A limitant", { taille: 11 }),
-    c(84, 50, "n₁ − a·x_max = 0", { taille: 12 }),
-    c(84, 66, "x_max = n₁ / a", { taille: 11, ton: "doux" }),
+    c(84, 28, "Si A est limitant :", { taille: 11 }),
+    c(84, 50, "0 = nᵢ(A) − a·x_max", { taille: 12 }),
+    c(84, 66, "x_max = nᵢ(A) / a", { taille: 11, ton: "doux" }),
     { f: "rect", de: [180, 8], a: [332, 74], ton: "encre", arrondi: 10 },
-    c(256, 28, "Hypothèse 2 : B limitant", { taille: 11 }),
-    c(256, 50, "n₂ − b·x_max = 0", { taille: 12 }),
-    c(256, 66, "x_max = n₂ / b", { taille: 11, ton: "doux" }),
+    c(256, 28, "Si B est limitant :", { taille: 11 }),
+    c(256, 50, "0 = nᵢ(B) − b·x_max", { taille: 12 }),
+    c(256, 66, "x_max = nᵢ(B) / b", { taille: 11, ton: "doux" }),
     { f: "fleche", de: [84, 78], a: [150, 106], ton: "doux" },
     { f: "fleche", de: [256, 78], a: [190, 106], ton: "doux" },
     { f: "rect", de: [40, 110], a: [300, 148], ton: "accent", arrondi: 10 },
@@ -161,14 +161,14 @@ export const PROBLEMES_AVANCEMENT: Probleme[] = [
     titre: "La combustion du propane",
     duree: "10 min",
     enonce:
-      "Dans un réchaud, le propane C₃H₈(g) brûle dans le dioxygène O₂(g). Il se forme du dioxyde de carbone et de l'eau :\nC₃H₈(g) + 5 O₂(g) → 3 CO₂(g) + 4 H₂O(g)\nÀ l'état initial : n₀(C₃H₈) = 2,0 mol et n₀(O₂) = 8,0 mol. La transformation est totale.",
+      "Dans un réchaud, le propane C₃H₈(g) brûle dans le dioxygène O₂(g). Il se forme du dioxyde de carbone et de l'eau :\nC₃H₈(g) + 5 O₂(g) → 3 CO₂(g) + 4 H₂O(g)\nÀ l'état initial : nᵢ(C₃H₈) = 2,0 mol et nᵢ(O₂) = 8,0 mol. La transformation est totale.",
     question: "Dresser le tableau d'avancement, déterminer le réactif limitant et faire le bilan de matière à l'état final.",
     etapes: [
       {
         titre: "Le tableau d'avancement",
         consigne: "Écris les lignes « état initial » et « en cours » (avancement x, en mol).",
         attendu:
-          "État initial (x = 0) : n(C₃H₈) = 2,0 ; n(O₂) = 8,0 ; n(CO₂) = 0 ; n(H₂O) = 0.\nEn cours (x) : 2,0 − x ; 8,0 − 5x ; 3x ; 4x.",
+          "État initial (x = 0) : n(C₃H₈) = 2,0 ; n(O₂) = 8,0 ; n(CO₂) = 0 ; n(H₂O) = 0.\nÉtat en cours (x) : 2,0 − x ; 8,0 − 5x ; +3x ; +4x.",
         criteres: ["Quantités initiales justes, produits à 0", "Coefficients 5, 3 et 4 devant x", "Signe − pour les réactifs, + pour les produits"],
         points: 2,
       },
@@ -176,7 +176,7 @@ export const PROBLEMES_AVANCEMENT: Probleme[] = [
         titre: "Le réactif limitant",
         consigne: "Fais une hypothèse par réactif, puis conclus.",
         attendu:
-          "Hypothèse 1 : si C₃H₈ est limitant, 2,0 − x_max = 0, soit x_max = 2,0 mol.\nHypothèse 2 : si O₂ est limitant, 8,0 − 5x_max = 0, soit x_max = {{8,0 // 5}} = 1,6 mol.\nLa plus petite valeur est l'avancement maximal : [[x_max = 1,6 mol]] ; ==le réactif limitant est le dioxygène.==",
+          "• Si C₃H₈ est le réactif limitant, alors d'après le tableau d'avancement, à l'état final : n_f(C₃H₈) = 0 = nᵢ(C₃H₈) − x_max, donc x_max = nᵢ(C₃H₈) = 2,0 mol.\n• Si O₂ est le réactif limitant, alors d'après le tableau d'avancement, à l'état final : n_f(O₂) = 0 = nᵢ(O₂) − 5x_max, donc x_max = {{nᵢ(O₂) // 5}} = {{8,0 // 5}} = 1,6 mol.\nLa plus petite valeur est l'avancement maximal : [[x_max = 1,6 mol]] ; ==le réactif limitant est le dioxygène.==",
         criteres: ["Deux hypothèses écrites", "x_max = 1,6 mol (la plus petite)", "O₂ désigné comme réactif limitant"],
         encadrer: true,
         points: 3,
@@ -201,9 +201,9 @@ export const PROBLEMES_AVANCEMENT: Probleme[] = [
     etapes: [
       {
         titre: "Les quantités initiales",
-        consigne: "Calcule n₀(Zn) et n₀(H⁺), en convertissant chaque unité.",
+        consigne: "Calcule nᵢ(Zn) et nᵢ(H⁺), en convertissant chaque unité.",
         attendu:
-          "Par définition, [[n = {{m // M}}]], avec m = 0,654 g et M = 65,4 g·mol⁻¹.\nA.N. : n₀(Zn) = {{0,654 // 65,4}} = __1,00 × 10⁻² mol__\nPar définition, [[n = C × V]], avec C = 0,100 mol·L⁻¹ et V = 50,0 mL = 50,0 × 10⁻³ L.\nA.N. : n₀(H⁺) = 0,100 × 50,0 × 10⁻³ = __5,00 × 10⁻³ mol__",
+          "Par définition, [[n = {{m // M}}]], avec m = 0,654 g et M = 65,4 g·mol⁻¹.\nA.N. : nᵢ(Zn) = {{0,654 // 65,4}} = __1,00 × 10⁻² mol__\nPar définition, [[n = C × V]], avec C = 0,100 mol·L⁻¹ et V = 50,0 mL = 50,0 × 10⁻³ L.\nA.N. : nᵢ(H⁺) = 0,100 × 50,0 × 10⁻³ = __5,00 × 10⁻³ mol__",
         criteres: ["n = m / M pour le zinc", "V converti en litres", "Deux résultats justes, 3 c.s."],
         encadrer: true,
         points: 2,
@@ -212,7 +212,7 @@ export const PROBLEMES_AVANCEMENT: Probleme[] = [
         titre: "Le réactif limitant",
         consigne: "Une hypothèse par réactif.",
         attendu:
-          "Hypothèse 1 : si Zn est limitant, 1,00 × 10⁻² − x_max = 0, soit x_max = 1,00 × 10⁻² mol.\nHypothèse 2 : si H⁺ est limitant, 5,00 × 10⁻³ − 2x_max = 0, soit x_max = {{5,00 × 10⁻³ // 2}} = 2,50 × 10⁻³ mol.\n[[x_max = 2,50 × 10⁻³ mol]] : ==les ions H⁺ sont le réactif limitant.==",
+          "• Si Zn est le réactif limitant, alors d'après le tableau d'avancement, à l'état final : n_f(Zn) = 0 = nᵢ(Zn) − x_max, donc x_max = nᵢ(Zn) = 1,00 × 10⁻² mol.\n• Si H⁺ est le réactif limitant, alors d'après le tableau d'avancement, à l'état final : n_f(H⁺) = 0 = nᵢ(H⁺) − 2x_max, donc x_max = {{nᵢ(H⁺) // 2}} = {{5,00 × 10⁻³ // 2}} = 2,50 × 10⁻³ mol.\n[[x_max = 2,50 × 10⁻³ mol]] : ==les ions H⁺ sont le réactif limitant.==",
         criteres: ["Le coefficient 2 de H⁺ pris en compte", "x_max = 2,50 × 10⁻³ mol", "H⁺ limitant"],
         encadrer: true,
         points: 3,
@@ -229,8 +229,8 @@ export const PROBLEMES_AVANCEMENT: Probleme[] = [
         titre: "Le mélange stœchiométrique",
         consigne: "Quel volume d'acide faudrait-il pour que le mélange initial soit stœchiométrique ?",
         attendu:
-          "Mélange stœchiométrique : {{n₀(Zn) // 1}} = {{n₀(H⁺) // 2}}, donc n₀(H⁺) = 2 × n₀(Zn) = 2,00 × 10⁻² mol.\nOr n = C × V, donc [[V = {{n₀(H⁺) // C}}]].\nA.N. : V = {{2,00 × 10⁻² // 0,100}} = 0,200 L = __200 mL__",
-        criteres: ["Égalité des rapports n₀ / coefficient", "n₀(H⁺) = 2,00 × 10⁻² mol", "V = 200 mL"],
+          "Mélange stœchiométrique : {{nᵢ(Zn) // 1}} = {{nᵢ(H⁺) // 2}}, donc nᵢ(H⁺) = 2 × nᵢ(Zn) = 2,00 × 10⁻² mol.\nOr n = C × V, donc [[V = {{nᵢ(H⁺) // C}}]].\nA.N. : V = {{2,00 × 10⁻² // 0,100}} = 0,200 L = __200 mL__",
+        criteres: ["Égalité des rapports nᵢ / coefficient", "nᵢ(H⁺) = 2,00 × 10⁻² mol", "V = 200 mL"],
         encadrer: true,
         points: 3,
       },
@@ -245,11 +245,11 @@ export const CALCULS_AVANCEMENT: Calcul[] = [
     id: "calc-avancement-aluminium",
     titre: "Dihydrogène formé par l'aluminium",
     enonce:
-      "L'aluminium réagit avec les ions H⁺ (équation de la synthèse du cours) :\n2 Al(s) + 6 H⁺(aq) → 2 Al³⁺(aq) + 3 H₂(g)\nÀ l'état initial : n₀(Al) = {nA} mmol et n₀(H⁺) = {nH} mmol. La transformation est totale.",
+      "L'aluminium réagit avec les ions H⁺ (équation de la synthèse du cours) :\n2 Al(s) + 6 H⁺(aq) → 2 Al³⁺(aq) + 3 H₂(g)\nÀ l'état initial : nᵢ(Al) = {nA} mmol et nᵢ(H⁺) = {nH} mmol. La transformation est totale.",
     question: "Trouve le réactif limitant, puis calcule la quantité de dihydrogène formée n_f(H₂), en mmol.",
     variables: [
       // Le réactif limitant change selon le tirage (évaluation exigeante, tour 1, P16) :
-      // n₀(Al)/2 va de 1,0 à 2,0 mmol, n₀(H⁺)/6 de 1,0 à 3,0 mmol.
+      // nᵢ(Al)/2 va de 1,0 à 2,0 mmol, nᵢ(H⁺)/6 de 1,0 à 3,0 mmol.
       { nom: "nA", min: 2.0, max: 4.0, pas: 0.1 },
       { nom: "nH", min: 6.0, max: 18.0, pas: 0.1 },
     ],
@@ -259,7 +259,7 @@ export const CALCULS_AVANCEMENT: Calcul[] = [
     unite: "mmol",
     unitesProposees: ["mmol", "mol", "g", "mol·L⁻¹"],
     methode:
-      "Hypothèse 1 : si Al est limitant, {nA} − 2x_max = 0, soit x_max = {{{nA} // 2}} mmol.\nHypothèse 2 : si H⁺ est limitant, {nH} − 6x_max = 0, soit x_max = {{{nH} // 6}} mmol.\nx_max est la plus petite des deux valeurs : le réactif de cette hypothèse est le réactif limitant (compare-les toi-même).\nD'après le tableau, n_f(H₂) = 3x_max.\nA.N. : n_f(H₂) = 3 × x_max = {resultat} mmol (avec la plus petite des deux valeurs de x_max).",
+      "• Si Al est le réactif limitant, à l'état final : n_f(Al) = 0 = {nA} − 2x_max, donc x_max = {{{nA} // 2}} mmol.\n• Si H⁺ est le réactif limitant, à l'état final : n_f(H⁺) = 0 = {nH} − 6x_max, donc x_max = {{{nH} // 6}} mmol.\nx_max est la plus petite des deux valeurs : le réactif de cette hypothèse est le réactif limitant (compare-les toi-même).\nD'après le tableau, n_f(H₂) = 3x_max.\nA.N. : n_f(H₂) = 3 × x_max = {resultat} mmol (avec la plus petite des deux valeurs de x_max).",
   },
   {
     id: "calc-avancement-stoechio",
@@ -278,7 +278,7 @@ export const CALCULS_AVANCEMENT: Calcul[] = [
     unite: "mL",
     unitesProposees: ["mL", "L", "mol", "g"],
     methode:
-      "Mélange stœchiométrique : {{n₀(Zn) // 1}} = {{n₀(H⁺) // 2}}, donc n₀(H⁺) = 2 × n₀(Zn).\nOr n₀(Zn) = {{m // M}} et n₀(H⁺) = C × V, donc C × V = {{2m // M}}, d'où V = {{2m // M × C}}.\nA.N. : V = {{2 × {m} // 65,4 × {C}}} = {resultat} × 10⁻³ L = {resultat} mL.",
+      "Mélange stœchiométrique : {{nᵢ(Zn) // 1}} = {{nᵢ(H⁺) // 2}}, donc nᵢ(H⁺) = 2 × nᵢ(Zn).\nOr nᵢ(Zn) = {{m // M}} et nᵢ(H⁺) = C × V, donc C × V = {{2m // M}}, d'où V = {{2m // M × C}}.\nA.N. : V = {{2 × {m} // 65,4 × {C}}} = {resultat} × 10⁻³ L = {resultat} mL.",
   },
 ];
 
@@ -286,7 +286,7 @@ export const CALCULS_AVANCEMENT: Calcul[] = [
 
 export const PHYSIQUE_AVANCEMENT: ChapitrePublie = {
   id: "pc-1re-chap3-avancement",
-  version: 5,
+  version: 6,
   matiere,
   titre: "Chap. 3 · Description de l'évolution d'un système chimique",
   documents: [],
@@ -298,16 +298,16 @@ export const PHYSIQUE_AVANCEMENT: ChapitrePublie = {
     { recto: "Avancement x d'une réaction", verso: "Grandeur en mol qui décrit l'évolution des quantités de matière : c'est la quantité de matière consommée (réactif) ou formée (produit) si son coefficient stœchiométrique valait 1. Nul à l'état initial." },
     { recto: "Tableau d'avancement", verso: "Tableau qui donne l'évolution des quantités de matière des réactifs et des produits, de l'état initial à l'état final, en fonction de l'avancement x. Première ligne : l'équation ajustée.", schema: SCHEMA_TABLEAU },
     { recto: "Quelles sont les trois lignes d'état d'un tableau d'avancement ?", verso: "L'état initial (x = 0), l'état en cours de transformation (x), l'état final (x = x_f)." },
-    { recto: "Dans un tableau d'avancement, que signifient les signes « − » et « + » ?", verso: "« − » : les quantités des réactifs diminuent (n₀ − a·x) ; « + » : celles des produits augmentent (0 + c·x)." },
+    { recto: "Dans un tableau d'avancement, que signifient les signes « − » et « + » ?", verso: "« − » : les quantités des réactifs diminuent (nᵢ − a·x) ; « + » : celles des produits augmentent (+c·x)." },
     { recto: "Quand écrit-on « excès » dans un tableau d'avancement ?", verso: "Quand une espèce est en très large excès devant les autres, comme l'eau quand les réactifs sont en solution aqueuse." },
     { recto: "Avancement final x_f", verso: "L'avancement mesuré lorsqu'il n'y a plus aucune évolution du système." },
     { recto: "Réactif limitant", verso: "Le réactif entièrement consommé à l'état final : celui pour lequel la valeur de l'avancement maximal est la plus petite." },
     { recto: "Avancement maximal x_max", verso: "La plus petite valeur de l'avancement pour laquelle la quantité finale de l'un des réactifs est nulle, compte tenu des coefficients stœchiométriques." },
-    { recto: "Comment trouve-t-on le réactif limitant et x_max ?", verso: "Une hypothèse par réactif : si A est limitant, n₀(A) − a·x_max = 0, soit x_max = n₀(A)/a ; idem pour B. La plus petite valeur est x_max, et son réactif est le réactif limitant.", schema: SCHEMA_HYPOTHESES, horsQuiz: true },
+    { recto: "Comment trouve-t-on le réactif limitant et x_max ?", verso: "Une hypothèse par réactif : « Si A est le réactif limitant, alors d'après le tableau d'avancement, à l'état final : n_f(A) = 0 = nᵢ(A) − a·x_max, donc x_max = nᵢ(A)/a » ; idem pour B. La plus petite valeur est x_max, et son réactif est le réactif limitant.", schema: SCHEMA_HYPOTHESES, horsQuiz: true },
     { recto: "Transformation totale", verso: "Elle s'arrête quand le réactif limitant est entièrement consommé : x_f = x_max. Équation écrite avec une flèche →." },
     { recto: "Transformation limitée", verso: "Elle s'arrête avant que les réactifs soient entièrement consommés : x_f < x_max, pas de réactif limitant. Équation écrite avec une double flèche ⇄." },
     { recto: "Comment savoir si une transformation est totale ou limitée ?", verso: "On compare l'avancement final mesuré x_f à l'avancement maximal x_max : x_f = x_max, totale ; x_f < x_max, limitée." },
-    { recto: "Mélange stœchiométrique", verso: "Les quantités initiales des réactifs sont dans les mêmes proportions que leurs coefficients stœchiométriques : n₀(A)/a = n₀(B)/b. Si la transformation est totale, les deux réactifs sont limitants." },
+    { recto: "Mélange stœchiométrique", verso: "Les quantités initiales des réactifs sont dans les mêmes proportions que leurs coefficients stœchiométriques : nᵢ(A)/a = nᵢ(B)/b. Si la transformation est totale, les deux réactifs sont limitants." },
     { recto: "Dans un mélange stœchiométrique, que reste-t-il des réactifs à l'état final ?", verso: "Si la transformation est totale, rien : les deux réactifs sont entièrement consommés, n_f(A) = n_f(B) = 0 mol." },
   ],
   fiche: {
@@ -324,7 +324,7 @@ export const PHYSIQUE_AVANCEMENT: ChapitrePublie = {
         titre: "II. Le tableau d'avancement",
         points: [
           { t: "==Le tableau d'avancement donne l'évolution des quantités de matière des réactifs et des produits, de l'état initial à l'état final, en fonction de x.==", n: 1, schema: SCHEMA_TABLEAU },
-          { t: "Première ligne : l'équation ajustée. Puis trois lignes : état initial (x = 0), en cours (x), état final (x_f). Réactif : n₀ − a·x ; produit : 0 + c·x (le coefficient devant x est le coefficient stœchiométrique).", n: 1 },
+          { t: "Première ligne : l'équation ajustée. Puis trois lignes : état initial (x = 0), en cours (x), état final (x_f). Réactif : nᵢ − a·x ; produit : +c·x (le coefficient devant x est le coefficient stœchiométrique). Une espèce en très large excès (l'eau, les ions H⁺ d'un milieu acide) : on écrit « excès » dans ses cases.", n: 1 },
           { t: "Une espèce en très large excès (l'eau des solutions aqueuses) : on écrit « excès » dans ses cases.", n: 3 },
           { t: "Il permet un bilan de matière à tout instant : la composition du système à l'état initial, en cours ou à l'état final.", n: 2 },
           { t: "Le nombre 1 devant une espèce n'est généralement pas écrit dans l'équation.", n: 4 },
@@ -334,7 +334,7 @@ export const PHYSIQUE_AVANCEMENT: ChapitrePublie = {
         titre: "III. Le réactif limitant",
         points: [
           { t: "Le réactif limitant est entièrement consommé à l'état final. ==Le réactif limitant est celui pour lequel la valeur de l'avancement maximal est la plus petite.==", n: 1 },
-          { t: "Méthode : une hypothèse par réactif. Si A est limitant, n₀(A) − a·x_max = 0, soit x_max = {{n₀(A) // a}} ; si B est limitant, x_max = {{n₀(B) // b}}. ==La plus petite des deux valeurs est x_max.==", n: 1, schema: SCHEMA_HYPOTHESES },
+          { t: "Méthode : une hypothèse par réactif, avec la phrase du prof : « Si A est le réactif limitant, alors d'après le tableau d'avancement, à l'état final : n_f(A) = 0 = nᵢ(A) − a·x_max, donc x_max = {{nᵢ(A) // a}} ». Idem pour B : x_max = {{nᵢ(B) // b}}. ==La plus petite des deux valeurs est x_max.==", n: 1, schema: SCHEMA_HYPOTHESES },
           { t: "Exemple du cours : avec 1,0 mmol de I₂ et 4,0 mmol de S₂O₃²⁻, hypothèse 1 : x_max = 1,0 mmol ; hypothèse 2 : 4,0 − 2x_max = 0, x_max = 2,0 mmol. Donc x_max = 1,0 mmol et le diiode est le réactif limitant.", n: 2 },
           { t: "Connaître x_max permet de faire le bilan de matière : on remplace x par x_max dans la dernière ligne.", n: 2 },
           { t: "Piège : ne pas comparer directement les quantités initiales. Il faut tenir compte des coefficients (diviser par a et b).", n: 3 },
@@ -351,7 +351,7 @@ export const PHYSIQUE_AVANCEMENT: ChapitrePublie = {
       {
         titre: "V. Le mélange stœchiométrique",
         points: [
-          { t: "==Pour a A + b B → c C + d D, le mélange initial est stœchiométrique si {{n₀(A) // a}} = {{n₀(B) // b}}== : les quantités initiales sont dans les mêmes proportions que les coefficients.", n: 1 },
+          { t: "==Pour a A + b B → c C + d D, le mélange initial est stœchiométrique si {{nᵢ(A) // a}} = {{nᵢ(B) // b}}== : les quantités initiales sont dans les mêmes proportions que les coefficients.", n: 1 },
           { t: "Les deux réactifs sont alors limitants : à l'état final, n_f(A) = n_f(B) = 0 mol.", n: 1 },
           { t: "Les mélanges stœchiométriques serviront au chap. 5 pour les titrages.", n: 4 },
         ],
@@ -360,13 +360,13 @@ export const PHYSIQUE_AVANCEMENT: ChapitrePublie = {
     aRetenir: ["avancement x (mol)", "tableau d'avancement", "x_f", "réactif limitant", "x_max", "transformation totale", "transformation limitée", "mélange stœchiométrique"],
   },
   exercices: [
-    { question: "Pour la réaction 2 H₂ + O₂ → 2 H₂O, quelle est la quantité de H₂ en cours de transformation, si n₀(H₂) = 3,0 mol ?", choix: ["3,0 − x", "3,0 − 2x", "3,0 + 2x", "2x"], bonneReponse: 1, explication: "Le coefficient stœchiométrique de H₂ est 2, et c'est un réactif : sa quantité diminue de 2x." },
+    { question: "Pour la réaction 2 H₂ + O₂ → 2 H₂O, quelle est la quantité de H₂ en cours de transformation, si nᵢ(H₂) = 3,0 mol ?", choix: ["3,0 − x", "3,0 − 2x", "3,0 + 2x", "2x"], bonneReponse: 1, explication: "Le coefficient stœchiométrique de H₂ est 2, et c'est un réactif : sa quantité diminue de 2x." },
     { question: "Pour la réaction 2 H₂ + O₂ → 2 H₂O, quelle est la quantité d'eau formée en cours de transformation (pas d'eau au départ) ?", choix: ["0 + x", "0 + 2x", "2,0 − 2x", "0 − 2x"], bonneReponse: 1, explication: "L'eau est un produit de coefficient 2 : 0 + 2x." },
-    { question: "N₂ + 3 H₂ → 2 NH₃ avec n₀(N₂) = 2,0 mol et n₀(H₂) = 4,5 mol. Que vaut x_max ?", choix: ["1,5 mol", "2,0 mol", "4,5 mol", "3,0 mol"], bonneReponse: 0, explication: "Hypothèse 1 : 2,0 − x_max = 0, x_max = 2,0 mol. Hypothèse 2 : 4,5 − 3x_max = 0, x_max = 1,5 mol. La plus petite : 1,5 mol, H₂ est limitant." },
-    { question: "N₂ + 3 H₂ → 2 NH₃ avec n₀(N₂) = 2,0 mol et n₀(H₂) = 4,5 mol. Quel est le réactif limitant ?", choix: ["N₂", "H₂", "NH₃", "Aucun"], bonneReponse: 1, explication: "H₂ donne la plus petite valeur de x_max (1,5 mol), alors qu'il y en a plus au départ : il faut tenir compte du coefficient 3." },
-    { question: "Pour a A + b B → c C + d D, quelle égalité définit un mélange stœchiométrique ?", choix: ["n₀(A) = n₀(B)", "n₀(A)/a = n₀(B)/b", "a·n₀(A) = b·n₀(B)", "n₀(A) + n₀(B) = a + b"], bonneReponse: 1, explication: "Les quantités initiales sont dans les mêmes proportions que les coefficients stœchiométriques." },
+    { question: "N₂ + 3 H₂ → 2 NH₃ avec nᵢ(N₂) = 2,0 mol et nᵢ(H₂) = 4,5 mol. Que vaut x_max ?", choix: ["1,5 mol", "2,0 mol", "4,5 mol", "3,0 mol"], bonneReponse: 0, explication: "Hypothèse 1 : 2,0 − x_max = 0, x_max = 2,0 mol. Hypothèse 2 : 4,5 − 3x_max = 0, x_max = 1,5 mol. La plus petite : 1,5 mol, H₂ est limitant." },
+    { question: "N₂ + 3 H₂ → 2 NH₃ avec nᵢ(N₂) = 2,0 mol et nᵢ(H₂) = 4,5 mol. Quel est le réactif limitant ?", choix: ["N₂", "H₂", "NH₃", "Aucun"], bonneReponse: 1, explication: "H₂ donne la plus petite valeur de x_max (1,5 mol), alors qu'il y en a plus au départ : il faut tenir compte du coefficient 3." },
+    { question: "Pour a A + b B → c C + d D, quelle égalité définit un mélange stœchiométrique ?", choix: ["nᵢ(A) = nᵢ(B)", "nᵢ(A)/a = nᵢ(B)/b", "a·nᵢ(A) = b·nᵢ(B)", "nᵢ(A) + nᵢ(B) = a + b"], bonneReponse: 1, explication: "Les quantités initiales sont dans les mêmes proportions que les coefficients stœchiométriques." },
     { question: "On mesure x_f = 0,67 mol alors que x_max = 1,0 mol. La transformation est :", choix: ["totale", "limitée", "stœchiométrique", "impossible"], bonneReponse: 1, explication: "x_f < x_max : la transformation est limitée, elle s'arrête avant que les réactifs soient entièrement consommés." },
-    { type: "vraiFaux", affirmation: "Le réactif limitant est toujours celui dont la quantité initiale est la plus petite.", vrai: false, explication: "Il faut tenir compte des coefficients : c'est celui qui donne la plus petite valeur de x_max = n₀ / coefficient." },
+    { type: "vraiFaux", affirmation: "Le réactif limitant est toujours celui dont la quantité initiale est la plus petite.", vrai: false, explication: "Il faut tenir compte des coefficients : c'est celui qui donne la plus petite valeur de x_max = nᵢ / coefficient." },
     { type: "vraiFaux", affirmation: "À l'état initial, l'avancement est nul.", vrai: true, explication: "x = 0 à t = 0." },
     { type: "vraiFaux", affirmation: "Dans un mélange stœchiométrique, si la transformation est totale, les deux réactifs sont limitants.", vrai: true, explication: "Ils sont tous les deux entièrement consommés à l'état final." },
     { type: "vraiFaux", affirmation: "L'avancement s'exprime en mol·L⁻¹.", vrai: false, explication: "L'avancement est une quantité de matière : il s'exprime en mole (mol), ou en mmol." },
@@ -375,7 +375,7 @@ export const PHYSIQUE_AVANCEMENT: ChapitrePublie = {
     { type: "trou", texte: "Le réactif entièrement consommé à l'état final s'appelle le réactif ___.", reponses: ["limitant"], explication: "C'est celui qui donne la plus petite valeur de x_max." },
     { type: "trou", texte: "Quand l'eau est le solvant, on n'écrit pas de nombre dans ses cases du tableau d'avancement, mais « en ___ ».", reponses: ["excès", "exces"], explication: "C'est le cas des réactions en solution aqueuse." },
     { type: "ordre", consigne: "Remets dans l'ordre les étapes pour faire un bilan de matière.", elements: ["Écrire l'équation ajustée", "Remplir l'état initial", "Écrire l'état en cours en fonction de x", "Faire une hypothèse par réactif", "Garder la plus petite valeur : x_max", "Remplacer x par x_max dans l'état final"], explication: "Le tableau d'abord, puis le réactif limitant, puis le bilan." },
-    { type: "ouverte", question: "CH₄ + 2 O₂ → CO₂ + 2 H₂O, avec n₀(CH₄) = 1,5 mol et n₀(O₂) = 2,0 mol. Trouve le réactif limitant et fais le bilan de matière (transformation totale).", corrige: "Hypothèse 1 : 1,5 − x_max = 0, x_max = 1,5 mol. Hypothèse 2 : 2,0 − 2x_max = 0, x_max = 1,0 mol. Donc x_max = 1,0 mol, le dioxygène est limitant. Bilan : n_f(CH₄) = 1,5 − 1,0 = 0,5 mol ; n_f(O₂) = 0 mol ; n_f(CO₂) = 1,0 mol ; n_f(H₂O) = 2 × 1,0 = 2,0 mol." },
-    { type: "ouverte", question: "Fe + 2 H⁺ → Fe²⁺ + H₂ avec n₀(Fe) = 0,20 mol. Quelle quantité d'ions H⁺ faut-il pour un mélange stœchiométrique ?", corrige: "Mélange stœchiométrique : n₀(Fe)/1 = n₀(H⁺)/2, donc n₀(H⁺) = 2 × 0,20 = 0,40 mol." },
+    { type: "ouverte", question: "CH₄ + 2 O₂ → CO₂ + 2 H₂O, avec nᵢ(CH₄) = 1,5 mol et nᵢ(O₂) = 2,0 mol. Trouve le réactif limitant et fais le bilan de matière (transformation totale).", corrige: "Hypothèse 1 : 1,5 − x_max = 0, x_max = 1,5 mol. Hypothèse 2 : 2,0 − 2x_max = 0, x_max = 1,0 mol. Donc x_max = 1,0 mol, le dioxygène est limitant. Bilan : n_f(CH₄) = 1,5 − 1,0 = 0,5 mol ; n_f(O₂) = 0 mol ; n_f(CO₂) = 1,0 mol ; n_f(H₂O) = 2 × 1,0 = 2,0 mol." },
+    { type: "ouverte", question: "Fe + 2 H⁺ → Fe²⁺ + H₂ avec nᵢ(Fe) = 0,20 mol. Quelle quantité d'ions H⁺ faut-il pour un mélange stœchiométrique ?", corrige: "Mélange stœchiométrique : nᵢ(Fe)/1 = nᵢ(H⁺)/2, donc nᵢ(H⁺) = 2 × 0,20 = 0,40 mol." },
   ],
 };
