@@ -1,5 +1,6 @@
 "use client";
 
+import { donneesDe } from "@/lib/donnees";
 import { useEffect, useState, type ReactNode } from "react";
 import { AvecBrouillon } from "@/components/Brouillon";
 import { AnimatePresence, motion } from "motion/react";
@@ -268,7 +269,7 @@ function LecteurEtapes({
   };
 
   return (
-    <AvecBrouillon cle={`pb-${probleme.id}${developpe ? "-dev" : ""}`}>
+    <AvecBrouillon cle={`pb-${probleme.id}${developpe ? "-dev" : ""}`} donnees={donneesDe(probleme.enonce, probleme.question)}>
     <div className="mx-auto max-w-[680px]">
       <div className="mb-4 flex items-center gap-3">
         <div className="flex flex-1 gap-1.5" aria-hidden>

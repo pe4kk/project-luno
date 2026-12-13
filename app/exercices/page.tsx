@@ -1,5 +1,6 @@
 "use client";
 
+import { donneesDe } from "@/lib/donnees";
 import { Suspense, useEffect, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import { prochainDstDe, trierParDst } from "@/lib/revision";
@@ -134,7 +135,10 @@ function ModeSerie({
     };
     const explication = "explication" in q ? q.explication : "";
     return (
-      <AvecBrouillon cle={`serie-${origine.id}-${index}`}>
+      <AvecBrouillon
+        cle={`serie-${origine.id}-${index}`}
+        donnees={donneesDe("question" in q ? q.question : "", "affirmation" in q ? q.affirmation : "", "texte" in q ? q.texte : "")}
+      >
       <div className="mx-auto max-w-[640px]">
         <div className="mb-4 flex items-center gap-3">
           <div className="h-2 flex-1 overflow-hidden rounded-full bg-line">

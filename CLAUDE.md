@@ -593,6 +593,11 @@ fiches de révision ; le slider règle la longueur de la fiche.
     « Suivante », 2026-11-15). Ordinateur (≥ 1024 px) : panneau collant à droite de la question.
     Un brouillon par question, en mémoire seulement, jamais noté ; une nouvelle
     séance repart d'une feuille blanche.
+    **Touches des données** (2026-12-13, demandé) : la calculette montre une touche par donnée de l'énoncé
+    (`donneesDe()` de `lib/donnees.ts` : « C = 2,00 × 10⁻² mol·L⁻¹ », ou une valeur sans nom avec une vraie unité,
+    « 1,5 t ») ; elle écrit la valeur **telle quelle, sans conversion** (c'est à l'élève de faire ×10⁻³), entre
+    parenthèses si elle a une puissance de 10. Branché sur Calculs, Rédiger, Interro blanche et Série (pas les Exos types,
+    qui n'ont pas de brouillon).
     Les touches de la calculatrice écrivent au curseur (vu sur son iPhone le
     2026-11-12 : elles écrivaient toujours à la fin ; le 2026-12-12, ⌫ effaçait encore à la fin : la position est
     maintenant lue dans le champ au moment de la touche, et suivie par `selectionchange` et au blur) ; en-tête en icônes seules

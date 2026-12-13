@@ -1,5 +1,6 @@
 "use client";
 
+import { donneesDe } from "@/lib/donnees";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { prochainDstDe, trierParDst } from "@/lib/revision";
 import { compteARebours } from "@/lib/dates";
@@ -661,6 +662,13 @@ export function ModeInterro({
     <AvecBrouillon
       cle={`interro-${debut}-${index}`}
       cs={q.type === "calcul" ? q.version.cs : undefined}
+      donnees={
+        q.type === "calcul"
+          ? donneesDe(...[q.calcul.enonce, q.calcul.question].map((t) => t.replace(/\{(\w+)\}/g, (m, k) => q.version.textes[k] ?? m)))
+          : q.type === "tableau"
+            ? donneesDe(q.enonce)
+            : undefined
+      }
       versAN={
         q.type === "calcul"
           ? (t) => setReponses((rs) => rs.map((x, i) => (i === index ? { ...x, texte: t } : x)))

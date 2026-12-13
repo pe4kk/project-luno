@@ -1,5 +1,6 @@
 "use client";
 
+import type { Donnee } from "@/lib/donnees";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
@@ -60,11 +61,14 @@ export function AvecBrouillon({
   children,
   cs,
   versAN,
+  donnees,
 }: {
   cle: string;
   children: ReactNode;
   cs?: number;
   versAN?: (texte: string) => void;
+  /** Données de l'énoncé (`donneesDe()`) : une touche par donnée dans la calculette. */
+  donnees?: Donnee[];
 }) {
   const grand = useGrandEcran();
   const [ouvert, setOuvert] = useState(false);
@@ -107,7 +111,7 @@ export function AvecBrouillon({
   }, [ouvert, grand]);
   // Une séance = un jeu de brouillons : une nouvelle série repart d'une feuille blanche.
   const [seance] = useState(() => Math.random().toString(36).slice(2));
-  const panneau = <Panneau cle={`${seance}:${cle}`} cs={cs} versAN={versAN} fermer={() => setOuvert(false)} />;
+  const panneau = <Panneau cle={`${seance}:${cle}`} cs={cs} versAN={versAN} donnees={donnees} fermer={() => setOuvert(false)} />;
 
   return (
     <>
@@ -221,11 +225,13 @@ function Panneau({
   cle,
   cs,
   versAN,
+  donnees,
   fermer,
 }: {
   cle: string;
   cs?: number;
   versAN?: (texte: string) => void;
+  donnees?: Donnee[];
   fermer: () => void;
 }) {
   const [onglet, setOnglet] = useState<Onglet>("dessin");
@@ -277,7 +283,7 @@ function Panneau({
           <Notes key={cle} cle={cle} />
         ) : (
           // Une calculatrice par question : le nombre de c.s. revient à celui de l'exercice (tour 7, P11).
-          <Calculatrice key={cle} cs={cs} versAN={versAN} />
+          <Calculatrice key={cle} cs={cs} versAN={versAN} donnees={donnees} />
         )}
       </div>
     </div>
@@ -645,7 +651,12 @@ function afficher(x: number) {
   return Number(x.toPrecision(10)).toLocaleString("fr-FR", { maximumFractionDigits: 10 });
 }
 
-function Calculatrice({ cs, versAN }: { cs?: number; versAN?: (texte: string) => void }) {
+/** « 2,00×10^-2 » → « 2,00×10⁻² », pour l'étiquette d'une touche de donnée. */
+function enExposant(v: string) {
+  return v.replace(/\^(-?\d+)/, (_, e: string) => e.replace("-", "⁻").replace(/\d/g, (c) => "⁰¹²³⁴⁵⁶⁷⁸⁹"[Number(c)]));
+}
+
+function Calculatrice({ cs, versAN, donnees = [] }: { cs?: number; versAN?: (texte: string) => void; donnees?: Donnee[] }) {
   const [saisie, setSaisie] = useState("");
   const [res, setRes] = useState<number | null>(null);
   const [erreur, setErreur] = useState(false);
@@ -726,7 +737,7 @@ function Calculatrice({ cs, versAN }: { cs?: number; versAN?: (texte: string) =>
     aPoser.current = pos;
   };
 
-  const toucher = (mis: string) => {
+  const toucher = (mis: string, donnee = false) => {
     setEnvoye(false);
     if (mis === "=") return calculer();
     if (mis === "C") {
@@ -790,7 +801,7 @@ function Calculatrice({ cs, versAN }: { cs?: number; versAN?: (texte: string) =>
       return ecrire(avant + texte + apres, curseur, curseur);
     }
     // Multiplication écrite en toutes lettres : « 36Ans » se lirait mal.
-    const signe = /^(Ans|π|√\(|\()/.test(mis) && /[\d)²π]$/.test(avant) ? "×" : "";
+    const signe = (donnee || /^(Ans|π|√\(|\()/.test(mis)) && /[\d)²π]$/.test(avant) ? "×" : "";
     ecrire(avant + signe + mis + apres, debut + signe.length + mis.length, debut + signe.length + mis.length);
   };
   // Dénominateur encore vide : on rappelle comment y aller.
@@ -881,6 +892,31 @@ function Calculatrice({ cs, versAN }: { cs?: number; versAN?: (texte: string) =>
         <p className="mt-1.5 text-right text-[12.5px] text-muted">
           Numérateur fini ? Touche <strong className="text-ink">a/b</strong> pour passer au dénominateur.
         </p>
+      )}
+      {donnees.length > 0 && (
+        // Données de l'énoncé (demandé le 2026-12-13) : la valeur recopiée telle quelle, sans
+        // conversion ; entre parenthèses si elle a une puissance de 10 ou un signe (1÷C reste juste).
+        <div className="mt-2">
+          <p className="mb-1 text-[12px] font-semibold text-muted">Données de l&apos;énoncé · valeurs telles quelles, à toi de convertir</p>
+          <div className="flex flex-wrap gap-1.5">
+            {donnees.map((d) => (
+              <button
+                key={`${d.nom}|${d.valeur}|${d.unite}`}
+                type="button"
+                onPointerDown={(e) => e.preventDefault()}
+                onClick={() => toucher(/[×^−-]/.test(d.valeur) ? `(${d.valeur})` : d.valeur, true)}
+                aria-label={`Écrire ${d.nom ? `${d.nom}, ` : ""}${d.valeur.replace("^", " puissance ")}${d.unite ? ` ${d.unite}` : ""}`}
+                className="inline-flex min-h-9 items-baseline gap-1.5 rounded-[10px] border border-accent/35 bg-accent-soft px-2.5 py-1 text-left text-accent active:bg-accent active:text-on-accent"
+              >
+                {d.nom && <span className="text-[15px] font-semibold">{d.nom}</span>}
+                <span className={d.nom ? "text-[12.5px] text-ink/75" : "text-[14px] font-semibold"}>
+                  {enExposant(d.valeur)}
+                  {d.unite && <span className="ml-1 text-muted">{d.unite}</span>}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
       )}
       <div className="mt-2 grid grid-cols-5 gap-1.5">
         {TOUCHES_CALC.map((t) => (

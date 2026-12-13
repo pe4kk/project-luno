@@ -1,5 +1,6 @@
 "use client";
 
+import { donneesDe } from "@/lib/donnees";
 import { useState } from "react";
 import { AvecBrouillon } from "@/components/Brouillon";
 import { motion } from "motion/react";
@@ -115,6 +116,7 @@ export function LecteurCalcul({ calcul, quitter }: { calcul: Calcul; quitter: ()
     <AvecBrouillon
       cle={`calc-${calcul.id}-${numero}`}
       cs={version.cs}
+      donnees={donneesDe(remplir(calcul.enonce, version), remplir(calcul.question, version))}
       versAN={(t) => {
         setValeur(t);
         setVerdict(null);
