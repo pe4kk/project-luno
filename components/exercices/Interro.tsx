@@ -189,7 +189,7 @@ export function ModeInterro({
           const choisi = melanger(
             (c.exercices ?? []).filter(
               (e): e is Extract<typeof e, { type: "ouverte" }> =>
-                "type" in e && e.type === "ouverte" && /^(Établis|Écris|Trouve|Équilibre|Calcule|Fais)/.test(e.question),
+                "type" in e && e.type === "ouverte" && /(^|\s)(Établis|Écris|Trouve|Équilibre|Calcule|Fais)\s/.test(e.question),
             ),
           )[0];
           return choisi ? [{ c, e: choisi }] : [];

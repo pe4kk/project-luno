@@ -36,6 +36,8 @@ const RACCOURCIS: [RegExp, string | ((...a: string[]) => string)][] = [
   [new RegExp(`(^|[^${LETTRE}-])sig(?=[^nm])`, "gi"), "$1Σ"],
   [/<=>/g, "⟺"],
   [/=>/g, "⇒"],
+  // Chimie (tour 6, P6) : « <-> » donne la double flèche des demi-équations.
+  [/<->/g, "⇄"],
   [/->/g, "→"],
   [/~=/g, "≈"],
   [/!=/g, "≠"],
@@ -46,6 +48,14 @@ const RACCOURCIS: [RegExp, string | ((...a: string[]) => string)][] = [
   // Prime : l'apostrophe typographique de l'iPhone (’) ou « prime » tapé après une lettre.
   [/’/g, "'"],
   [new RegExp(`([${LETTRE}₀-₉])prime(?![${LETTRE}])`, "g"), "$1'"],
+  // Charges d'un ion : « H^+ » → H⁺, « MnO_4^- » → MnO₄⁻, « Cu^2+ » → Cu²⁺ (« ^- » attend
+  // la frappe suivante : « ^-1 » doit pouvoir donner ⁻¹).
+  [/\^\+/g, "⁺"],
+  [/\^[-−](?=[^0-9])/g, "⁻"],
+  [/([A-Z][a-z]?[₀-₉]*)([²³])\+(?=[\s(=→⇄])/g, "$1$2⁺"],
+  [/([A-Z][a-z]?[₀-₉]*)([²³])[-−](?=[\s(=→⇄])/g, "$1$2⁻"],
+  // Électron : « 5 e- » → 5 e⁻ (à la frappe suivante).
+  [/(^|[\s+])(\d*\s?)e[-−](?=[\s=→⇄)])/g, "$1$2e⁻"],
   [/\^-1/g, "⁻¹"],
   [/\^-2/g, "⁻²"],
   [/\^2/g, "²"],
@@ -70,6 +80,9 @@ export const AIDE_RACCOURCIS: [string, string][] = [
   ["^-1", "⁻¹"],
   ["*", "·"],
   ["->", "→"],
+  ["<->", "⇄"],
+  ["e-", "e⁻"],
+  ["^+", "⁺"],
   ["a/b", "fraction"],
   ["Mprime", "M′"],
   ["M_i-1", "Mᵢ₋₁"],

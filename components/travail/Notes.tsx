@@ -583,7 +583,7 @@ function TexteNote({ texte, couleur }: { texte: string; couleur: string }) {
     <div className="flex flex-col gap-6 text-[15.5px] leading-relaxed sm:text-[16.5px]">
       {blocs
         .filter((b) => b.titre || b.lignes.length)
-        .map((b, i) => (
+        .map((b, i, visibles) => (
           <section key={i} className="grid gap-2.5">
             {b.titre && (
               <h3 className="flex items-center gap-3 font-display text-[19px] leading-tight" style={{ color: foncee }}>
@@ -591,7 +591,7 @@ function TexteNote({ texte, couleur }: { texte: string; couleur: string }) {
                   className="flex size-7 shrink-0 items-center justify-center rounded-full font-sans text-[12.5px] font-bold"
                   style={{ background: pastel(couleur, 24) }}
                 >
-                  {blocs.slice(0, i + 1).filter((x) => x.titre).length}
+                  {visibles.slice(0, i + 1).filter((x) => x.titre).length}
                 </span>
                 {majuscule(b.titre)}
               </h3>

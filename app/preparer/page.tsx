@@ -427,8 +427,13 @@ function Programme({ dst }: { dst: Dst }) {
           {titre(3, "Ton programme")}
           {liste.length === 0 ? (
             <p className="rounded-[18px] border border-dashed border-line px-5 py-4 text-[14.5px] text-muted">
-              Ces chapitres n&apos;ont pas encore de fiche, de définitions ni de flashcards. Envoie le cours à Claude
-              depuis le chapitre : le programme se remplira tout seul.
+              {joursAvant(dst.date) < 0 ? (
+                <>Cette éval est passée : plus de programme à suivre. Relis plutôt tes erreurs de la copie quand tu l&apos;auras
+                récupérée.</>
+              ) : (
+                <>Ces chapitres n&apos;ont pas encore de fiche, de définitions ni de flashcards. Envoie le cours à Claude
+                depuis le chapitre : le programme se remplira tout seul.</>
+              )}
             </p>
           ) : (
             <div className="flex flex-col gap-4">
@@ -595,8 +600,18 @@ function Programme({ dst }: { dst: Dst }) {
                     Si tu as plus de temps · {pluriel(facultatives.length, "étape")}, environ{" "}
                     {dureeLisible(facultatives.reduce((n, e) => n + e.minutes, 0))}
                     <span className="mt-0.5 block text-[13px] font-normal text-muted">
-                      Pas dans ton temps choisi : {facultatives.slice(0, 3).map((e) => e.titre.replace(/ · Chap\. \d+ · .*$/, "").replace(/^\p{Lu}/u, (c) => c.toLowerCase())).join(", ")}
-                      {facultatives.length > 3 ? "…" : "."}
+                      Pas dans ton temps choisi :{" "}
+                      {(() => {
+                        // Sans le nom du chapitre, deux étapes peuvent se lire pareil : une seule fois.
+                        const noms = [
+                          ...new Set(
+                            facultatives.map((e) =>
+                              e.titre.replace(/ · Chap\. \d+ · .*$/, "").replace(/^\p{Lu}/u, (c) => c.toLowerCase()),
+                            ),
+                          ),
+                        ];
+                        return noms.slice(0, 3).join(", ") + (noms.length > 3 ? "…" : ".");
+                      })()}
                     </span>
                   </summary>
                   <ul className="mt-1">

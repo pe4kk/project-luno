@@ -16,12 +16,14 @@ import {
   Search,
   X,
   CalendarClock,
+  Quote,
 } from "lucide-react";
 import { useLuno } from "@/lib/store";
 import { distance, simplifier } from "@/lib/contenu";
 import { dateLongue } from "@/lib/dates";
 import { lienFichier, lienTravail } from "@/lib/liens";
 import { LECONS } from "@/contenu/lecons";
+import { DISSERTATIONS } from "@/contenu/dissertations";
 import { BoutonIcone, EnTete, classeSaisie, pluriel } from "@/components/ui";
 import { formule } from "@/components/Formule";
 
@@ -76,8 +78,14 @@ export default function Recherche() {
     // Une faute de frappe est tolérée sur les mots de six lettres et plus (« Robespiere »).
     const trouve = (...textes: string[]) => {
       const t = simplifier(textes.join(" "));
+      // « xmax » trouve « x_max », « vf » trouve « v_f » : une lettre seule colle au mot qui suit
+      // (tour 6, P11).
+      const colle = t.replace(/(^| )([a-z]) (?=[a-z0-9])/g, "$1$2");
       return mots.every(
-        (m) => t.includes(m) || (m.length >= 6 && t.split(" ").some((x) => Math.abs(x.length - m.length) <= 1 && distance(x, m) <= 1)),
+        (m) =>
+          t.includes(m) ||
+          colle.includes(m) ||
+          (m.length >= 6 && t.split(" ").some((x) => Math.abs(x.length - m.length) <= 1 && distance(x, m) <= 1)),
       );
     };
     const nomMatiere = (id: string) => matieres.find((m) => m.id === id);
@@ -198,6 +206,21 @@ export default function Recherche() {
       href: `/apprendre?l=${l.id}`,
     }));
 
+    // Citations des dissertations (Rimbaud…), dans l'onglet Bac de la matière Français.
+    const francais = matieres.find((m) => simplifier(m.nom) === "francais");
+    const gCitations: Resultat[] = francais
+      ? DISSERTATIONS.flatMap((d) =>
+          d.citations
+            .filter((c) => trouve(c.citation, c.poeme, c.procede, c.prouve, d.oeuvre))
+            .map((c, i) => ({
+              cle: `${d.id}-${i}-${c.citation}`,
+              titre: c.citation,
+              detail: `${c.poeme} · ${d.oeuvre} · ${c.prouve}`,
+              href: lienTravail({ m: francais.id, o: "bac", t: d.id, v: "citations" }),
+            })),
+        )
+      : [];
+
     return [
       { nom: "Matières et chapitres", icone: BookOpen, resultats: gChapitres },
       { nom: "Flashcards", icone: Layers, resultats: gCartes },
@@ -209,6 +232,7 @@ export default function Recherche() {
       { nom: "DST", icone: CalendarDays, resultats: gDsts },
       { nom: "À faire", icone: ListTodo, resultats: gTaches },
       { nom: "Leçons", icone: GraduationCap, resultats: gLecons },
+      { nom: "Citations", icone: Quote, resultats: gCitations },
     ]
       // Les correspondances exactes (sans accents) avant celles trouvées avec une faute tolérée :
       // « derivee » donnait d'abord « dérive » (tour 4, S15).

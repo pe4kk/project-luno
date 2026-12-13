@@ -210,7 +210,7 @@ export const CALCULS_OXYDOREDUCTION: Calcul[] = [
     unite: "mL",
     unitesProposees: ["mL", "L", "mol", "mol·L⁻¹"],
     methode:
-      "Mélange stœchiométrique : {{n(MnO₄⁻) // 1}} = {{n(Fe²⁺) // 5}}, donc C₂ × V₂ = {{C₁ × V₁ // 5}}, d'où V₂ = {{C₁ × V₁ // 5 × C₂}}.\nLes deux concentrations sont en 10⁻² mol·L⁻¹ : elles se simplifient, et V₂ sort dans l'unité de V₁ (mL).\nA.N. : V₂ = {{{Ca} × 10⁻² × {Va} // 5 × {Cb} × 10⁻²}} = {resultat} mL.",
+      "Mélange stœchiométrique : {{n(MnO₄⁻) // 1}} = {{n(Fe²⁺) // 5}}, donc C₂ × V₂ = {{C₁ × V₁ // 5}}, d'où V₂ = {{C₁ × V₁ // 5 × C₂}}.\nConversion avant le calcul : V₁ = {Va} mL = {Va} × 10⁻³ L.\nA.N. : V₂ = {{{Ca} × 10⁻² × {Va} × 10⁻³ // 5 × {Cb} × 10⁻²}} = {resultat} × 10⁻³ L = {resultat} mL.",
   },
   {
     id: "calc-oxydo-masse-cuivre",
@@ -234,7 +234,7 @@ export const CALCULS_OXYDOREDUCTION: Calcul[] = [
 
 export const PHYSIQUE_OXYDOREDUCTION: ChapitrePublie = {
   id: "pc-1re-chap4-oxydoreduction",
-  version: 3,
+  version: 4,
   matiere,
   titre: "Chap. 4 · Les réactions d'oxydoréduction",
   documents: [],
@@ -278,6 +278,7 @@ export const PHYSIQUE_OXYDOREDUCTION: ChapitrePublie = {
           { t: "Exemple du cours (Cr₂O₇²⁻/Cr³⁺) : 1. Cr₂O₇²⁻ ⇄ 2 Cr³⁺ ; 2. … ⇄ 2 Cr³⁺ + 7 H₂O ; 3. Cr₂O₇²⁻ + 14 H⁺ ⇄ 2 Cr³⁺ + 7 H₂O ; 4. + 6 e⁻ à gauche.", n: 2 },
           { t: "Vérifie les charges à la fin : à gauche 14 × (+1) + (−2) + 6 × (−1) = +6 ; à droite 2 × (+3) = +6. Les deux côtés doivent être égaux.", n: 3 },
           { t: "Les électrons se placent toujours du côté de l'oxydant : c'est lui qui les capte.", n: 3 },
+          { t: "Notation : ⇄ (ton cours écrit aussi « = ») pour la demi-équation d'un couple ; → quand on l'écrit dans le sens de la réaction, réactif à gauche, comme dans l'exemple du cours. Luno accepte les trois.", n: 4 },
           { t: "Pense aux états physiques : (aq) pour les ions et espèces dissoutes, (l) pour l'eau, (s) pour un solide comme Cu ou Zn.", n: 5 },
         ],
       },
@@ -334,6 +335,9 @@ export const PHYSIQUE_OXYDOREDUCTION: ChapitrePublie = {
     { type: "ordre", consigne: "Remets dans l'ordre les étapes pour établir une demi-équation électronique.", elements: ["Équilibrer les atomes autres que O et H", "Équilibrer les O en ajoutant H₂O(l)", "Équilibrer les H en ajoutant H⁺(aq)", "Équilibrer les charges en ajoutant des e⁻ du côté de l'oxydant"], explication: "Atomes, puis O, puis H, puis charges : c'est la méthode du cours." },
     { type: "ordre", consigne: "Remets dans l'ordre les étapes pour établir une équation d'oxydoréduction.", elements: ["Identifier les deux réactifs (Red₁ et Ox₂)", "Écrire les deux demi-équations avec le réactif à gauche", "Multiplier pour égaliser les électrons cédés et captés", "Additionner, puis simplifier si besoin"], explication: "La méthode du cours, en trois étapes, suivie de la simplification." },
     { type: "ouverte", question: "Établis la demi-équation électronique du couple SO₄²⁻(aq) / SO₂(aq).", corrige: "1. S équilibré. 2. 4 O à gauche, 2 à droite : + 2 H₂O à droite. 3. 4 H à droite : + 4 H⁺ à gauche. 4. Charges : −2 + 4 = +2 à gauche, 0 à droite : + 2 e⁻ à gauche.\nSO₄²⁻(aq) + 4 H⁺(aq) + 2 e⁻ ⇄ SO₂(aq) + 2 H₂O(l)." },
+    { type: "ouverte", question: "Établis la demi-équation électronique du couple NO₃⁻(aq) / NO(g).", corrige: "1. N équilibré. 2. 3 O à gauche, 1 à droite : + 2 H₂O à droite. 3. 4 H à droite : + 4 H⁺ à gauche. 4. Charges : −1 + 4 = +3 à gauche, 0 à droite : + 3 e⁻ à gauche.\nNO₃⁻(aq) + 4 H⁺(aq) + 3 e⁻ ⇄ NO(g) + 2 H₂O(l)." },
+    { type: "ouverte", question: "Établis la demi-équation électronique du couple O₂(g) / H₂O(l).", corrige: "1. Pas d'autre atome que O et H. 2. 2 O à gauche : 2 H₂O à droite. 3. 4 H à droite : + 4 H⁺ à gauche. 4. Charges : +4 à gauche, 0 à droite : + 4 e⁻ à gauche.\nO₂(g) + 4 H⁺(aq) + 4 e⁻ ⇄ 2 H₂O(l)." },
+    { type: "ouverte", question: "Le diiode I₂(aq) (couple I₂/I⁻) réagit avec les ions thiosulfate S₂O₃²⁻(aq) (couple S₄O₆²⁻/S₂O₃²⁻ : S₄O₆²⁻ + 2 e⁻ ⇄ 2 S₂O₃²⁻). Établis l'équation de la réaction.", corrige: "Réactifs : I₂ (oxydant) et S₂O₃²⁻ (réducteur).\nI₂(aq) + 2 e⁻ → 2 I⁻(aq)\n2 S₂O₃²⁻(aq) → S₄O₆²⁻(aq) + 2 e⁻\n2 électrons de chaque côté, on additionne :\nI₂(aq) + 2 S₂O₃²⁻(aq) → 2 I⁻(aq) + S₄O₆²⁻(aq).\nCharges : −4 à gauche, −2 − 2 = −4 à droite." },
     { type: "ouverte", question: "Explique la différence entre une demi-équation électronique et une équation-bilan d'oxydoréduction.", corrige: "La demi-équation lie l'oxydant et le réducteur d'un même couple et fait apparaître les électrons échangés. L'équation-bilan met en jeu deux couples, modélise la transformation chimique et ne fait pas apparaître les électrons, car ceux cédés par le réducteur sont tous captés par l'oxydant." },
     { type: "ouverte", question: "Les ions argent Ag⁺(aq) (couple Ag⁺/Ag) réagissent avec le cuivre Cu(s) (couple Cu²⁺/Cu). Établis l'équation de la réaction.", corrige: "Cu(s) → Cu²⁺(aq) + 2 e⁻ et Ag⁺(aq) + e⁻ → Ag(s), à multiplier par 2.\nCu(s) + 2 Ag⁺(aq) → Cu²⁺(aq) + 2 Ag(s). Le cuivre est oxydé, les ions argent sont réduits." },
   ],

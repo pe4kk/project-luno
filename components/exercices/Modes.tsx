@@ -10,7 +10,7 @@ import { encre, useLuno } from "@/lib/store";
 import type { Calcul, Chapitre, Probleme } from "@/lib/types";
 import { prochainDstDe, trierParDst } from "@/lib/revision";
 import { compteARebours } from "@/lib/dates";
-import { aDeuxModes, LecteurProbleme, resultatsRedige, vocabulaireDe } from "./Probleme";
+import { aDeuxModes, LecteurProbleme, resultatsRedige, vocabulaireDe, corrigesLus } from "./Probleme";
 import { LecteurCalcul } from "./Calcul";
 
 /** Liste des éléments (problèmes ou calculs) rangés par chapitre. */
@@ -91,7 +91,12 @@ export function ModeProblemes({
     if (!suivant) return null;
     const faits = resultatsRedige(redige);
     const tousSujets = chapitres.flatMap((c) => (c.problemes ?? []).map((p) => ({ p, c })));
-    return tousSujets.find(({ p }) => !faits[p.id] && !faits[`${p.id}-dev`]) ?? tousSujets[0] ?? null;
+    // Un sujet dont on a lu le corrigé complet n'est plus un sujet « blanc » (tour 6, P12).
+    const lus = corrigesLus();
+    const libre = ({ p }: { p: Probleme }) => !faits[p.id] && !faits[`${p.id}-dev`];
+    return (
+      tousSujets.find((x) => libre(x) && !lus.has(x.p.id)) ?? tousSujets.find(libre) ?? tousSujets[0] ?? null
+    );
   });
   useEffect(() => occupe(choix !== null), [choix, occupe]);
   if (choix)

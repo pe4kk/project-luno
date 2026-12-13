@@ -53,6 +53,32 @@ const MOTS_COURANTS = new Set("comment quelle quelles quels pourquoi qu'est entr
  * des dates. Une étape de rédaction doit en contenir pour compter (tour 4, S2 : du faux texte
  * avec « 1789 » obtenait 21/21).
  */
+/** Sujets dont l'élève a lu le corrigé complet (navigateur seulement) : « sujet suivant » les évite. */
+const CLE_LUS = "luno-corriges-lus";
+export function corrigesLus(): Set<string> {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(CLE_LUS) ?? "[]") as string[]);
+  } catch {
+    return new Set();
+  }
+}
+function noterCorrigeLu(id: string) {
+  try {
+    localStorage.setItem(CLE_LUS, JSON.stringify([...corrigesLus().add(id)]));
+  } catch {}
+}
+
+/** Part des suites de 5 mots de la copie qu'on retrouve telles quelles dans le corrigé. */
+function partRecopiee(copie: string, corrige: string) {
+  const mots = (t: string) => plat(t).split(/[^a-z0-9]+/).filter(Boolean);
+  const c = mots(copie);
+  if (c.length < 10) return 0;
+  const k = mots(corrige).join(" ");
+  let n = 0;
+  for (let i = 0; i + 5 <= c.length; i++) if (k.includes(c.slice(i, i + 5).join(" "))) n++;
+  return n / (c.length - 4);
+}
+
 export function vocabulaireDe(c: Chapitre): string[] {
   const textes = [
     ...c.flashcards.map((f) => f.recto),
@@ -180,6 +206,8 @@ function LecteurEtapes({
     if (mots.length < seuil(e)) return true;
     if (scientifique) return false;
     if (new Set(mots).size < mots.length * 0.5) return true;
+    // Recopier le corrigé n'est pas rédiger (tour 6, P12).
+    if (partRecopiee(reponses[i], `${e.attendu}\n${e.developpe?.attendu ?? ""}`) > 0.6) return true;
     if (/^Partie/.test(e.titre) && !/\b1[0-9]{3}\b|«/.test(reponses[i])) return true;
     // Des mots du cours : 3 dans une partie, 2 dans l'introduction ou la conclusion, 1 ailleurs.
     if (!vocabulaire.length) return false;
@@ -292,7 +320,14 @@ function LecteurEtapes({
           </p>
         )}
         {selecteur && (
-          <Bouton variante="contour" className="mt-3 w-full" onClick={() => setCorrige(!corrige)}>
+          <Bouton
+            variante="contour"
+            className="mt-3 w-full"
+            onClick={() => {
+              if (!corrige) noterCorrigeLu(probleme.id);
+              setCorrige(!corrige);
+            }}
+          >
             {corrige ? (
               <>
                 <PenLine size={16} /> Rédiger étape par étape
@@ -478,7 +513,7 @@ function LecteurEtapes({
             )}
             {etapesVides.length > 0 && (
               <p className="mt-2 text-[14px] leading-snug text-bad">
-                Non comptées (trop courtes, ou sans les mots du cours) : {etapesVides.join(", ")}.
+                Non comptées (trop courtes, sans les mots du cours, ou recopiées du corrigé) : {etapesVides.join(", ")}.
               </p>
             )}
             {manques.length === 0 ? (

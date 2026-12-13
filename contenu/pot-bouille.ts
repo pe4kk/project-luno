@@ -34,7 +34,7 @@ export const POT_BOUILLE: Oeuvre = {
       detail: "Un long couloir de chambres de domestiques, où montent l’escalier de service et les amants.",
     },
     { id: "4-rue", objet: "✒️", etage: 4, cote: "rue", nom: "4e étage, sur la rue", detail: "Un appartement modeste : plus de tapis rouge depuis le 3e." },
-    { id: "4-cour", objet: "📖", etage: 4, cote: "cour", nom: "4e étage, sur la cour", detail: "Le petit logement des Pichon et, au fond du couloir, la chambre d’Octave." },
+    { id: "4-cour", objet: "📖", etage: 4, cote: "cour", nom: "4e étage, sur la cour", detail: "Le petit logement des Pichon et, au fond du couloir, la chambre de garçon d’Octave (jusqu’au chap. XVI)." },
     { id: "3-rue", objet: "📐", etage: 3, cote: "rue", nom: "3e étage, sur la rue" },
     { id: "3-cour", objet: "🕯️", etage: 3, cote: "cour", nom: "3e étage, sur la cour", detail: "Appartement coupé en deux." },
     { id: "2-rue", persiennes: true, etage: 2, cote: "rue", nom: "2e étage, sur la rue", detail: "Le « grand appartement » des gens qu’on ne voit pas." },

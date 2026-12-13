@@ -436,7 +436,7 @@ export const EXOS_TYPES: Record<string, ExosTypes> = {
   "pc-1re-chap4-oxydoreduction": {
     types: [
       { id: "couple", court: "oxydant / réducteur", titre: "Reconnaître oxydant et réducteur, écrire le couple Ox/Red", rappel: "Oxydant : capte des électrons. Couple écrit Ox/Red." },
-      { id: "demi-simple", court: "demi-équation simple", titre: "Demi-équation d'un couple ion métallique / métal", rappel: "Cu²⁺(aq) + 2 e⁻ ⇄ Cu(s) : les électrons du côté de l'oxydant." },
+      { id: "demi-simple", court: "demi-équation simple", titre: "Demi-équation simple, sans O ni H (Cu²⁺/Cu, Fe³⁺/Fe²⁺)", rappel: "Cu²⁺(aq) + 2 e⁻ ⇄ Cu(s) : on équilibre les charges avec les e⁻, du côté de l'oxydant." },
       { id: "demi-acide", court: "demi-équation (milieu acide)", titre: "Demi-équation en milieu acide (H₂O, H⁺)", rappel: "1. atomes autres que O et H ; 2. O avec H₂O ; 3. H avec H⁺ ; 4. charges avec e⁻." },
       { id: "combiner", court: "équation-bilan", titre: "Combiner deux demi-équations en équation-bilan", rappel: "Multiplier pour que les électrons cédés égalent les électrons captés." },
       { id: "roles", court: "oxydé / réduit", titre: "Dire qui est oxydé, qui est réduit", rappel: "Le réducteur est oxydé ; l'oxydant est réduit." },

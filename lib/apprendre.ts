@@ -18,7 +18,7 @@ export const MAITRISEE = 3;
 export const TAILLE_MANCHE = 7;
 
 const VIDES = new Set(
-  "alors aussi avec avoir avant cela celle celui cette dans depuis donc elle elles entre est être fait font leur leurs mais même nous pour plus quand quel quelle qu'il sans selon sont tout tous toute toutes très vers une des les par sur qui que dont ou où son ses aux ils lui cet ces sous peut ainsi comme deux trois quatre cinq exemple exemples comment pourquoi quels quelles quoi faut signifie auquel lequel laquelle lesquels duquel chaque autre autres celles ceux partir notes note finit avait avaient certains maintenant compliquee instaure lorsqu lorsque dite dites parle parlent pendant placent place suffit suffisent date obtenue obtenu obtient uniquement seulement toujours jamais notamment egalement exactement defini definie definis definit relation decompose decomposer succession appelle appele appelee correspond donne permet permettent permettre compte tenu chacune chacun lors".split(
+  "alors aussi avec avoir avant cela celle celui cette dans depuis donc elle elles entre est être fait font leur leurs mais même nous pour plus quand quel quelle qu'il sans selon sont tout tous toute toutes très vers une des les par sur qui que dont ou où son ses aux ils lui cet ces sous peut ainsi comme deux trois quatre cinq exemple exemples comment pourquoi quels quelles quoi faut signifie auquel lequel laquelle lesquels duquel chaque autre autres celles ceux partir notes note finit avait avaient certains maintenant compliquee instaure lorsqu lorsque dite dites parle parlent pendant placent place suffit suffisent date obtenue obtenu obtient uniquement seulement toujours jamais notamment egalement exactement defini definie definis definit relation decompose decomposer succession appelle appele appelee correspond donne permet permettent permettre compte tenu chacune chacun lors capable capables plusieurs gauche droite parmi figure cours demi conduit susceptible susceptibles chimique chimiques modelise".split(
     " ",
   ),
 );
@@ -38,6 +38,10 @@ const SYNONYMES: string[][] = [
   ["maximal", "maximale", "max", "xmax"],
   ["instant", "moment", "date"],
   ["mole", "moles", "mol"],
+  // Oxydant : « capte des électrons » = « gagne », « reçoit », « accepte » (tour 6, P3).
+  ["capter", "capte", "captent", "gagner", "gagne", "gagnent", "recevoir", "recoit", "recoivent", "accepter", "accepte", "acceptent", "fixer", "fixe", "fixent", "gain"],
+  ["ceder", "cede", "cedent", "perdre", "perd", "perdent", "donner", "donne", "donnent", "liberer", "libere", "liberent", "perte"],
+  ["formation", "former", "forme", "formee", "obtenir", "obtient", "produit", "produire"],
 ];
 const GROUPE = new Map<string, number>(SYNONYMES.flatMap((g, i) => g.map((m) => [m, i] as const)));
 /** Deux mots (sans accents) de même sens ? */
@@ -135,7 +139,10 @@ function choixPour(carte: Flashcard, memeChapitre: Flashcard[], ailleurs: Flashc
   // Deux mots voisins (« géocentrique » et « héliocentrique ») ont des définitions de
   // même forme : c'est justement le bon intrus, même si elles se ressemblent.
   const voisine = (f: Flashcard) =>
-    !estQuestion(carte.recto) && !estQuestion(f.recto) && f.recto !== carte.recto && [...motsDuRecto(f)].some((m) => motsRecto.has(m));
+    !estQuestion(carte.recto) &&
+    !estQuestion(f.recto) &&
+    f.recto !== carte.recto &&
+    (contraires(f.recto, carte.recto) || [...motsDuRecto(f)].some((m) => motsRecto.has(m)));
   const valable = (f: Flashcard) =>
     f.id !== carte.id &&
     f.verso !== carte.verso &&
@@ -155,7 +162,8 @@ function choixPour(carte: Flashcard, memeChapitre: Flashcard[], ailleurs: Flashc
     // des notions voisines (« Référentiel terrestre », « héliocentrique »), d'autres mots à
     // définir, jamais des réponses à des questions (tour 3, défaut 5).
     if (!estQuestion(carte.recto)) {
-      if (estQuestion(f.recto)) e += 3;
+      if (contraires(f.recto, carte.recto)) e -= 6;
+      else if (estQuestion(f.recto)) e += 3;
       else if ([...motsDuRecto(f)].some((m) => motsRecto.has(m))) e -= 2.5;
     }
     return e + Math.random() * 0.6;
@@ -191,6 +199,35 @@ function cacherRecto(carte: Flashcard) {
   ).replace(/(…\s*)+…/g, "…");
 }
 
+/**
+ * Notions contraires (« Oxydant » et « Réducteur ») : chacune est le meilleur intrus de
+ * l'autre. Sans elle, la bonne réponse se devine (tour 6, P5).
+ */
+const CONTRAIRES: [string, string][] = [
+  ["oxydant", "reducteur"],
+  ["oxydation", "reduction"],
+  ["oxyde", "reduit"],
+  ["initial", "final"],
+  ["initiale", "finale"],
+  ["reactif", "produit"],
+  ["reactifs", "produits"],
+  ["geocentrique", "heliocentrique"],
+  ["direct", "indirect"],
+  ["girondins", "montagnards"],
+];
+export function contraires(a: string, b: string) {
+  const ma = simplifier(a).split(" ");
+  const mb = simplifier(b).split(" ");
+  if (ma.length !== mb.length) return false;
+  let diff = 0;
+  for (let i = 0; i < ma.length; i++) {
+    if (ma[i] === mb[i]) continue;
+    if (!CONTRAIRES.some(([x, y]) => (ma[i] === x && mb[i] === y) || (ma[i] === y && mb[i] === x))) return false;
+    diff++;
+  }
+  return diff === 1;
+}
+
 /** Le verso redit-il les mots du recto (« … : c'est la vitesse limite ») ? */
 const versoRepeteRecto = (f: Flashcard) => {
   const mots = [...motsDuRecto(f)];
@@ -204,8 +241,8 @@ function inversePour(carte: Flashcard, memeChapitre: Flashcard[], ailleurs: Flas
   // Les notions voisines d'abord (« Référentiel terrestre » pour « Référentiel héliocentrique ») :
   // il faut vraiment savoir, pas éliminer.
   const mots = motsDuRecto(carte);
-  const voisine = (f: Flashcard) => [...motsDuRecto(f)].some((m) => mots.has(m));
-  const trier = (l: Flashcard[]) => melanger(l.filter(valable)).sort((a, b) => Number(voisine(b)) - Number(voisine(a)));
+  const voisine = (f: Flashcard) => (contraires(f.recto, carte.recto) ? 2 : [...motsDuRecto(f)].some((m) => mots.has(m)) ? 1 : 0);
+  const trier = (l: Flashcard[]) => melanger(l.filter(valable)).sort((a, b) => voisine(b) - voisine(a));
   const autres = [...trier(memeChapitre), ...trier(ailleurs)].slice(0, 3);
   if (autres.length < 3) return null;
   return { enonce: cacherRecto(carte), choix: melanger([carte.recto, ...autres.map((f) => f.recto)]) };
@@ -263,9 +300,23 @@ function trousPour(carte: Flashcard, vocabulaire: Set<string>, rectos: Set<strin
     const avant = texte.slice(0, i);
     return avant.lastIndexOf("(") > avant.lastIndexOf(")");
   };
+  // Un mot que la suite donne : expliqué juste après par une parenthèse (« l'état ___ (x = xf) »),
+  // ou dont le contraire est dans la phrase (« réactifs » à côté de « produits ») (tour 6, P5).
+  const suiviDeParenthese = (m: string) => {
+    const i = positionMot(texte, m);
+    if (i < 0) return false;
+    const suite = texte.slice(i + m.length);
+    if (/^\s*\(/.test(suite)) return true;
+    // « l'avancement ___ mesuré x_f » : l'indice qui suit donne le mot (f = final, max = maximal).
+    return [...suite.slice(0, 20).matchAll(/_([a-z]+)/gi)].some((x) => simplifier(m).startsWith(x[1].toLowerCase()));
+  };
+  const contraireDit = (m: string) => {
+    const s = simplifier(m);
+    return CONTRAIRES.some(([x, y]) => (s === x && motsTexte.includes(y)) || (s === y && motsTexte.includes(x)));
+  };
   const duCours = cles.filter((m) => {
     const s = simplifier(m);
-    if (exclus.has(s) || entreParentheses(m)) return false;
+    if (exclus.has(s) || entreParentheses(m) || suiviDeParenthese(m) || contraireDit(m)) return false;
     const deRecto = [...rectos].some((v) => memeMot(s, v));
     return (
       !/ment$/i.test(m) &&
@@ -426,8 +477,14 @@ export function repartition(chapitres: Chapitre[]) {
 const PETITS: Record<string, string> = Object.fromEntries(
   [..."₀₁₂₃₄₅₆₇₈₉₊₋⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻ᵢₓᵧₙₘ"].map((c, i) => [c, "0123456789+-0123456789+-ixynm"[i]]),
 );
+/**
+ * Une équation de chimie (« MnO4- + 8H+ + 5e- = Mn2+ + 4H2O ») : états physiques, électrons
+ * ou ions écrits avec leur charge. Son « = » est la flèche des demi-équations (tour 6, P3).
+ */
+const estChimie = (t: string) =>
+  /\((aq|s|l|g)\)|(^|[\s+])\d*\s*e\s*[-⁻−](?=[\s=→⇄]|$)|[A-Za-z0-9₀-₉][+\-⁺⁻−](?=\s|$|\(|=|→|⇄)/.test(t);
 const normFormule = (t: string) =>
-  t
+  (estChimie(t) ? t.replace(/=/g, "→") : t)
     .replace(/[₀-₉₊₋⁰¹²³⁴-⁹⁺⁻ᵢₓᵧₙₘ]/g, (c) => PETITS[c] ?? c)
     .replace(/\((aq|l|s|g)\)/g, "")
     .replace(/⇄|↔|<->|->|⟶/g, "→")
@@ -462,14 +519,16 @@ export function formulesDe(verso: string): string[] {
     .replace(/\s*([=⟺⇄→+\-−×·/])\s*/g, "$1");
   // Équation de chimie (« MnO₄⁻ + 8 H⁺ + 5 e⁻ ⇄ Mn²⁺ + 4 H₂O ») : toute la proposition.
   const chimie = sansMiseEnForme(verso)
-    .split(/[:;]|\.\s|\.$/)
-    .map((x) => x.trim())
-    .filter((x) => /⇄|→/.test(x) && /[A-Z]/.test(x) && /\+/.test(x));
+    .split(/[:;\n]|\.\s|\.$/)
+    .map((x) => x.replace(/\s*\(×[^)]*\)\s*$/, "").trim())
+    .filter((x) => (/⇄|→/.test(x) || (/=/.test(x) && estChimie(x))) && /[A-Z]/.test(x) && /\+/.test(x));
   if (chimie.length) return chimie;
   return t
     .split(/[\s:;,]+|(?:\.\s)/)
     .map((x) => x.replace(/\u00a0/g, " ").replace(/[.]$/, "").replace(/\{\{(.+?)\/\/(.+?)\}\}/g, "{{$1 // $2}}"))
-    .filter((x) => /=|⟺/.test(x) && x.length >= 3);
+    .filter((x) => /=|⟺/.test(x) && x.length >= 3)
+    // « électrons cédés = électrons captés » n'est pas une formule : deux mots de part et d'autre.
+    .filter((x) => !/^[\p{L}'’-]{4,}([=⟺][\p{L}'’-]{4,})+$/u.test(x));
 }
 
 /**
@@ -521,20 +580,31 @@ export function comparer(reponse: string, verso: string, recto = "") {
   };
   // Le terme à définir n'est pas un mot clé de sa définition (« il manque réducteur » pour
   // la définition de Réducteur, tour 5, P9).
-  const duRecto = new Set(motsCles(recto).map((m) => racine(simplifier(m))));
-  const cles = motsCles(verso).filter((m) => !duRecto.has(racine(simplifier(m))));
-  const presents = new Set(
-    cles.filter((m) => {
-      const s = simplifier(m);
-      return [...dits].some(
-        (d) =>
-          proche(d, s) ||
-          synonymes(d, s) ||
-          (racine(d).length >= 4 && racine(d) === racine(s)) ||
-          (s.length >= 6 && (d.startsWith(s.slice(0, -1)) || s.startsWith(d.slice(0, -1)))),
-      );
-    }),
-  );
+  // Pour une question (« Où apparaissent les électrons ? »), un mot repris de la question
+  // compte s'il est dans la réponse (« dans les demi-équations » est la réponse même), mais
+  // ne manque pas s'il n'y est pas : la question l'a déjà dit (tour 6, P3).
+  const motsRecto = motsCles(recto).map((m) => simplifier(m));
+  const vientDuRecto = (s: string) =>
+    motsRecto.some((r) => racine(r) === racine(s) || (r.length >= 6 && s.length >= 6 && r.slice(0, 6) === s.slice(0, 6)));
+  const dit = (s: string) =>
+    [...dits].some(
+      (d) =>
+        proche(d, s) ||
+        synonymes(d, s) ||
+        (racine(d).length >= 4 && racine(d) === racine(s)) ||
+        (s.length >= 4 && d.startsWith(s) && d.length - s.length <= 5) ||
+        (s.length >= 6 && (d.startsWith(s.slice(0, -1)) || s.startsWith(d.slice(0, -1)))),
+    );
+  const vus = new Set<string>();
+  const cles = motsCles(verso).filter((m) => {
+    const s = simplifier(m);
+    // « couple » et « couples » ne font qu'un mot clé.
+    if (vus.has(racine(s))) return false;
+    vus.add(racine(s));
+    if (!vientDuRecto(s)) return true;
+    return estQuestion(recto) && dit(s);
+  });
+  const presents = new Set(cles.filter((m) => dit(simplifier(m))));
   // Les formules comptent aussi : « Δv⃗ = 0⃗ » écrit tel quel, c'est l'essentiel de la réponse.
   // Il faut les flèches de vecteur si le cours en met (« v = MM'/Δt » pour un vecteur
   // vitesse perd des points), et le bon parenthésage. Une formule juste à une majuscule

@@ -648,6 +648,7 @@ function Calculatrice({ cs, versAN }: { cs?: number; versAN?: (texte: string) =>
   const [saisie, setSaisie] = useState("");
   const [res, setRes] = useState<number | null>(null);
   const [erreur, setErreur] = useState(false);
+  const [divZero, setDivZero] = useState(false);
   const [n, setN] = useState(cs ?? 2);
   const [envoye, setEnvoye] = useState(false);
   const [, rafraichir] = useState(0);
@@ -658,13 +659,18 @@ function Calculatrice({ cs, versAN }: { cs?: number; versAN?: (texte: string) =>
     if (!saisie.trim()) return;
     try {
       const x = evaluer(versExpression(saisie), { pi: Math.PI, ans });
-      if (!Number.isFinite(x)) throw new Error("infini");
+      if (!Number.isFinite(x)) {
+        setDivZero(true);
+        throw new Error("infini");
+      }
+      setDivZero(false);
       setRes(x);
       setErreur(false);
       historique.unshift({ expr: saisie, res: x });
       historique.splice(8);
       rafraichir((k) => k + 1);
-    } catch {
+    } catch (e) {
+      if (!(e instanceof Error && e.message === "infini")) setDivZero(false);
       setErreur(true);
       setRes(null);
     }
@@ -740,7 +746,8 @@ function Calculatrice({ cs, versAN }: { cs?: number; versAN?: (texte: string) =>
       const raccourci = avant.replace(/(Ans|×10\^|√\(|.)$/u, "");
       return ecrire(raccourci + apres, raccourci.length, raccourci.length);
     }
-    const apresResultat = res !== null && !apres && saisie && historique[0]?.expr === saisie;
+    // (curseur au bout, ou resté dans le dernier dénominateur : « (1)÷(4|) » puis =).
+    const apresResultat = res !== null && /^\)*$/.test(apres) && saisie && historique[0]?.expr === saisie;
     // Après un résultat, un opérateur à la fin continue le calcul à partir de lui…
     if (apresResultat && /^[+−×÷²]/.test(mis)) {
       setRes(null);
@@ -748,6 +755,11 @@ function Calculatrice({ cs, versAN }: { cs?: number; versAN?: (texte: string) =>
     }
     // … et un nombre, Ans, π ou une racine commencent un nouveau calcul (comme sur une
     // calculatrice de lycée) : « 90÷36 = » puis « Ans×2 » donne Ans×2, pas 90÷36Ans×2.
+    // a/b après un résultat : il devient le numérateur (Ans), on tape le dénominateur.
+    if (apresResultat && mis === "()÷()") {
+      setRes(null);
+      return ecrire("(Ans)÷()", 7, 7);
+    }
     if (apresResultat && mis !== "⌫" && mis !== "()÷()") {
       setRes(null);
       return ecrire(mis, mis.length, mis.length);
@@ -761,6 +773,15 @@ function Calculatrice({ cs, versAN }: { cs?: number; versAN?: (texte: string) =>
       // Fraction : (numérateur)÷(dénominateur), le curseur dans le numérateur ; une
       // sélection devient le numérateur.
       const choisi = saisie.slice(debut, fin);
+      // Sans sélection, le nombre tapé juste avant devient le numérateur (« 1 » puis a/b
+      // donne (1)÷(), curseur au dénominateur), comme sur une calculatrice (tour 6, P8).
+      const nombre = choisi ? null : avant.match(/(\d+(?:[.,]\d*)?|Ans|π)$/);
+      if (nombre) {
+        const debutNum = debut - nombre[1].length;
+        const texte = `(${nombre[1]})÷()`;
+        const curseur = debutNum + texte.length - 1;
+        return ecrire(saisie.slice(0, debutNum) + texte + apres, curseur, curseur);
+      }
       const texte = `(${choisi})÷()`;
       const curseur = choisi ? debut + texte.length - 1 : debut + 1;
       return ecrire(avant + texte + apres, curseur, curseur);
@@ -813,7 +834,7 @@ function Calculatrice({ cs, versAN }: { cs?: number; versAN?: (texte: string) =>
           </p>
         )}
         <p className="mt-0.5 min-h-[40px] font-display text-[34px] leading-tight tabular-nums [@media(max-height:760px)]:min-h-[34px] [@media(max-height:760px)]:text-[28px]" aria-live="polite">
-          {erreur ? <span className="text-[18px] text-bad">Calcul incomplet ou mal écrit</span> : res === null ? "" : afficher(res)}
+          {erreur ? <span className="text-[18px] text-bad">{divZero ? "Division par zéro" : "Calcul incomplet ou mal écrit"}</span> : res === null ? "" : afficher(res)}
         </p>
         {res !== null && (
           <div className="mt-1 flex flex-wrap items-center justify-end gap-1.5 text-[13px] font-semibold text-accent">

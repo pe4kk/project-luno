@@ -471,7 +471,8 @@ function Question({
     const plausible = q.trous.every((t, i) => {
       if (j[i]) return true;
       const m = simplifier(mots[i] ?? "").trim();
-      if (m.length < 3) return false;
+      // Pas un mot (« xxx », « qsdf ») : rien à trancher (tour 6, P5).
+      if (m.length < 3 || /^(.)\1+$/.test(m) || !/[aeiouy]/.test(m) || /[^a-z' -]/.test(m)) return false;
       // Les mots visibles de la phrase (sans les mots cachés) : le mot écrit y est-il déjà ?
       const caches = new Set(q.trous!.map((u) => simplifier(u)));
       const ailleurs = visible.split(" ").some((w) => w === m && !caches.has(w));

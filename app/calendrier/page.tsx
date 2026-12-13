@@ -52,6 +52,7 @@ export default function Calendrier() {
   const [sens, setSens] = useState(1);
   const [jour, setJour] = useState<string | null>(null);
   const [brouillon, setBrouillon] = useState<Brouillon | null>(null);
+  const [manqueMatiere, setManqueMatiere] = useState(false);
   const [toutVoir, setToutVoir] = useState(false);
 
   const matiere = (id: string) => matieres.find((m) => m.id === id);
@@ -309,6 +310,11 @@ export default function Calendrier() {
             className="flex flex-col gap-4"
             onSubmit={(e) => {
               e.preventDefault();
+              // Jamais de bouton grisé : on dit ce qui manque (tour 6, P10).
+              if (!brouillon.matiereId) {
+                setManqueMatiere(true);
+                return;
+              }
               enregistrerDst(brouillon);
               setBrouillon(null);
             }}
@@ -328,13 +334,14 @@ export default function Calendrier() {
                     key={m.id}
                     role="radio"
                     aria-checked={brouillon.matiereId === m.id}
-                    onClick={() =>
+                    onClick={() => {
+                      setManqueMatiere(false);
                       setBrouillon({
                         ...brouillon,
                         matiereId: m.id,
                         chapitreIds: [],
-                      })
-                    }
+                      });
+                    }}
                     className="min-h-11 rounded-full border-2 px-3 text-[13.5px] font-semibold transition-all"
                     style={{
                       borderColor:
@@ -352,6 +359,11 @@ export default function Calendrier() {
                   </button>
                 ))}
               </div>
+              {manqueMatiere && (
+                <p role="alert" className="mt-1.5 text-[13px] font-semibold text-bad">
+                  {matieres.length ? "Choisis la matière de ce DST." : "Ajoute d'abord une matière dans l'onglet Matières."}
+                </p>
+              )}
             </div>
             <Champ label="Sujet du devoir">
               <input
@@ -479,7 +491,7 @@ export default function Calendrier() {
               ) : (
                 <span />
               )}
-              <Bouton type="submit" disabled={!brouillon.matiereId}>
+              <Bouton type="submit">
                 Enregistrer
               </Bouton>
             </div>

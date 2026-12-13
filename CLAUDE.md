@@ -675,6 +675,16 @@ fiches de révision ; le slider règle la longueur de la fiche.
     (`e=`), bandeau de priorité d'une éval d'exos. Pas fait : cocher tout seul une étape faite ailleurs.
     Après le tour 6 (7,6) : le partage Auto tient compte de l'urgence (poids ÷ jours restants, chaque jour) ; une case
     de la grille est juste si elle vaut l'arrondi affiché dans la correction ; pas de points de c.s. pour une valeur fausse.
+    Corrections du tour 6 (2026-12-13) : en chimie, « = », « ⇄ » et « → » se valent dans une demi-équation (`estChimie()`
+    de `lib/apprendre.ts`) ; pas de « formule » faite de deux mots (« cédés=électrons ») ; pour une carte-question, un mot
+    repris de la question compte s'il est dit, sans manquer s'il ne l'est pas ; synonymes capter/gagner et céder/perdre ;
+    `CONTRAIRES` (oxydant/réducteur, initial/final…) : le contraire est toujours un intrus du QCM, et un mot n'est pas caché
+    si son contraire est dans la phrase ou si une parenthèse ou un indice (x_f) le donne ; « J'avais juste » refusé pour un
+    non-mot. Saisie : touches ⇄, e⁻, ⁺, ⁻ et raccourcis « <-> », « e- », « ^+ », « ^2+ ». Notation du chap. 4 : ⇄ (le
+    cours écrit aussi « = ») pour un couple, → dans le sens de la réaction (point de fiche). Calculatrice : a/b prend le
+    nombre tapé ou Ans comme numérateur, « Division par zéro ». Calendrier : Enregistrer jamais grisé. Recherche : « xmax »
+    trouve x_max, citations de la dissertation cherchables. Rédiger : une étape recopiée du corrigé (plus de 60 % de
+    suites de 5 mots) ne compte pas ; « sujet suivant » évite les corrigés complets lus (`luno-corriges-lus`).
   - **Exos types** (2026-11-16, maquettes A + B choisies,
     https://claude.ai/artifact/2iBmZhc3EGYuLyv3Ex4HAg) : onglet « Exos types » (« Exos » sous
     420 px) des chapitres scientifiques qui en ont (`components/travail/ExosTypes.tsx`,
