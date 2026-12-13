@@ -718,8 +718,10 @@ fiches de révision ; le slider règle la longueur de la fiche.
     `correction` rédigée comme le prof, `points`, `source`). Faits : chap. 9, chap. 13,
     forces, oxydoréduction, dérivation (2 exos chacun, calculs refaits). A : liste des types
     cochés (vert seul, cuivre avec la correction, rouge raté), exo conseillé. B : Sujet /
-    Ma copie (SaisieFormule, enregistrée) / Correction (cachée tant qu'on n'a pas fini,
-    « Voir quand même »), puis « Réussi seul / Avec la correction / Raté » par question.
+    Ma copie (SaisieFormule, enregistrée) / Correction, puis « Réussi seul / Avec la correction / Raté » par question.
+    **Correction question par question** (2026-12-13, demandé : « corriger la question 1 sans voir la 2 ») : chaque
+    correction s'ouvre à part (« Voir la correction de la question N », dans Ma copie sous la réponse et dans Correction),
+    « J'ai fini, voir toute la correction » ou « Tout afficher » ouvre tout ; une question déjà notée reste ouverte.
     Progression `exos` des données (synchronisée, clé « publié/exo/numéro », la meilleure
     note gagne à la fusion). Sujets inspirés de sujets type bac et de manuels ; les
     exercices de ses profs passeront devant s'il les envoie.

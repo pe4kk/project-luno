@@ -188,8 +188,37 @@ function VueExo({ chapitre, matiere, et, exo }: { chapitre: Chapitre; matiere: M
   const cle = (i: number) => `${chapitre.publieId}/${exo.id}/${i}`;
   const scientifique = estScientifique(matiere.nom);
   const titreType = new Map(et.types.map((t) => [t.id, t.titre]));
-  // La correction reste cachée tant qu'on n'a pas fini (ou qu'on n'a pas choisi de la voir).
-  const [devoile, setDevoile] = useState(() => exo.questions.some((_, i) => exos[cle(i)]?.note));
+  // Chaque correction reste cachée tant qu'on ne l'a pas demandée : on peut corriger la
+  // question 1 sans voir la 2 (demandé le 2026-12-13). Une question déjà notée est ouverte.
+  const [ouvertes, setOuvertes] = useState<Set<number>>(
+    () => new Set(exo.questions.flatMap((_, i) => (exos[cle(i)]?.note ? [i] : []))),
+  );
+  const ouvrir = (i: number) => setOuvertes((o) => new Set(o).add(i));
+  const toutOuvrir = () => setOuvertes(new Set(exo.questions.map((_, i) => i)));
+  const blocCorrection = (i: number) => {
+    const q = exo.questions[i];
+    const p = exos[cle(i)];
+    if (!ouvertes.has(i))
+      return (
+        <button
+          type="button"
+          onClick={() => ouvrir(i)}
+          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-dashed border-accent/50 px-3 text-[14px] font-semibold text-accent hover:bg-accent-soft"
+        >
+          <Eye size={16} /> Voir la correction de la question {i + 1}
+        </button>
+      );
+    return (
+      <>
+        <div className="rounded-xl bg-accent-soft px-3.5 py-3">
+          <p className="surtitre text-accent">Correction{q.points ? ` · ${q.points} pts` : ""}</p>
+          <p className="mt-1 whitespace-pre-line text-[15px] leading-relaxed">{formule(q.correction)}</p>
+          {q.schema && <DessinSchema schema={q.schema} className="mt-3 max-w-[460px]" />}
+        </div>
+        <NoteurQuestion note={p?.note} noter={(n) => majExo(cle(i), { note: n })} />
+      </>
+    );
+  };
   const index = et.exos.indexOf(exo);
   const suivant = et.exos[index + 1];
   const foncee = encre(matiere.couleur);
@@ -281,40 +310,42 @@ function VueExo({ chapitre, matiere, et, exo }: { chapitre: Chapitre; matiere: M
                   chimie={parleDeChimie(exo.enonce)}
                 />
               )}
+              {ouvertes.has(i) && q.tableau && (
+                <div className="rounded-xl border border-line px-3.5 py-2.5">
+                  <p className="surtitre mb-2 text-muted">Ta grille, corrigée</p>
+                  <GrilleAvancement tableau={q.tableau} valeur={lireGrille(exos[cle(i)]?.copie)} corrige />
+                </div>
+              )}
+              {blocCorrection(i)}
             </div>
           ))}
           <ZoneAction cle="fin-copie">
             <Bouton
               className="w-full"
               onClick={() => {
-                setDevoile(true);
+                toutOuvrir();
                 aller("correction");
               }}
             >
-              <Check size={16} /> J&apos;ai fini, voir la correction
+              <Check size={16} /> J&apos;ai fini, voir toute la correction
             </Bouton>
           </ZoneAction>
         </div>
       )}
 
-      {vue === "correction" &&
-        (!devoile ? (
-          <Carte className="grid gap-3 text-center">
-            <p className="font-display text-[20px]">Cherche d&apos;abord</p>
-            <p className="text-[14.5px] leading-relaxed text-muted">
-              La correction se lit après avoir rédigé : c&apos;est en cherchant seul qu&apos;on retient la méthode.
-            </p>
-            <div className="flex flex-wrap justify-center gap-2">
-              <Bouton onClick={() => aller("copie")}>
-                <PencilLine size={16} /> Rédiger ma copie
-              </Bouton>
-              <Bouton variante="contour" onClick={() => setDevoile(true)}>
-                <Eye size={16} /> Voir quand même
-              </Bouton>
-            </div>
-          </Carte>
-        ) : (
+      {vue === "correction" && (
           <div className="grid grid-cols-1 gap-4">
+            <p className="text-[14px] leading-relaxed text-muted">
+              Chaque correction s&apos;ouvre à part : corrige une question sans voir les suivantes.
+              {ouvertes.size < exo.questions.length && (
+                <>
+                  {" "}
+                  <button type="button" onClick={toutOuvrir} className="font-semibold text-accent underline-offset-2 hover:underline">
+                    Tout afficher
+                  </button>
+                </>
+              )}
+            </p>
             {exo.questions.map((q, i) => {
               const p = exos[cle(i)];
               return (
@@ -325,8 +356,8 @@ function VueExo({ chapitre, matiere, et, exo }: { chapitre: Chapitre; matiere: M
                   </p>
                   {q.tableau ? (
                     <div className="rounded-xl border border-line px-3.5 py-2.5">
-                      <p className="surtitre mb-2 text-muted">Ta grille, corrigée</p>
-                      <GrilleAvancement tableau={q.tableau} valeur={lireGrille(p?.copie)} corrige />
+                      <p className="surtitre mb-2 text-muted">{ouvertes.has(i) ? "Ta grille, corrigée" : "Ta grille"}</p>
+                      <GrilleAvancement tableau={q.tableau} valeur={lireGrille(p?.copie)} corrige={ouvertes.has(i)} />
                     </div>
                   ) : p?.copie?.trim() && (
                     <div className="rounded-xl border border-line px-3.5 py-2.5">
@@ -336,12 +367,7 @@ function VueExo({ chapitre, matiere, et, exo }: { chapitre: Chapitre; matiere: M
                       </p>
                     </div>
                   )}
-                  <div className="rounded-xl bg-accent-soft px-3.5 py-3">
-                    <p className="surtitre text-accent">Correction{q.points ? ` · ${q.points} pts` : ""}</p>
-                    <p className="mt-1 whitespace-pre-line text-[15px] leading-relaxed">{formule(q.correction)}</p>
-                    {q.schema && <DessinSchema schema={q.schema} className="mt-3 max-w-[460px]" />}
-                  </div>
-                  <NoteurQuestion note={p?.note} noter={(n) => majExo(cle(i), { note: n })} />
+                  {blocCorrection(i)}
                 </div>
               );
             })}
@@ -362,7 +388,7 @@ function VueExo({ chapitre, matiere, et, exo }: { chapitre: Chapitre; matiere: M
               </Link>
             </ZoneAction>
           </div>
-        ))}
+      )}
     </div>
   );
 }
