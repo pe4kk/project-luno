@@ -90,13 +90,15 @@ export function construireStructure(scene: THREE.Scene): Structure {
       // caméra cube posée au ras du sol au milieu de la pièce (refletLocal, Visite3D), qui voit la
       // fenêtre sous le bureau comme le sol la voit.
       clearcoat: 0.45,
-      clearcoatRoughness: 0.12,
+      // (0,2 et un reflet local à 0,6 : plus net et plus fort, le sol vu de haut devenait un miroir
+      // mouillé où se lisaient le lit et la suspension)
+      clearcoatRoughness: 0.2,
       // Scan désaturé (cheneDesature) et un peu éclairci : le parquet des photos est un brun miel
       // clair (168, 133, 90 sur depuis_porte), pas un brun sombre.
       color: new THREE.Color(1.08, 1.07, 1.08),
     });
     solMat.userData.refletLocal = [1.15, 0.2, 1.9];
-    solMat.userData.refletIntensite = 1.1;
+    solMat.userData.refletIntensite = 0.6;
   } else {
     const { map, bump } = parquet();
     solMat = new THREE.MeshPhysicalMaterial({ map, bumpMap: bump, bumpScale: 0.9, roughness: 0.4, clearcoat: 0.2, clearcoatRoughness: 0.3, color: "#ffffff" });
