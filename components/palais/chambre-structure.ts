@@ -272,14 +272,17 @@ export function construireStructure(scene: THREE.Scene): Structure {
     const repli = texture(256, 512, (g, l, h) =>
       g.drawImage(source, u0 * source.width, v0 * source.height, (L / 12) * source.width, (H / 9) * source.height, 0, 0, l, h),
     );
-    const vue = new THREE.Mesh(new THREE.PlaneGeometry(L, H), new THREE.MeshBasicMaterial({ map: avecPhoto(repli, "fenetre"), toneMapped: false, color: surexpose }));
+    // La photo est déjà surexposée par le téléphone : multipliée par 1,25, les toits en zinc du bas
+    // sortaient en brume blanche (c2 : gris-bleu, lucarne nette).
+    const surexposeVue = new THREE.Color(1.08, 1.08, 1.08);
+    const vue = new THREE.Mesh(new THREE.PlaneGeometry(L, H), new THREE.MeshBasicMaterial({ map: avecPhoto(repli, "fenetre"), toneMapped: false, color: surexposeVue }));
     vue.position.set(cx, cy, cz);
     dehorsLoin.add(vue);
     // Sous la photo, les toits en zinc continuent : la bande du bas de la même image, étirée.
     const bas = avecPhoto(repli.clone(), "fenetre");
     bas.repeat.set(1, 0.1);
     bas.offset.set(0, 0);
-    const toits = new THREE.Mesh(new THREE.PlaneGeometry(L, 2.4), new THREE.MeshBasicMaterial({ map: bas, toneMapped: false, color: surexpose }));
+    const toits = new THREE.Mesh(new THREE.PlaneGeometry(L, 2.4), new THREE.MeshBasicMaterial({ map: bas, toneMapped: false, color: surexposeVue }));
     toits.position.set(cx, cy - H / 2 - 1.2 + 0.001, cz + 0.001);
     dehorsLoin.add(toits);
   }

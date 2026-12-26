@@ -6,7 +6,7 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { RectAreaLightUniformsLib } from "three/examples/jsm/lights/RectAreaLightUniformsLib.js";
 import { LightProbeGridWebGL } from "three/examples/jsm/lighting/LightProbeGridWebGL.js";
-import { Footprints, Maximize2, Rotate3d, X } from "lucide-react";
+import { Expand, Footprints, Maximize2, Rotate3d, Shrink, X } from "lucide-react";
 import { useSynchro } from "@/lib/synchro";
 import { construireChambre, OBJETS, PIECE } from "./scene-chambre";
 import { FENETRE } from "./chambre-structure";
@@ -40,6 +40,9 @@ export function Visite3D() {
   const [choisi, setChoisi] = useState<string | null>(null);
   const [mode, setMode] = useState<Mode>("ensemble");
   const [lumiere, setLumiere] = useState<number | null>(null);
+  const [pleinEcran, setPleinEcran] = useState(false);
+  const cadre = useRef<HTMLDivElement>(null);
+  const historiquePlein = useRef(false);
   const api = useRef<{ choisir: (id: string | null) => void; changerMode: (m: Mode) => void } | null>(null);
 
   useEffect(() => {
@@ -57,6 +60,51 @@ export function Visite3D() {
       nettoyer?.();
     };
   }, []);
+
+  // Plein écran (demandé le 2026-12-26 : « le truc est trop petit »). Sur iPhone, Safari n'a pas
+  // d'API plein écran pour une page : le cadre passe par-dessus tout (barres de Luno comprises), à la
+  // taille de l'écran. Ailleurs (Android, ordinateur, iPad), on demande en plus le vrai plein écran.
+  // Le geste retour, Échap ou le bouton en sortent.
+  const quitterPleinEcran = () => {
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => undefined);
+    if (historiquePlein.current) {
+      historiquePlein.current = false;
+      history.back();
+    }
+    setPleinEcran(false);
+  };
+  const entrerPleinEcran = () => {
+    setPleinEcran(true);
+    history.pushState({ ...(history.state ?? {}), palaisPlein: true }, "");
+    historiquePlein.current = true;
+    const el = cadre.current;
+    if (el?.requestFullscreen && document.fullscreenEnabled) el.requestFullscreen({ navigationUI: "hide" }).catch(() => undefined);
+  };
+  useEffect(() => {
+    if (!pleinEcran) return;
+    const retour = () => {
+      historiquePlein.current = false;
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => undefined);
+      setPleinEcran(false);
+    };
+    // Sortie du vrai plein écran par le système (Échap, geste) : on sort aussi du nôtre.
+    const changement = () => {
+      if (!document.fullscreenElement && historiquePlein.current) {
+        historiquePlein.current = false;
+        history.back();
+        setPleinEcran(false);
+      }
+    };
+    window.addEventListener("popstate", retour);
+    document.addEventListener("fullscreenchange", changement);
+    const avant = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("popstate", retour);
+      document.removeEventListener("fullscreenchange", changement);
+      document.documentElement.style.overflow = avant;
+    };
+  }, [pleinEcran]);
 
   /** Construit la scène dans `el` ; rend la fonction qui la défait. */
   function demarrer(el: HTMLDivElement) {
@@ -797,24 +845,50 @@ export function Visite3D() {
 
   const objet = OBJETS.find((o) => o.id === choisi);
 
+  // En plein écran, les commandes s'écartent de l'encoche et de la barre d'accueil de l'iPhone.
+  const haut = pleinEcran ? "top-[max(0.75rem,env(safe-area-inset-top))]" : "top-3";
+  const bas = pleinEcran ? "bottom-[max(0.75rem,env(safe-area-inset-bottom))]" : "bottom-3";
+
   return (
     <div className="grid gap-4">
-      <div className="relative scroll-mt-20 overflow-hidden rounded-[22px] border border-line bg-blush shadow-card">
-        <div ref={hote} className="h-[calc(100dvh-26rem)] min-h-[340px] w-full sm:h-[68dvh]" aria-label="Ta chambre en 3D" role="img" />
+      <div
+        ref={cadre}
+        className={
+          pleinEcran
+            ? "fixed inset-0 z-[90] overflow-hidden bg-blush"
+            : "relative scroll-mt-20 overflow-hidden rounded-[22px] border border-line bg-blush shadow-card"
+        }
+      >
+        <div
+          ref={hote}
+          className={pleinEcran ? "h-[100dvh] w-full" : "h-[calc(100dvh-26rem)] min-h-[340px] w-full sm:h-[68dvh]"}
+          aria-label="Ta chambre en 3D"
+          role="img"
+        />
+        <button
+          type="button"
+          onClick={pleinEcran ? quitterPleinEcran : entrerPleinEcran}
+          aria-label={pleinEcran ? "Quitter le plein écran" : "Plein écran"}
+          className={`absolute right-3 grid size-11 place-items-center rounded-full bg-surface/90 shadow-card hover:text-accent ${
+            pleinEcran ? "top-[max(0.75rem,env(safe-area-inset-top))]" : "top-3"
+          }`}
+        >
+          {pleinEcran ? <Shrink size={18} /> : <Expand size={18} />}
+        </button>
         {!choisi && mode === "ensemble" && (
-          <p className="pointer-events-none absolute left-3 top-3 rounded-full bg-surface/85 px-3 py-1.5 text-[12.5px] font-medium text-muted shadow-card">
+          <p className={`pointer-events-none absolute left-3 rounded-full bg-surface/85 px-3 py-1.5 text-[12.5px] font-medium text-muted shadow-card ${haut}`}>
             <span className="sm:hidden">Glisse · pince · touche un objet</span>
             <span className="hidden sm:inline">Glisse pour tourner · pince pour t&apos;approcher · touche un objet</span>
           </p>
         )}
         {!choisi && mode === "dedans" && (
-          <p className="pointer-events-none absolute left-3 top-3 rounded-full bg-surface/85 px-3 py-1.5 text-[12.5px] font-medium text-muted shadow-card">
+          <p className={`pointer-events-none absolute left-3 rounded-full bg-surface/85 px-3 py-1.5 text-[12.5px] font-medium text-muted shadow-card ${haut}`}>
             <span className="sm:hidden">Glisse pour regarder · touche le sol pour avancer</span>
             <span className="hidden sm:inline">Glisse pour regarder · touche le sol (ou flèches) pour avancer · touche un objet</span>
           </p>
         )}
         {!choisi && (
-          <div className="absolute inset-x-3 bottom-3 flex items-end justify-between gap-2">
+          <div className={`absolute inset-x-3 flex items-end justify-between gap-2 ${bas}`}>
             <p
               className={`pointer-events-none rounded-full bg-surface/85 px-3 py-1.5 text-[12px] font-medium text-muted shadow-card transition-opacity duration-500 ${
                 lumiere === null ? "opacity-0" : "opacity-100"
@@ -849,13 +923,13 @@ export function Visite3D() {
           <button
             type="button"
             onClick={() => api.current?.choisir(null)}
-            className="absolute right-3 top-3 inline-flex min-h-10 items-center gap-1.5 rounded-full bg-surface/90 px-3 text-[13px] font-semibold shadow-card hover:text-accent"
+            className={`absolute right-16 inline-flex min-h-11 items-center gap-1.5 rounded-full bg-surface/90 px-3 text-[13px] font-semibold shadow-card hover:text-accent ${haut}`}
           >
             <Maximize2 size={15} /> Toute la chambre
           </button>
         )}
         {objet && (
-          <div className="absolute inset-x-3 bottom-3 rounded-2xl border border-line bg-surface/95 p-4 shadow-card sm:inset-x-auto sm:left-3 sm:w-[340px]">
+          <div className={`absolute inset-x-3 rounded-2xl border border-line bg-surface/95 p-4 shadow-card sm:inset-x-auto sm:left-3 sm:w-[340px] ${bas}`}>
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="surtitre text-accent">Objet n° {OBJETS.indexOf(objet) + 1}</p>
