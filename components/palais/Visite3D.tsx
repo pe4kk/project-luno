@@ -9,6 +9,7 @@ import { LightProbeGridWebGL } from "three/examples/jsm/lighting/LightProbeGridW
 import { Footprints, Maximize2, Rotate3d, X } from "lucide-react";
 import { useSynchro } from "@/lib/synchro";
 import { construireChambre, OBJETS, PIECE } from "./scene-chambre";
+import { FENETRE } from "./chambre-structure";
 import { appliquerPhotos, chargerPhotos } from "./photos";
 import { prechargerMatieres } from "./outils";
 import { prechargerModeles } from "./modeles";
@@ -112,7 +113,11 @@ export function Visite3D() {
     jour.shadow.camera.far = 7;
     jour.shadow.bias = -0.0006;
     jour.shadow.normalBias = 0.02;
-    jour.shadow.radius = telephone ? 2 : 3;
+    // Ciel couvert : ombres douces (à 3, celle de l'armoire tombait nette en diagonale sur la couette).
+    jour.shadow.radius = telephone ? 3 : 6;
+    // Par ciel couvert, une ombre portée n'est jamais noire : la lumière du ciel entre de partout
+    // (sur c1 et vers_porte, aucune ombre dure).
+    jour.shadow.intensity = 0.7;
     scene.add(jour, jour.target);
     // (4,2 et non 5 : le mur collé à la fenêtre sortait brûlé, 239 contre 210 sur c1)
     const ciel = new THREE.RectAreaLight("#f4f4f2", 4.2, 0.53, 1.52);
@@ -123,9 +128,13 @@ export function Visite3D() {
     const { murs, sol, dehorsLoin, dehorsPres, suspension } = construireChambre(scene, telephone);
     // La chaise, au milieu du chemin de la lumière, projetait sur le parquet une longue ombre nette de
     // soleil ; par temps couvert (les photos), il ne reste que l'ombre de contact sous ses pieds (cuite).
-    scene.getObjectByName("chaise")?.traverse((o) => {
-      if ((o as THREE.Mesh).isMesh) o.castShadow = false;
-    });
+    // Même chose pour l'écran (triangle net sur le tapis de souris), la pile de boîtes (pans nets sur
+    // le mur et le bas de la porte) et la porte (bande du chambranle sur le mur) : leurs ombres de
+    // contact cuites suffisent.
+    for (const nom of ["chaise", "ecran", "boites", "porte"])
+      scene.getObjectByName(nom)?.traverse((o) => {
+        if ((o as THREE.Mesh).isMesh) o.castShadow = false;
+      });
     for (const id of ["rideaux", "fenetre", "suspension"])
       for (const g of scene.children) if (g.userData.id === id) g.traverse((o) => (o.castShadow = false));
 
@@ -206,11 +215,56 @@ export function Visite3D() {
     // s'adapte ; la pièce, elle, est nettement plus sombre loin de la fenêtre).
     const direction = new THREE.Vector3();
     const versFenetre = new THREE.Vector3();
+    // Coins de la vitre : quand elle entre dans le cadre, le téléphone baisse encore son exposition
+    // pour ne pas la brûler, et le fond de la pièce tombe (depuis_lit : mur à 154 quand le rendu
+    // donnait 206).
+    const vitre = [
+      new THREE.Vector3(FENETRE.x0, FENETRE.y0, 0),
+      new THREE.Vector3(FENETRE.x1, FENETRE.y0, 0),
+      new THREE.Vector3(FENETRE.x1, FENETRE.y1, 0),
+      new THREE.Vector3(FENETRE.x0, FENETRE.y1, 0),
+    ];
+    const coin = new THREE.Vector3();
+    /** Part de l'image occupée par la vitre (0 à 1), polygone projeté découpé au cadre. */
+    const partDeLaVitre = () => {
+      camera.updateMatrixWorld();
+      let poly: [number, number][] = [];
+      for (const v of vitre) {
+        coin.copy(v).applyMatrix4(camera.matrixWorldInverse);
+        if (coin.z > -camera.near) return 0;
+        coin.applyMatrix4(camera.projectionMatrix);
+        poly.push([coin.x, coin.y]);
+      }
+      // Découpe de Sutherland-Hodgman par les quatre bords du cadre [-1, 1]².
+      for (const [axe, signe] of [[0, 1], [0, -1], [1, 1], [1, -1]] as const) {
+        const dedans = (p: [number, number]) => signe * p[axe] <= 1;
+        const sortie: [number, number][] = [];
+        for (let i = 0; i < poly.length; i++) {
+          const a = poly[i];
+          const b = poly[(i + 1) % poly.length];
+          if (dedans(a)) sortie.push(a);
+          if (dedans(a) !== dedans(b)) {
+            const t = (signe - a[axe]) / (b[axe] - a[axe]);
+            sortie.push([a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])]);
+          }
+        }
+        poly = sortie;
+        if (!poly.length) return 0;
+      }
+      let aire = 0;
+      for (let i = 0; i < poly.length; i++) {
+        const [x1, y1] = poly[i];
+        const [x2, y2] = poly[(i + 1) % poly.length];
+        aire += x1 * y2 - x2 * y1;
+      }
+      return Math.abs(aire) / 8;
+    };
     const exposer = () => {
       camera.getWorldDirection(direction);
       versFenetre.set(0.685, 1.45, -0.1).sub(camera.position).normalize();
       const face = (direction.dot(versFenetre) + 1) / 2;
-      rendu.toneMappingExposure = THREE.MathUtils.lerp(1.15, 0.95, face ** 1.5);
+      const vitreVue = THREE.MathUtils.smoothstep(partDeLaVitre(), 0.01, 0.05);
+      rendu.toneMappingExposure = THREE.MathUtils.lerp(1.15, 0.95, face ** 1.5) * THREE.MathUtils.lerp(1, 0.88, vitreVue);
     };
 
     // Ombres : un seul calcul, tous les murs présents.
@@ -540,12 +594,15 @@ export function Visite3D() {
       (window as unknown as { __palais?: unknown }).__palais = {
         voir: (c: number[], t: number[]) => {
           voyage = null;
+          regardSur = null;
+          suspension.visible = true;
           camera.position.set(c[0], c[1], c[2]);
           controles.target.set(t[0], t[1], t[2]);
           controles.update();
           demander();
         },
         infos: () => rendu.info.render,
+        exposition: () => ({ valeur: rendu.toneMappingExposure, vitre: partDeLaVitre() }),
         /** Boîte englobante de chaque objet, en mètres (vérification des places). */
         boites: () => {
           const r: Record<string, number[]> = {};

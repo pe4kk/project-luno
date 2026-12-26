@@ -348,7 +348,7 @@ export function construireStructure(scene: THREE.Scene): Structure {
     const hasard = () => (germe = (germe * 9301 + 49297) % 233280) / 233280;
     const n = plis * 2;
     const bords = [0];
-    for (let k = 1; k < n; k++) bords.push((k + (hasard() - 0.5) * 0.55) / n);
+    for (let k = 1; k < n; k++) bords.push((k + (hasard() - 0.5) * 0.8) / n);
     bords.push(1);
     const profondeurs = Array.from({ length: n }, () => 0.6 + hasard() * 0.8);
     // Profil lisse : un creux ou une bosse au milieu de chaque intervalle, raccordés en cosinus (des
@@ -383,7 +383,7 @@ export function construireStructure(scene: THREE.Scene): Structure {
         const centre = lerp(0.125, 0.036 + sous * 0.014, presse);
         const echelle = lerp(1, 0.25 + sous * 0.25, presse);
         // Sous les œillets, le tissu ondule profondément (c1) ; au sol sous le bureau, l'ourlet s'aplatit.
-        const sousOeillets = 1 + 0.35 * (1 - smoothstep(haut - y, 0, 0.15));
+        const sousOeillets = 1 + 0.9 * (1 - smoothstep(haut - y, 0, 0.18));
         const auSol = 1 - 0.5 * presse * (1 - smoothstep(y, 0, 0.1));
         const amp = ampleur * (0.95 + vo * 0.3) * echelle * sousOeillets * auSol;
         const ondule = Math.sin(v * 4.2 + u * 6 + graineRideau) * 0.005 * echelle;
@@ -459,13 +459,13 @@ export function construireStructure(scene: THREE.Scene): Structure {
   const porte = objet(scene, "porte");
   // Laque satinée, plus claire que le mur (comme sur la photo prise vers la porte).
   const laqueSatin = new THREE.MeshPhysicalMaterial({ color: "#f7f5ef", roughness: 0.28, clearcoat: 0.2, clearcoatRoughness: 0.3 });
-  pave(porte, [PORTE.x0 + 0.005, PORTE.x1 - 0.005], [0.008, PORTE.h - 0.005], [p - 0.032, p - 0.002], laqueSatin);
-  // Jour de 5 mm entre le vantail et le chambranle, gris moyen : plus fin et plus noir, il se
-  // dessinait en pointillés (vers_porte : un trait gris continu).
-  const jourPorte = mat("#77746f", { roughness: 0.9 });
-  pave(porte, [PORTE.x0, PORTE.x0 + 0.005], [0.008, PORTE.h], [p - 0.027, p - 0.002], jourPorte, false);
-  pave(porte, [PORTE.x1 - 0.005, PORTE.x1], [0.008, PORTE.h], [p - 0.027, p - 0.002], jourPorte, false);
-  pave(porte, [PORTE.x0, PORTE.x1], [PORTE.h - 0.005, PORTE.h], [p - 0.027, p - 0.002], jourPorte, false);
+  pave(porte, [PORTE.x0 + 0.007, PORTE.x1 - 0.007], [0.008, PORTE.h - 0.006], [p - 0.032, p - 0.002], laqueSatin);
+  // Jour de 7 mm entre le vantail et le chambranle, gris doux : plus fin ou plus noir, il se
+  // dessinait en pointillés à quelques mètres (vers_porte : un trait gris continu).
+  const jourPorte = mat("#8a8781", { roughness: 0.9 });
+  pave(porte, [PORTE.x0, PORTE.x0 + 0.007], [0.008, PORTE.h], [p - 0.027, p - 0.002], jourPorte, false);
+  pave(porte, [PORTE.x1 - 0.007, PORTE.x1], [0.008, PORTE.h], [p - 0.027, p - 0.002], jourPorte, false);
+  pave(porte, [PORTE.x0, PORTE.x1], [PORTE.h - 0.006, PORTE.h], [p - 0.027, p - 0.002], jourPorte, false);
   // Chambranle
   const chambranle = mat("#f6f5f2", { roughness: 0.32 });
   // (sans ombre portée : sous un ciel couvert, elle ne ferait qu'un liseré sombre le long du cadre)
@@ -559,6 +559,7 @@ export function construireStructure(scene: THREE.Scene): Structure {
     g.fillRect(0, 0, L, H);
   });
   const paroi = mat("#cdcdc8", { roughness: 0.55, side: THREE.BackSide });
+  const broche = mat("#8e9092", { metalness: 0.85, roughness: 0.32 });
   for (const dx of [0.04, 0.118]) {
     const cx = px0 + dx;
     maille(prises, new THREE.CylinderGeometry(0.0235, 0.0235, 0.011, 32, 1, true), paroi, [cx, 0.301, p - 0.007], [Math.PI / 2, 0, 0], false);
@@ -568,8 +569,10 @@ export function construireStructure(scene: THREE.Scene): Structure {
       cylindre(prises, 0.0026, 0.0026, 0.0004, mat("#5d5d5b", { metalness: 0.6, roughness: 0.4 }), [cx + ex, 0.301, p - 0.0019], 16, [Math.PI / 2, 0, 0], false);
       cylindre(prises, 0.0016, 0.0016, 0.0004, mat("#161616", { roughness: 1 }), [cx + ex, 0.301, p - 0.0022], 12, [Math.PI / 2, 0, 0], false);
     }
-    // Broche de terre en haut du puits
-    cylindre(prises, 0.0024, 0.0024, 0.009, inox, [cx, 0.316, p - 0.0062], 10, [Math.PI / 2, 0, 0]);
+    // Broche de terre en haut du puits, jusqu'au ras de la plaque (Ø 4,8 mm, c3), en acier plus sombre
+    // que le fond du puits : couleur d'inox, elle s'y fondait.
+    cylindre(prises, 0.0024, 0.0024, 0.0118, broche, [cx, 0.3165, p - 0.0074], 14, [Math.PI / 2, 0, 0]);
+    cylindre(prises, 0.0026, 0.0026, 0.0012, mat("#6e6c68", { roughness: 0.8 }), [cx, 0.3165, p - 0.0021], 14, [Math.PI / 2, 0, 0], false);
   }
   murPorte.avec.push(prises);
 
@@ -589,7 +592,9 @@ export function construireStructure(scene: THREE.Scene): Structure {
     const sy = h - 0.3 - r;
     // Papier de riz tendu sur un fil d'acier en hélice (depuis_porte, vers_lit) : pas un peu
     // irrégulier, papier qui se creuse entre deux tours, quelques plis verticaux et des fronces.
-    const tours = 15;
+    // (9 tours, pas d'environ 5 cm : à 15, les anneaux semblaient horizontaux ; sur depuis_porte, le
+    // fil monte en hélice nettement inclinée)
+    const tours = 9;
     const t0 = Math.asin(0.05 / r);
     const t1 = Math.PI - Math.asin(0.075 / r);
     // Position le long de l'hélice : hauteur jn (0 en bas, 1 en haut) et tour u (0 à 1).
@@ -620,9 +625,10 @@ export function construireStructure(scene: THREE.Scene): Structure {
         g.stroke();
       }
       // Raccords verticaux des lés de papier
+      // (bandes d'environ 1,5 cm où deux lés se recouvrent : à 4 px, on ne les voyait pas)
       for (const u of [0.08, 0.33, 0.61, 0.86]) {
-        g.fillStyle = "rgba(150,138,118,0.09)";
-        g.fillRect(u * L, 0, 4, H);
+        g.fillStyle = "rgba(150,138,118,0.17)";
+        g.fillRect(u * L, 0, 11, H);
       }
     });
     // Grandes fronces du papier (la carte de plis des tissus, à plus grande échelle)

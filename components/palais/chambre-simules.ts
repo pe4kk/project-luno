@@ -23,7 +23,8 @@ export function poserElastiques(scene: THREE.Object3D) {
     rose: latex("#d08990"),
     vert: latex("#8fc9a6"),
     violet: latex("#9686c2"),
-    sac: tissu("#232428", { roughness: 0.86, sheen: 0.35, sheenRoughness: 0.5, sheenColor: new THREE.Color("#4a4b52") }),
+    // (noir chaud un peu relevé : à #232428, il sortait d'un noir absolu, 2, 2, 4 contre 14, 10, 9 sur vp_elast)
+    sac: tissu("#3a3634", { roughness: 0.8, sheen: 0.4, sheenRoughness: 0.45, sheenColor: new THREE.Color("#5a5654") }),
   };
   for (const o of [bandes, sac])
     o.traverse((x) => {
