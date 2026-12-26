@@ -12,7 +12,7 @@ export type Zone = [x: number, y: number, largeur: number, hauteur: number];
 
 /** Image publiée et ses zones en pixels. Changer le nom du fichier à chaque nouvelle image. */
 export const PHOTOS_CHAMBRE = {
-  fichier: "palais/chambre-photos-v3.jpg",
+  fichier: "palais/chambre-photos-v4.jpg",
   zones: {
     poster: [0, 0, 750, 1050],
     "boite-0": [760, 0, 400, 200],
@@ -40,6 +40,11 @@ export const PHOTOS_CHAMBRE = {
     "flanc-logo": [256, 1830, 224, 160],
     "flanc-zenith": [490, 1830, 224, 160],
     "couvercle-tin": [724, 1830, 256, 96],
+    // Tour 6 : face de la Vault X, bouts des boîtes côté fenêtre (vers_porte), dos des encyclopédies
+    "vault-face": [1826, 1476, 216, 226],
+    "flanc-hooh": [986, 1832, 224, 160],
+    "flanc-vert": [1216, 1832, 224, 160],
+    "dos-encyclo": [1934, 1062, 90, 405],
   } satisfies Record<string, Zone>,
 };
 export type NomPhoto = keyof typeof PHOTOS_CHAMBRE.zones;
@@ -69,8 +74,11 @@ export function caseAvecPhoto(atlas: Atlas, r: Rect, nom: NomPhoto, part?: Zone,
 }
 
 /**
- * Masque des parties argentées ou dorées d'une image (pixels clairs et peu saturés, ou dorés), en gris
- * dans `cible` (même rapport de taille) : il limite l'irisation et le métal des boîtes holographiques.
+ * Masque des parties argentées ou dorées d'une image (pixels clairs et peu saturés, ou dorés), dans
+ * `cible` (même rapport de taille), lu par canal comme le fait three.js : rouge = irisation
+ * (`iridescenceMap`), vert = épaisseur du film (`iridescenceThicknessMap`, la luminance de l'image :
+ * l'arc-en-ciel suit le dessin, comme sur un vrai film holographique), bleu = métal (`metalnessMap`, 0,6
+ * sur le film, rien sur le blanc des textes). Le matériau garde metalness = 1.
  */
 export function masqueIrisation(source: HTMLCanvasElement, cible: HTMLCanvasElement) {
   const w = cible.width;
@@ -95,8 +103,10 @@ export function masqueIrisation(source: HTMLCanvasElement, cible: HTMLCanvasElem
     // (le blanc franc du carton n'est pas de l'argent : il reste mat)
     const argent = lisse(0.5, 0.78, lum) * (1 - lisse(0.9, 0.98, lum)) * (1 - lisse(0.16, 0.36, sat));
     const or = lisse(0.42, 0.62, lum) * lisse(0.25, 0.4, sat) * (1 - lisse(0.75, 0.9, sat)) * (r >= v * 0.95 && v > b * 1.25 && r - v < 0.3 ? 1 : 0);
-    const m = Math.round(255 * Math.max(argent, or * 0.85));
-    d[i] = d[i + 1] = d[i + 2] = m;
+    const m = Math.max(argent, or * 0.85);
+    d[i] = Math.round(255 * m);
+    d[i + 1] = Math.round(255 * lum);
+    d[i + 2] = Math.round(255 * 0.6 * m * (1 - lisse(0.8, 0.94, lum)));
     d[i + 3] = 255;
   }
   g.putImageData(img, 0, 0);
