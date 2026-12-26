@@ -813,7 +813,14 @@ fiches de révision ; le slider règle la longueur de la fiche.
     (largeur des fenêtres estimée, photo rideaux ouverts demandée). Le rideau passe derrière le bord du bureau (le tissu part
     en arrière dès 1,60 m). **Exposition comme un téléphone** (`exposer()` de `Visite3D.tsx`) : plus basse face à la fenêtre,
     plus haute dos à elle ; lumière directe en carré de la distance, lumière rebondie à 0,55 : le fond de la pièce est
-    sombre, comme sur ses photos. Ombres de contact cuites pièce par pièce (jamais l'enveloppe d'un objet). À faire : accrocher une notion à chaque objet, les autres
+    sombre, comme sur ses photos. Ombres de contact cuites pièce par pièce (jamais l'enveloppe d'un objet), plus l'ombre douce
+    des planches de la bibliothèque et de la plante sur le mur (planches retrouvées par leurs faces tournées vers le bas, car la
+    bibliothèque est fondue en un maillage). Ombres PCF à petit rayon (VSM essayé : ombres fantômes sur les murs). **Tissus simulés
+    dans Blender** (tour 4) : couette et oreiller lâchés en simulation de tissu (Blender 5.3 en module Python, `pip install bpy`,
+    sans interface), exportés en glb **déjà à leur place** (coordonnées de la pièce, UV en mètres, quantifiés en gardant les UV :
+    `prune({ keepAttributes: true })`) ; `NOS_MODELES` et `enPlace()` de `modeles.ts` (pas de crédit), matières de Luno posées par
+    nom de matériau (`habiller()` de `chambre-lit.ts`) ; sans le fichier, la nappe calculée reste. Scripts dans le dossier de travail
+    (`agents/blender/scripts/`), pas dans le dépôt. À faire : accrocher une notion à chaque objet, les autres
     pièces.
   - `ZoneAction` (`components/ui.tsx`) : entoure le bouton principal d'un écran ; s'il
     apparaît sous la barre du bas, la page défile pour le montrer. À utiliser pour tout
