@@ -10,6 +10,8 @@ import { Footprints, Maximize2, Rotate3d, X } from "lucide-react";
 import { useSynchro } from "@/lib/synchro";
 import { construireChambre, OBJETS, PIECE } from "./scene-chambre";
 import { appliquerPhotos, chargerPhotos } from "./photos";
+import { prechargerMatieres } from "./outils";
+import { prechargerModeles } from "./modeles";
 
 type Vue = { camera: THREE.Vector3; cible: THREE.Vector3 };
 const VUE_ENSEMBLE: Vue = {
@@ -42,6 +44,21 @@ export function Visite3D() {
   useEffect(() => {
     const el = hote.current;
     if (!el) return;
+    // Les matières scannées (parquet…) et les modèles téléchargés sont chargés avant de construire la pièce : la lumière
+    // indirecte est calculée une fois, sur les vraies couleurs.
+    let annule = false;
+    let nettoyer: (() => void) | undefined;
+    Promise.all([prechargerMatieres(), prechargerModeles()]).finally(() => {
+      if (!annule) nettoyer = demarrer(el);
+    });
+    return () => {
+      annule = true;
+      nettoyer?.();
+    };
+  }, []);
+
+  /** Construit la scène dans `el` ; rend la fonction qui la défait. */
+  function demarrer(el: HTMLDivElement) {
     const telephone = window.matchMedia("(pointer: coarse)").matches;
 
     const rendu = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
@@ -65,34 +82,36 @@ export function Visite3D() {
     const camera = new THREE.PerspectiveCamera(50, 1, 0.03, 60);
     camera.position.copy(VUE_ENSEMBLE.camera);
 
-    // Lumière du jour : soleil d'hiver qui entre par la fenêtre, reflet du ciel sur la vitre
-    // (lumière rectangulaire), plafonnier tamisé. La lumière qui rebondit sur les murs, le
-    // parquet et les meubles est calculée après le premier affichage (grille de sondes) ;
-    // en attendant, un ciel diffus la remplace.
-    const ambiance = new THREE.HemisphereLight("#fdf6ee", "#7a5f45", 0.8);
+    // Lumière du jour par ciel couvert, comme sur les photos. Le ciel entre par la fenêtre :
+    // une source placée dehors, au-dessus de la fenêtre, dont la lumière s'éteint doucement vers
+    // les bords. Les murs, les rideaux et le cadre ne portent pas d'ombre pour elle : sinon la
+    // fenêtre se dessinerait en tache nette sur les murs, comme un rayon de soleil. Seuls les
+    // objets en portent (sous le bureau, derrière l'écran, entre les livres).
+    // La vitre elle-même est une lumière rectangulaire (reflets sur ce qui brille). La lumière
+    // qui rebondit sur les murs, le parquet et les meubles est calculée après le premier
+    // affichage (grille de sondes) ; en attendant, un ciel diffus la remplace.
+    const ambiance = new THREE.HemisphereLight("#f4f6f8", "#8a6a4a", 0.8);
     scene.add(ambiance);
-    const soleil = new THREE.DirectionalLight("#ffeccc", 2.4);
-    soleil.position.set(0.04, 3.3, -2.4);
-    soleil.target.position.set(1.14, 0, 1.7);
-    soleil.castShadow = true;
-    const taille = telephone ? 2048 : 4096;
-    soleil.shadow.mapSize.set(taille, taille);
-    Object.assign(soleil.shadow.camera, { left: -2.6, right: 2.6, top: 2.6, bottom: -2.6, near: 0.5, far: 9 });
-    soleil.shadow.bias = -0.0004;
-    soleil.shadow.normalBias = 0.015;
-    soleil.shadow.radius = 3;
-    // Les murs et le plafond projettent leur ombre même quand on les efface (calque 1).
-    soleil.shadow.camera.layers.enable(1);
-    scene.add(soleil, soleil.target);
-    const ciel = new THREE.RectAreaLight("#dfe9ff", 5.5, 0.46, 1.48);
-    ciel.position.set(0.685, 1.56, 0.03);
+    const jour = new THREE.SpotLight("#eef2f7", 9, 0, 0.8, 0.75, 1.15);
+    jour.position.set(0.685, 2.6, -0.77);
+    jour.target.position.set(0.685, 0.55, 1.42);
+    jour.castShadow = true;
+    const taille = telephone ? 1024 : 2048;
+    jour.shadow.mapSize.set(taille, taille);
+    jour.shadow.camera.near = 0.4;
+    jour.shadow.camera.far = 7;
+    jour.shadow.bias = -0.0006;
+    jour.shadow.normalBias = 0.02;
+    jour.shadow.radius = telephone ? 5 : 8;
+    scene.add(jour, jour.target);
+    const ciel = new THREE.RectAreaLight("#eef3ff", 5, 0.53, 1.52);
+    ciel.position.set(0.685, 1.56, 0.02);
     ciel.lookAt(0.685, 1.25, 2);
     scene.add(ciel);
-    const plafonnier = new THREE.PointLight("#fff2e2", 0.35, 6, 1.6);
-    plafonnier.position.set(PIECE.l / 2, PIECE.h - 0.25, PIECE.p / 2);
-    scene.add(plafonnier);
 
-    const { murs, sol, dehorsLoin, dehorsPres } = construireChambre(scene, telephone);
+    const { murs, sol, dehorsLoin, dehorsPres, suspension } = construireChambre(scene, telephone);
+    for (const id of ["rideaux", "fenetre", "suspension"])
+      for (const g of scene.children) if (g.userData.id === id) g.traverse((o) => (o.castShadow = false));
 
     const controles = new OrbitControls(camera, rendu.domElement);
     controles.target.copy(VUE_ENSEMBLE.cible);
@@ -147,6 +166,19 @@ export function Visite3D() {
       const dedans = c.x > 0 && c.x < PIECE.l && c.z > 0 && c.z < PIECE.p && c.y < PIECE.h;
       dehorsLoin.visible = dedans;
       dehorsPres.visible = !dedans && c.z > 0;
+      // La suspension ne cache jamais l'objet qu'on regarde.
+      if (suspension.visible && suspensionGene()) suspension.visible = false;
+    };
+    const boule = new THREE.Box3().setFromObject(suspension).getBoundingSphere(new THREE.Sphere());
+    let regardSur: THREE.Vector3 | null = null;
+    const segment = new THREE.Line3();
+    const proche = new THREE.Vector3();
+    /** Vrai si la suspension coupe la ligne entre les yeux et l'objet regardé. */
+    const suspensionGene = () => {
+      if (!regardSur) return false;
+      segment.set(camera.position, regardSur);
+      segment.closestPointToPoint(boule.center, true, proche);
+      return proche.distanceTo(boule.center) < boule.radius + 0.03;
     };
     const visibleVraiment = (o: THREE.Object3D | null) => {
       for (; o; o = o.parent) if (!o.visible) return false;
@@ -170,7 +202,10 @@ export function Visite3D() {
     scene.traverse((o) => {
       if ((o as unknown as { isReflector?: boolean }).isReflector) miroirs.push(o);
     });
-    const marge = 0.12;
+    // Volume un peu plus grand que la pièce : un fragment dans un angle ou sur une plinthe reste
+    // dans la grille (une marge positive laissait des bandes grises de 12 cm dans les angles).
+    // Les sondes, au centre de leur case, restent loin des murs.
+    const marge = -0.02;
     const grille = new LightProbeGridWebGL(
       PIECE.l - 2 * marge,
       PIECE.h - 2 * marge,
@@ -185,12 +220,49 @@ export function Visite3D() {
     const totalSondes = grille.resolution.x * grille.resolution.y * grille.resolution.z;
     const PASSES = 2;
     let cuisson: { passe: number; sonde: number } | null = null;
-    if (peutCuire) {
+    // `?cuisson=0` (développement) : pas de lumière indirecte, pour des captures rapides.
+    const sansCuisson = process.env.NODE_ENV !== "production" && location.search.includes("cuisson=0");
+    if (peutCuire && !sansCuisson) {
       scene.add(grille);
       cuisson = { passe: 0, sonde: 0 };
       setLumiere(0);
     }
     const ENV_FINAL = 0.16;
+    // Reflets de la vraie pièce sur les métaux, les vitres et le laqué : une photo à 360° prise
+    // au milieu de la chambre, refaite quand la lumière indirecte est prête.
+    let refletsPiece: THREE.Texture | null = null;
+    const refleter = () => {
+      const cible = new THREE.WebGLCubeRenderTarget(telephone ? 96 : 128, { type: THREE.HalfFloatType });
+      const cube = new THREE.CubeCamera(0.05, 12, cible);
+      cube.position.set(PIECE.l / 2, 1.3, PIECE.p / 2);
+      const visibles = scene.children.map((o) => o.visible);
+      for (const m of miroirs) m.visible = false;
+      for (const m of murs) for (const o of m.objets) o.visible = true;
+      dehorsLoin.visible = true;
+      dehorsPres.visible = false;
+      cube.update(rendu, scene);
+      scene.children.forEach((o, i) => (o.visible = visibles[i]));
+      for (const m of miroirs) m.visible = true;
+      const ancien = refletsPiece;
+      refletsPiece = pmrem.fromCubemap(cible.texture).texture;
+      cible.dispose();
+      scene.traverse((o) => {
+        if (!(o instanceof THREE.Mesh)) return;
+        for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+          if (!(m instanceof THREE.MeshStandardMaterial)) continue;
+          if (m.envMap && m.envMap !== ancien) continue;
+          const metal = m.metalness >= 0.5;
+          const brillant = m.roughness <= 0.3 || (m.transparent && m.opacity < 0.5);
+          if (!metal && !brillant) continue;
+          m.envMap = refletsPiece;
+          m.envMapIntensity = metal || m.transparent ? 1 : 0.3;
+          m.needsUpdate = true;
+        }
+      });
+      ancien?.dispose();
+      demander();
+    };
+    refleter();
     const cuire = () => {
       if (!cuisson) return;
       const parImage = telephone ? 3 : 6;
@@ -228,6 +300,7 @@ export function Visite3D() {
         scene.environmentIntensity = ENV_FINAL;
         grille.visible = true;
         setLumiere(null);
+        refleter();
       } else {
         ambiance.visible = true;
         scene.environmentIntensity = 0.42;
@@ -270,6 +343,13 @@ export function Visite3D() {
           g.position.set(0, 0, 0);
         }
       surligne = null;
+      regardSur = null;
+      suspension.visible = true;
+    };
+    const centreDe = (id: string) => {
+      const b = new THREE.Box3();
+      for (const g of groupes(id)) b.expandByObject(g);
+      return b.getCenter(new THREE.Vector3());
     };
     const allumer = (id: string) => {
       eteindre();
@@ -290,6 +370,7 @@ export function Visite3D() {
           o.material = Array.isArray(m) ? m.map(copie) : copie(m);
         });
       centres = groupes(id).map((g) => new THREE.Box3().setFromObject(g).getCenter(new THREE.Vector3()));
+      regardSur = id === "suspension" ? null : centreDe(id);
       pulsation = performance.now();
     };
 
@@ -377,6 +458,8 @@ export function Visite3D() {
         cadrer: (id: string) => {
           voyage = null;
           const v = vueSur(id);
+          suspension.visible = true;
+          regardSur = id === "suspension" ? null : centreDe(id);
           camera.position.copy(v.camera);
           controles.target.copy(v.cible);
           controles.update();
@@ -532,19 +615,20 @@ export function Visite3D() {
           });
         }
       });
+      refletsPiece?.dispose();
       pmrem.dispose();
       rendu.dispose();
       rendu.domElement.remove();
       api.current = null;
     };
-  }, []);
+  }
 
   const objet = OBJETS.find((o) => o.id === choisi);
 
   return (
     <div className="grid gap-4">
       <div className="relative scroll-mt-20 overflow-hidden rounded-[22px] border border-line bg-blush shadow-card">
-        <div ref={hote} className="h-[62dvh] min-h-[360px] w-full sm:h-[68dvh]" aria-label="Ta chambre en 3D" role="img" />
+        <div ref={hote} className="h-[calc(100dvh-26rem)] min-h-[340px] w-full sm:h-[68dvh]" aria-label="Ta chambre en 3D" role="img" />
         {!choisi && mode === "ensemble" && (
           <p className="pointer-events-none absolute left-3 top-3 rounded-full bg-surface/85 px-3 py-1.5 text-[12.5px] font-medium text-muted shadow-card">
             <span className="sm:hidden">Glisse · pince · touche un objet</span>
@@ -565,7 +649,12 @@ export function Visite3D() {
               }`}
               aria-live="polite"
             >
-              {lumiere !== null && <>Lumière en cours de calcul · {lumiere} %</>}
+              {lumiere !== null && (
+                <>
+                  <span className="sm:hidden">Lumière · {lumiere} %</span>
+                  <span className="hidden sm:inline">Lumière en cours de calcul · {lumiere} %</span>
+                </>
+              )}
             </p>
             <button
               type="button"

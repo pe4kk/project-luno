@@ -773,29 +773,41 @@ fiches de révision ; le slider règle la longueur de la fiche.
     jour que sa sœur, mots de la réponse cachés dans la définition. Marquée par Claude à la rédaction.
   - **Palais mental** (2026-12-26, demandé : « une représentation 3D de ma maison » pour la méthode des lieux) : page
     `/palais` (carte en haut de Leçons), `components/palais/Visite3D.tsx` (Three.js, `OrbitControls`, rendu à la
-    demande, murs et plafond entre la caméra et la pièce effacés en maison de poupée, toucher un objet = surbrillance
-    cuivrée, petite pulsation et caméra qui zoome dessus, fiche de l'objet, « Toute la chambre »). Sa chambre, refaite
-    à la main d'après une vidéo de 6 s et 8 photos, **refaite au plus détaillé le 2026-12-26** (« fais vraiment quelque
-    chose d'aussi détaillé que tu peux ») : `scene-chambre.ts` (52 objets numérotés dans `OBJETS`, dans l'ordre du
-    parcours depuis la porte ; assemble le reste), `outils.ts` (matériaux mis en commun, formes, `Atlas` de textures,
-    `fusionner()` : un maillage par matériau et par objet, ~350 appels de dessin), `textures.ts` (parquet en relief,
-    bois du bureau, ville d'en face, affiche de Porquerolles, écran, couvercles des boîtes à emblèmes : étoile, éclair,
-    flamme…), `chambre-structure.ts` (murs, embrasure, fenêtre à deux battants et crémone, rideaux à œillets, radiateur,
-    porte, prises), `chambre-bureau.ts` (tréteaux, écran et sa barre, clavier touche par touche, chaise à coque, tour
-    vitrée, câbles, poubelle), `chambre-bibliotheque.ts` (livres en atlas aux vrais titres, boîtes, plante, caisse,
-    sac Carrefour, haltère, élastiques), `chambre-lit.ts` (armoire : miroir `Reflector`, tiroirs vitrés, penderie ;
-    lit et couette froissée, osier, vêtements), `chambre-ao.ts` (ombres de contact cuites dans des textures). Lumière :
-    ciel, soleil par la fenêtre (ombres calculées une seule fois, `shadowMap.autoUpdate = false` ; murs et plafond
-    doublés sur le calque 1 pour garder leur ombre quand ils sont effacés), lumière rectangulaire de la vitre,
-    `NeutralToneMapping`. Vue sur la ville au loin depuis l'intérieur, collée à la vitre en vue d'ensemble. Le toucher
-    ignore ce qui est caché. `window.__palais.voir(caméra, cible)` en développement pour les captures. Mesures
-    estimées ; **photos plus précises demandées le 2026-12-26** (4 coins, fenêtre rideaux ouverts, armoire, lit, osier,
-    dessous du bureau, tour, poster, deux mesures de la pièce). **Jamais ses photos dans le dépôt** (public) : textures
-    dessinées par le code. Choix expliqué : il n'a pas de LiDAR, la session n'a pas de carte graphique, et un scan
-    photoréaliste forme un seul bloc où l'on ne peut pas toucher un objet. À faire : accrocher une notion, une date ou
-    une citation à chaque objet (puis la revoir en parcourant), les autres pièces (une vidéo par pièce, lente, lumières
-    allumées). Une vidéo jointe au chat passe ; un lien Drive ou Dropbox demanderait d'autoriser ce site dans
-    l'environnement.
+    demande). Deux modes : « Vue d'ensemble » (maison de poupée, murs entre la caméra et la pièce effacés) et « Entrer
+    dans la chambre » (à hauteur d'yeux, 1,58 m : glisser pour tourner la tête, toucher le sol ou flèches/ZQSD pour
+    marcher). Toucher un objet : surbrillance cuivrée, pulsation, la caméra s'en approche, fiche de l'objet ; la
+    suspension se cache si elle coupe la vue. Sa chambre (2,65 × 3,6 m, mesures estimées), refaite à la main d'après
+    une vidéo et 23 photos : `scene-chambre.ts` (51 objets dans `OBJETS`, ordre du parcours depuis la porte),
+    `outils.ts` (matériaux mis en commun ; `pave` biseauté d'office, `tissu` avec plis fins `froisse()` ; `fusionner()` :
+    un maillage par matériau et par objet), `textures.ts`, `chambre-structure.ts` (fenêtre à un battant, vue dehors
+    surexposée et voile, rideaux bleu nuit aux plis inégaux, porte laquée et son jour, interrupteur, prises, suspension
+    en papier à nervures), `chambre-bureau.ts`, `chambre-bibliotheque.ts`, `chambre-lit.ts` (armoire à miroir
+    `Reflector`, lit, table de chevet en bois et osier), `chambre-ao.ts` (ombres de contact cuites : sol, murs,
+    plafond, et voile d'ombre sous chaque objet posé sur un plateau ou une étagère). Les affaires de passage (sacs,
+    vêtements par terre) sont retirées exprès (demandé). **Lumière de ciel couvert** (comme ses photos) : projecteur
+    doux placé dehors au-dessus de la fenêtre (ombres des objets seulement, calculées une fois ; les murs et rideaux
+    n'en portent pas, sinon la fenêtre fait une tache nette de soleil), lumière rectangulaire de la vitre, puis
+    **lumière indirecte** par une grille de sondes `LightProbeGridWebGL` cuite quelques sondes par image (2 passages,
+    ~1 min 30 sur ordinateur sans carte graphique ; pastille « Lumière · N % »), volume un peu plus grand que la pièce
+    (une marge positive laissait des bandes grises dans les angles) ; reflets de la vraie pièce (photo à 360° du milieu
+    de la chambre, `refleter()`) sur les métaux, vitres et laqués. **Photos privées** : jamais dans le dépôt (public) ;
+    une image assemblée par `atlas.py` du dossier de travail (poster, couvercles des boîtes, éventail et son masque,
+    cartes postales, fond d'écran, boîtes en métal, vue par la fenêtre) est dans son stockage privé
+    (`demandes/<compte>/palais/chambre-photos-vN.jpg`, changer N à chaque nouvelle image) ; `components/palais/photos.ts`
+    (zones, `avecPhoto`, `caseAvecPhoto`) la plaque sur les textures dessinées quand il est connecté, copie gardée dans
+    le cache `luno-palais`, effacé à la déconnexion. **Matières et modèles téléchargés** (demandé : « cherche les objets sur internet ») : seulement des licences libres
+    (dépôt public) ; parquet en chêne scanné et velours des rideaux de Poly Haven (CC0, `public/documents/palais/matieres/`,
+    `prechargerMatieres()` et `scannee()` dans `outils.ts`) ; modèles Sketchfab CC BY (`modeles.ts`, `CREDITS` affichés sous la
+    visite ; `public/documents/palais/modeles/`, allégés avec gltf-transform : simplification, textures WebP 512, géométrie
+    quantifiée donc `garder`) : feuillage de Pilea (sa plante en est une) et haltères. Testés et écartés : chaise (une DSW a des
+    fils d'acier), manette (pas sa couleur olive), PC, suspension, casque : les versions sur mesure sont plus fidèles. Jeton
+    Sketchfab = secret réseau de l'environnement (api.sketchfab.com) ; jamais d'objet IKEA ni de modèle payant. Le juge décide.
+    Développement : `window.__palais` (`voir`, `cadrer`, `photos`,
+    `lumiere`, `infos`), `?cuisson=0` pour des captures rapides sans lumière indirecte. **Évaluation** : agent
+    `.claude/agents/evaluateur-palais.md` (juge impitoyable, note chaque objet sur 10 d'après captures et photos) ;
+    demandé : recommencer jusqu'à 9/10 pour chaque objet (tour 1 : 5,0 de moyenne ; tour 2 après refonte des 51 objets par trois agents). Mesures de la pièce et seconde
+    fenêtre derrière le grand rideau : à lui redemander. À faire : accrocher une notion à chaque objet, les autres
+    pièces.
   - `ZoneAction` (`components/ui.tsx`) : entoure le bouton principal d'un écran ; s'il
     apparaît sous la barre du bas, la page défile pour le montrer. À utiliser pour tout
     nouveau bouton d'action qui apparaît après une réponse.

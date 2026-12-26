@@ -12,7 +12,7 @@ type Zone = [x: number, y: number, largeur: number, hauteur: number];
 
 /** Image publiée et ses zones en pixels. Changer le nom du fichier à chaque nouvelle image. */
 export const PHOTOS_CHAMBRE = {
-  fichier: "palais/chambre-photos-v1.jpg",
+  fichier: "palais/chambre-photos-v2.jpg",
   zones: {
     poster: [0, 0, 750, 1050],
     "boite-0": [760, 0, 400, 200],
@@ -31,6 +31,9 @@ export const PHOTOS_CHAMBRE = {
     "carte-nb": [820, 1060, 300, 200],
     "carte-couleur": [1130, 1060, 150, 210],
     ecran: [1290, 1060, 640, 360],
+    "boite-metal-2": [1590, 632, 448, 218],
+    "boite-metal-1": [1590, 856, 224, 200],
+    fenetre: [0, 1536, 256, 512],
   } satisfies Record<string, Zone>,
 };
 export type NomPhoto = keyof typeof PHOTOS_CHAMBRE.zones;

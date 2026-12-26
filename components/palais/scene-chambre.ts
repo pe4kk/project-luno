@@ -78,6 +78,7 @@ export type Chambre = {
   murs: Murs;
   /** Le parquet : le toucher, à l'intérieur, fait marcher jusque-là. */
   sol: THREE.Mesh;
+  suspension: THREE.Object3D;
   /** La ville vue de l'intérieur (loin) et, pour la vue d'ensemble, collée à la vitre. */
   dehorsLoin: THREE.Object3D;
   dehorsPres: THREE.Object3D;
@@ -103,5 +104,5 @@ export function construireChambre(scene: THREE.Scene, telephone = false): Chambr
     { objets: [structure.plafond, structure.suspension], normale: new THREE.Vector3(0, -1, 0), point: new THREE.Vector3(0, PIECE.h, 0) },
     ...structure.murs.map((m) => ({ objets: [m.groupe, ...m.avec], normale: m.normale, point: m.point })),
   ];
-  return { murs, sol: structure.sol, dehorsLoin: structure.dehorsLoin, dehorsPres: structure.dehorsPres };
+  return { murs, sol: structure.sol, suspension: structure.suspension, dehorsLoin: structure.dehorsLoin, dehorsPres: structure.dehorsPres };
 }

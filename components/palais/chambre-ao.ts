@@ -145,4 +145,119 @@ export function cuireOmbres(scene: THREE.Scene, sol: THREE.Mesh, plafond: THREE.
     m.aoMapIntensity = 1;
     m.needsUpdate = true;
   }
+
+  ombresPosees(scene, pieces);
+}
+
+/**
+ * Ombres de contact sur ce qui porte des objets (plateau du bureau, étagères, dessus de la table
+ * de chevet…) : un voile sombre et flou sous chaque objet posé, qui assombrit la lumière directe
+ * comme l'indirecte. Toutes les surfaces dans une seule texture et un seul maillage.
+ */
+function ombresPosees(scene: THREE.Scene, pieces: Boite[]) {
+  const PX = 220; // pixels par mètre
+  // Les porteurs : plaques horizontales assez grandes (planches, plateaux).
+  const porteurs = pieces.filter(({ b }) => {
+    const haut = b.max.y - b.min.y;
+    const lx = b.max.x - b.min.x;
+    const lz = b.max.z - b.min.z;
+    return b.max.y > 0.1 && haut < 0.06 && lx * lz > 0.02 && Math.min(lx, lz) > 0.12;
+  });
+  type Pose = { porteur: Boite; rects: { x0: number; z0: number; x1: number; z1: number; haut: number }[] };
+  const poses = new Map<Boite, Pose>();
+  // Pour chaque objet, la boîte de ses pièces posées sur un même porteur d'un autre objet.
+  const parObjet = new Map<string, Boite[]>();
+  for (const q of pieces) {
+    const liste = parObjet.get(q.id) ?? [];
+    liste.push(q);
+    parObjet.set(q.id, liste);
+  }
+  for (const [id, liste] of parObjet) {
+    for (const porteur of porteurs) {
+      if (porteur.id === id) continue;
+      const S = porteur.b;
+      let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity, haut = 0;
+      for (const { b } of liste) {
+        if (Math.abs(b.min.y - S.max.y) > 0.008) continue;
+        const cx = (b.min.x + b.max.x) / 2;
+        const cz = (b.min.z + b.max.z) / 2;
+        if (cx < S.min.x || cx > S.max.x || cz < S.min.z || cz > S.max.z) continue;
+        x0 = Math.min(x0, Math.max(b.min.x, S.min.x));
+        z0 = Math.min(z0, Math.max(b.min.z, S.min.z));
+        x1 = Math.max(x1, Math.min(b.max.x, S.max.x));
+        z1 = Math.max(z1, Math.min(b.max.z, S.max.z));
+      }
+      if (x1 <= x0 || z1 <= z0) continue;
+      for (const { b } of liste) haut = Math.max(haut, b.max.y - S.max.y);
+      const pose = poses.get(porteur) ?? { porteur, rects: [] };
+      pose.rects.push({ x0, z0, x1, z1, haut });
+      poses.set(porteur, pose);
+    }
+  }
+  if (!poses.size) return;
+
+  // Rangement des surfaces dans une texture (rangées), une marge autour de chacune.
+  const LARG = 1024;
+  let x = 0, y = 0, rangee = 0;
+  const places: { pose: Pose; px: number; py: number; w: number; h: number }[] = [];
+  for (const pose of poses.values()) {
+    const S = pose.porteur.b;
+    const w = Math.ceil((S.max.x - S.min.x) * PX) + 4;
+    const h = Math.ceil((S.max.z - S.min.z) * PX) + 4;
+    if (x + w > LARG) {
+      x = 0;
+      y += rangee;
+      rangee = 0;
+    }
+    places.push({ pose, px: x, py: y, w, h });
+    x += w;
+    rangee = Math.max(rangee, h);
+  }
+  const c = document.createElement("canvas");
+  c.width = LARG;
+  c.height = THREE.MathUtils.ceilPowerOfTwo(y + rangee);
+  const g = c.getContext("2d")!;
+  const positions: number[] = [];
+  const uvs: number[] = [];
+  for (const { pose, px, py, w, h } of places) {
+    const S = pose.porteur.b;
+    g.save();
+    g.beginPath();
+    g.rect(px, py, w, h);
+    g.clip();
+    for (const r of pose.rects) {
+      const lx = r.x1 - r.x0;
+      const lz = r.z1 - r.z0;
+      const flou = THREE.MathUtils.clamp(Math.min(lx, lz) * 0.22 + 0.006, 0.006, 0.035);
+      const force = THREE.MathUtils.clamp(0.32 + r.haut * 1.2, 0.32, 0.62);
+      const decal = 100000;
+      g.shadowColor = `rgba(0,0,0,${force})`;
+      g.shadowBlur = flou * PX;
+      g.shadowOffsetX = decal;
+      g.fillStyle = "#000";
+      g.fillRect(px + 2 + (r.x0 - S.min.x) * PX - decal, py + 2 + (r.z0 - S.min.z) * PX, lx * PX, lz * PX);
+    }
+    g.restore();
+    // Quadrilatère juste au-dessus du porteur
+    const yy = S.max.y + 0.0012;
+    const [ax, az, bx, bz] = [S.min.x - 2 / PX, S.min.z - 2 / PX, S.max.x + 2 / PX, S.max.z + 2 / PX];
+    const u0 = px / LARG, u1 = (px + w) / LARG;
+    const v0 = 1 - py / c.height, v1 = 1 - (py + h) / c.height;
+    positions.push(ax, yy, az, ax, yy, bz, bx, yy, bz, ax, yy, az, bx, yy, bz, bx, yy, az);
+    uvs.push(u0, v0, u0, v1, u1, v1, u0, v0, u1, v1, u1, v0);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const voile = new THREE.Mesh(
+    geo,
+    new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }),
+  );
+  voile.renderOrder = 1;
+  // Ne gêne ni le toucher ni la lumière.
+  voile.raycast = () => {};
+  voile.userData.ombresPosees = true;
+  scene.add(voile);
 }

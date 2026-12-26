@@ -1,7 +1,7 @@
 // Textures du palais mental, toutes dessinées par le code (aucune photo de l'élève :
 // le dépôt est public).
 import * as THREE from "three";
-import { alea, entre, grain, texture, toile } from "./outils";
+import { PIECE, alea, entre, grain, texture, toile } from "./outils";
 
 /** Parquet en chêne, lames larges dans le sens de la pièce (vers la fenêtre). Couvre
  * 1,5 m × 1,8 m ; on le répète deux fois dans chaque sens. Renvoie couleur et relief. */
@@ -10,7 +10,8 @@ export function parquet() {
   const H = 1229;
   const lames = 8;
   const larg = L / lames;
-  const tons = ["#c9a47c", "#d3ae86", "#bf9a72", "#dab68e", "#c49e75", "#cfa880", "#b8936b", "#d6b289"];
+  // Chêne miel homogène (photos : ni damier ni lames pâles), tons resserrés.
+  const tons = ["#a87443", "#b07a48", "#ac7745", "#b98250", "#b37d4b", "#a97546", "#b47f4c", "#ae7947"];
   const couleur = document.createElement("canvas");
   couleur.width = L;
   couleur.height = H;
@@ -94,11 +95,25 @@ export function parquet() {
     let y = alea() * H;
     let reste = H;
     while (reste > 0) {
-      const long = Math.min(reste, entre(380, 1100));
+      // Lames de 1,2 à 1,8 m
+      const long = Math.min(reste, entre(800, 1229));
       segment(i * larg, y, long);
       y = (y + long) % H;
       reste -= long;
     }
+  }
+  // Rayures fines et traces d'usage, surtout dans le sens des lames
+  for (let k = 0; k < 140; k++) {
+    const x = alea() * L;
+    const y = alea() * H;
+    const long = entre(12, 120);
+    const a = Math.PI / 2 + entre(-0.35, 0.35) + (alea() > 0.85 ? entre(-1.2, 1.2) : 0);
+    g.strokeStyle = alea() > 0.3 ? `rgba(255,236,205,${entre(0.06, 0.16)})` : `rgba(60,34,14,${entre(0.06, 0.14)})`;
+    g.lineWidth = entre(0.4, 1.1);
+    g.beginPath();
+    g.moveTo(x, y);
+    g.lineTo(x + Math.cos(a) * long, y + Math.sin(a) * long);
+    g.stroke();
   }
   // Grain fin dans le relief
   const img = r.getImageData(0, 0, L, H);
@@ -113,7 +128,8 @@ export function parquet() {
   const bump = new THREE.CanvasTexture(relief);
   for (const t of [map, bump]) {
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    t.repeat.set(2, 2);
+    // 8 lames sur la largeur de la texture : lames de 19 cm.
+    t.repeat.set(PIECE.l / (lames * 0.19), PIECE.p / ((H / L) * lames * 0.19));
     t.anisotropy = 8;
   }
   return { map, bump };
@@ -125,7 +141,8 @@ export function boisMiel() {
     let y = 0;
     while (y < H) {
       const b = entre(28, 70);
-      const ton = ["#c58a4c", "#b9773c", "#d29a5a", "#a8683a", "#c98f50", "#b07040"][Math.floor(alea() * 6)];
+      // Ambre-brun (photos) : 30 % plus sombre que le miel d'avant.
+      const ton = ["#a5682f", "#97602b", "#ad7136", "#8a5626", "#a26a32", "#93592a"][Math.floor(alea() * 6)];
       g.fillStyle = ton;
       g.fillRect(0, y, L, b);
       for (let k = 0; k < 16; k++) {

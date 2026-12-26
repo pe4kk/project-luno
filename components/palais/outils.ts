@@ -3,6 +3,7 @@
 // sur téléphone : quelques centaines d'appels de dessin au lieu de plusieurs milliers).
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import { lienFichier } from "@/lib/liens";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 /** Dimensions de la chambre (mètres). x le long du mur de la fenêtre (0 = mur de la
@@ -38,7 +39,64 @@ export function mat(couleur: THREE.ColorRepresentation, options: THREE.MeshStand
   return m;
 }
 
-/** Tissu : reflet velouté sur les bords (rideaux, couette). */
+let froisseCache: THREE.CanvasTexture | null = null;
+/**
+ * Carte de normales de tissu froissé, commune à tous les tissus : plis fins dans tous les sens
+ * (crêtes en |sin|), plus un grain. Les plis suivent la taille de l'objet (UV de 0 à 1).
+ */
+export function froisse() {
+  if (froisseCache) return froisseCache;
+  const N = 512;
+  // Hasard local : ne décale pas le tirage des autres objets.
+  let germe = 4242;
+  const hasard = () => (germe = (germe * 9301 + 49297) % 233280) / 233280;
+  const dans = (a: number, b: number) => a + hasard() * (b - a);
+  const haut = new Float32Array(N * N);
+  const plis = Array.from({ length: 26 }, () => {
+    const a = hasard() * Math.PI;
+    return { cx: Math.cos(a), cy: Math.sin(a), f: dans(3, 11), ph: hasard() * 6.28, amp: dans(0.3, 1), x0: hasard(), y0: hasard(), r: dans(0.18, 0.6) };
+  });
+  for (let j = 0; j < N; j++)
+    for (let i = 0; i < N; i++) {
+      const u = i / N;
+      const v = j / N;
+      let z = 0;
+      for (const q of plis) {
+        // Distance torique au centre du pli (la texture se répète sans couture).
+        const du = Math.min(Math.abs(u - q.x0), 1 - Math.abs(u - q.x0));
+        const dv = Math.min(Math.abs(v - q.y0), 1 - Math.abs(v - q.y0));
+        const poids = Math.max(0, 1 - Math.hypot(du, dv) / q.r);
+        if (poids <= 0) continue;
+        const t = (u * q.cx + v * q.cy) * q.f * 6.283 + q.ph;
+        z += q.amp * poids * poids * (1 - Math.abs(Math.sin(t)));
+      }
+      haut[j * N + i] = z;
+    }
+  const c = document.createElement("canvas");
+  c.width = c.height = N;
+  const g = c.getContext("2d")!;
+  const img = g.createImageData(N, N);
+  for (let j = 0; j < N; j++)
+    for (let i = 0; i < N; i++) {
+      const h = (a: number, b: number) => haut[((b + N) % N) * N + ((a + N) % N)];
+      const dx = (h(i + 1, j) - h(i - 1, j)) * 1.6 + (hasard() - 0.5) * 0.08;
+      const dy = (h(i, j + 1) - h(i, j - 1)) * 1.6 + (hasard() - 0.5) * 0.08;
+      const n = Math.hypot(dx, dy, 1);
+      const k = (j * N + i) * 4;
+      img.data[k] = (-dx / n) * 127 + 128;
+      img.data[k + 1] = (dy / n) * 127 + 128;
+      img.data[k + 2] = (1 / n) * 127 + 128;
+      img.data[k + 3] = 255;
+    }
+  g.putImageData(img, 0, 0);
+  froisseCache = new THREE.CanvasTexture(c);
+  froisseCache.colorSpace = THREE.NoColorSpace;
+  froisseCache.wrapS = froisseCache.wrapT = THREE.RepeatWrapping;
+  froisseCache.anisotropy = 4;
+  return froisseCache;
+}
+
+/** Tissu : reflet velouté sur les bords, plis fins communs (`froisse`) sauf si `normalMap: null`. */
 export function tissu(couleur: THREE.ColorRepresentation, options: THREE.MeshPhysicalMaterialParameters = {}) {
   const avecTexture = Object.values(options).some((v) => v instanceof THREE.Texture);
   const cle = avecTexture ? null : "t" + JSON.stringify([couleur, options]);
@@ -46,9 +104,11 @@ export function tissu(couleur: THREE.ColorRepresentation, options: THREE.MeshPhy
   const m = new THREE.MeshPhysicalMaterial({
     color: couleur,
     roughness: 0.92,
-    sheen: 1,
-    sheenRoughness: 0.55,
-    sheenColor: new THREE.Color(couleur).lerp(new THREE.Color("#ffffff"), 0.35),
+    sheen: 0.6,
+    sheenRoughness: 0.6,
+    sheenColor: new THREE.Color(couleur).lerp(new THREE.Color("#ffffff"), 0.25),
+    normalMap: options.bumpMap ? null : froisse(),
+    normalScale: new THREE.Vector2(0.55, 0.55),
     ...options,
   });
   if (cle) cache.set(cle, m);
@@ -183,7 +243,15 @@ export function maille(parent: THREE.Object3D, geo: THREE.BufferGeometry, m: THR
 
 /** Pavé donné par ses bornes en x, y et z. */
 export function pave(parent: THREE.Object3D, x: Bornes, y: Bornes, z: Bornes, m: THREE.Material | THREE.Material[], ombre = true) {
-  return maille(parent, new THREE.BoxGeometry(x[1] - x[0], y[1] - y[0], z[1] - z[0]), m, [(x[0] + x[1]) / 2, (y[0] + y[1]) / 2, (z[0] + z[1]) / 2], undefined, ombre);
+  const [l, h, p] = [x[1] - x[0], y[1] - y[0], z[1] - z[0]];
+  const petit = Math.min(l, h, p);
+  // Rien n'a d'arête vive dans la vraie vie : un pavé assez grand reçoit un biseau de 1 à 2,5 mm,
+  // qui accroche la lumière. Les plaques très fines (feuilles, filets) restent nettes.
+  const geo =
+    petit >= 0.008 && Math.max(l, h, p) >= 0.05
+      ? new RoundedBoxGeometry(l, h, p, 1, Math.min(0.0025, petit / 4))
+      : new THREE.BoxGeometry(l, h, p);
+  return maille(parent, geo, m, [(x[0] + x[1]) / 2, (y[0] + y[1]) / 2, (z[0] + z[1]) / 2], undefined, ombre);
 }
 
 /** Pavé aux arêtes arrondies. */
@@ -355,4 +423,42 @@ export function fusionner(groupe: THREE.Object3D) {
     mesh.receiveShadow = lot.recoit;
     groupe.add(mesh);
   }
+}
+
+// ——— Matières scannées (Poly Haven, licence CC0) ———
+// Fichiers dans public/documents/palais/matieres/ (gardés pour le hors-ligne quand on les ouvre).
+const MATIERES = ["parquet-chene-couleur", "parquet-chene-normale", "parquet-chene-rugosite", "velours-normale", "velours-rugosite"] as const;
+export type Matiere = (typeof MATIERES)[number];
+const sources = new Map<Matiere, THREE.TextureSource<HTMLImageElement>>();
+
+/** Charge les matières scannées une fois pour toutes (jamais en erreur : une matière absente garde son repli). */
+export async function prechargerMatieres() {
+  if (sources.size) return;
+  const chargeur = new THREE.ImageLoader();
+  await Promise.all(
+    MATIERES.map((nom) =>
+      chargeur
+        .loadAsync(lienFichier(`documents/palais/matieres/${nom}.jpg`))
+        .then((img) => sources.set(nom, new THREE.TextureSource(img)))
+        .catch(() => undefined),
+    ),
+  );
+}
+
+/**
+ * Texture d'une matière scannée, répétée `repetition` fois ; `null` si elle n'a pas pu être chargée.
+ * Toutes les textures d'une même matière partagent l'image (un seul envoi à la carte graphique).
+ */
+export function scannee(nom: Matiere, repetition: [number, number], couleur = false, rotation = 0) {
+  const source = sources.get(nom);
+  if (!source) return null;
+  const t = new THREE.Texture();
+  t.source = source;
+  t.colorSpace = couleur ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(...repetition);
+  t.rotation = rotation;
+  t.anisotropy = 8;
+  t.needsUpdate = true;
+  return t;
 }
