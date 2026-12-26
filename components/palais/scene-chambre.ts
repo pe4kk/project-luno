@@ -94,6 +94,11 @@ export function construireChambre(scene: THREE.Scene, telephone = false): Chambr
   construireBibliotheque(scene);
   semer(51);
   construireLit(scene, telephone);
+  // La pièce a été raccourcie de 15 cm (lit mesuré) : le coin de la porte garde ses proportions.
+  for (const id of ["elastiques", "halteres", "poster"]) {
+    const o = scene.getObjectByName(id);
+    if (o) o.position.z -= 0.08;
+  }
 
   cuireOmbres(scene, structure.sol, structure.plafond, structure.murs);
 

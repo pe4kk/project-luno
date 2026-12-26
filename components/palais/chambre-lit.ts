@@ -25,7 +25,8 @@ import {
 import { osier, trame } from "./textures";
 
 export const ARMOIRE = { x0: 1.99, x1: 2.65, z0: 0.02, z1: 1.5, h: 2.36 };
-export const LIT = { x0: 1.69, x1: 2.65, z0: 1.55, z1: 3.59 };
+/** Lit de 1,88 m de long (mesuré par l'élève), tête contre le mur de la porte. */
+export const LIT = { x0: 1.69, x1: 2.65, z0: PIECE.p - 0.01 - 1.88, z1: PIECE.p - 0.01 };
 /** Table de chevet en bois, collée au chambranle de la porte. */
 export const CHEVET = { x0: 0.95, x1: 1.33, prof: 0.3, h: 0.5 };
 
@@ -724,8 +725,8 @@ export function construireLit(scene: THREE.Scene, telephone: boolean) {
   // Tiroirs sous le lit, côté chambre (sur roulettes, un jour entre eux)
   pave(lit, [L.x0 + 0.03, L.x1 - 0.04], [0.012, 0.25], [L.z0 + 0.04, L.z1 - 0.05], mat("#3a3936", { roughness: 0.9 }), false);
   for (const [za, zb] of [
-    [L.z0 + 0.045, L.z0 + 1.0],
-    [L.z0 + 1.012, L.z1 - 0.05],
+    [L.z0 + 0.045, (L.z0 + L.z1) / 2 - 0.006],
+    [(L.z0 + L.z1) / 2 + 0.006, L.z1 - 0.05],
   ])
     arrondi(lit, [L.x0 + 0.006, L.x0 + 0.028], [0.022, 0.242], [za, zb], 0.014, laque);
   // Sommier (on aperçoit son bord) et matelas au drap housse blanc
@@ -877,7 +878,7 @@ export function construireLit(scene: THREE.Scene, telephone: boolean) {
     g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(ex, ey, ez));
     g.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(ey, 0.02));
     g.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -0.13));
-    g.position.set(2.27, 0.758, 3.39);
+    g.position.set(2.27, 0.758, L.z1 - 0.2);
     oreiller.add(g);
     const demi = (s: number, t: number) => (TO / 2) * Math.pow(Math.max(0, 1 - Math.abs(s) ** 2), 0.9) * Math.pow(Math.max(0, 1 - Math.abs(t) ** 2), 0.9);
     // Le coin du haut, côté chambre, s'affaisse (Z positif vers le bas)

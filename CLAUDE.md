@@ -776,7 +776,7 @@ fiches de révision ; le slider règle la longueur de la fiche.
     demande). Deux modes : « Vue d'ensemble » (maison de poupée, murs entre la caméra et la pièce effacés) et « Entrer
     dans la chambre » (à hauteur d'yeux, 1,58 m : glisser pour tourner la tête, toucher le sol ou flèches/ZQSD pour
     marcher). Toucher un objet : surbrillance cuivrée, pulsation, la caméra s'en approche, fiche de l'objet ; la
-    suspension se cache si elle coupe la vue. Sa chambre (2,65 × 3,6 m, mesures estimées), refaite à la main d'après
+    suspension se cache si elle coupe la vue. Sa chambre (2,65 × 3,45 m : profondeur recalée le 2026-12-26 sur son lit de 1,88 m et l'armoire PAX de 1,50 m ; largeur estimée d'après la porte standard de 83 cm), refaite à la main d'après
     une vidéo et 23 photos : `scene-chambre.ts` (51 objets dans `OBJETS`, ordre du parcours depuis la porte),
     `outils.ts` (matériaux mis en commun ; `pave` biseauté d'office, `tissu` avec plis fins `froisse()` ; `fusionner()` :
     un maillage par matériau et par objet), `textures.ts`, `chambre-structure.ts` (fenêtre à un battant, vue dehors
@@ -805,8 +805,8 @@ fiches de révision ; le slider règle la longueur de la fiche.
     Développement : `window.__palais` (`voir`, `cadrer`, `photos`,
     `lumiere`, `infos`), `?cuisson=0` pour des captures rapides sans lumière indirecte. **Évaluation** : agent
     `.claude/agents/evaluateur-palais.md` (juge impitoyable, note chaque objet sur 10 d'après captures et photos) ;
-    demandé : recommencer jusqu'à 9/10 pour chaque objet (tour 1 : 5,0 de moyenne ; tour 2 après refonte des 51 objets par trois agents). Mesures de la pièce et seconde
-    fenêtre derrière le grand rideau : à lui redemander. À faire : accrocher une notion à chaque objet, les autres
+    demandé : recommencer jusqu'à 9/10 pour chaque objet (tour 1 : 5,0 de moyenne ; tour 2 après refonte des 51 objets par trois agents). Seconde fenêtre derrière le grand
+    rideau : à lui redemander. À faire : accrocher une notion à chaque objet, les autres
     pièces.
   - `ZoneAction` (`components/ui.tsx`) : entoure le bouton principal d'un écran ; s'il
     apparaît sous la barre du bas, la page défile pour le montrer. À utiliser pour tout

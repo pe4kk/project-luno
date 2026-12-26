@@ -22,8 +22,8 @@ const VUE_ENSEMBLE: Vue = {
 /** Debout dans l'embrasure de la porte, on regarde le bureau et la fenêtre. */
 const YEUX = 1.58;
 const ENTREE: Vue = {
-  camera: new THREE.Vector3(0.62, YEUX, 3.22),
-  cible: new THREE.Vector3(0.62, YEUX, 3.22).add(new THREE.Vector3(0.6, -0.48, -2.7).normalize().multiplyScalar(0.05)),
+  camera: new THREE.Vector3(0.62, YEUX, PIECE.p - 0.38),
+  cible: new THREE.Vector3(0.62, YEUX, PIECE.p - 0.38).add(new THREE.Vector3(0.6, -0.48, -2.7).normalize().multiplyScalar(0.05)),
 };
 type Mode = "ensemble" | "dedans";
 
@@ -453,6 +453,16 @@ export function Visite3D() {
           demander();
         },
         infos: () => rendu.info.render,
+        /** Boîte englobante de chaque objet, en mètres (vérification des places). */
+        boites: () => {
+          const r: Record<string, number[]> = {};
+          scene.traverse((o) => {
+            if (!o.userData.id) return;
+            const b = new THREE.Box3().setFromObject(o);
+            r[o.userData.id] = [...b.min.toArray(), ...b.max.toArray()].map((v) => +v.toFixed(3));
+          });
+          return r;
+        },
         lumiere: () => (cuisson ? cuisson.passe * totalSondes + cuisson.sonde : -1),
         /** Cadre un objet comme au toucher, sans le mettre en valeur (captures d'évaluation). */
         cadrer: (id: string) => {

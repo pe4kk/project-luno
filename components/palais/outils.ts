@@ -8,7 +8,9 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 
 /** Dimensions de la chambre (mètres). x le long du mur de la fenêtre (0 = mur de la
  * bibliothèque), z vers la porte (0 = mur de la fenêtre), y vers le haut. */
-export const PIECE = { l: 2.65, p: 3.6, h: 2.6 };
+// Profondeur recalée le 2026-12-26 sur la longueur réelle du lit (1,88 m, donnée par l'élève) :
+// armoire PAX de 1,50 m + jour + lit = 3,45 m (3,60 m estimés avant).
+export const PIECE = { l: 2.65, p: 3.45, h: 2.6 };
 
 export type Bornes = [number, number];
 export type Trio = [number, number, number];
