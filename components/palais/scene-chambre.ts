@@ -14,6 +14,7 @@ import { construireBureau } from "./chambre-bureau";
 import { construireBibliotheque } from "./chambre-bibliotheque";
 import { construireLit } from "./chambre-lit";
 import { cuireOmbres } from "./chambre-ao";
+import { poserElastiques } from "./chambre-simules";
 
 export { PIECE };
 export type { Murs };
@@ -101,6 +102,8 @@ export function construireChambre(scene: THREE.Scene, telephone = false): Chambr
     const o = scene.getObjectByName(id);
     if (o) o.position.z -= 0.08;
   }
+  // Élastiques et sac simulés à part (en coordonnées de la pièce, décalage compris).
+  poserElastiques(scene);
 
   cuireOmbres(scene, structure.sol, structure.plafond, structure.murs);
 

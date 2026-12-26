@@ -1,0 +1,63 @@
+// Objets simulés hors du site et posés à leur place : élastiques de musculation et leur sac, près
+// de la porte (glb calculés à part, en coordonnées de la pièce, voir modeles.ts). Sans les fichiers,
+// les tracés dessinés par chambre-bibliotheque.ts restent.
+import * as THREE from "three";
+import { texture, tissu } from "./outils";
+import { enPlace } from "./modeles";
+
+/** Latex des super bandes : satiné, un peu de vernis (vp_elast). */
+function latex(couleur: THREE.ColorRepresentation) {
+  return new THREE.MeshPhysicalMaterial({ color: couleur, roughness: 0.5, clearcoat: 0.25, clearcoatRoughness: 0.4 });
+}
+
+export function poserElastiques(scene: THREE.Object3D) {
+  const groupe = scene.getObjectByName("elastiques");
+  const bandes = enPlace("elastiques");
+  const sac = enPlace("sac-elastiques");
+  if (!groupe || !bandes || !sac) return false;
+  // Le sac et les bandes dessinés sont posés directement dans le groupe ; le tapis plié est un
+  // sous-groupe, on le garde.
+  for (const o of [...groupe.children]) if ((o as THREE.Mesh).isMesh) groupe.remove(o);
+  const matieres: Record<string, THREE.Material> = {
+    // (couleurs relevées sur vp_elast, un peu désaturées)
+    rose: latex("#d08990"),
+    vert: latex("#8fc9a6"),
+    violet: latex("#9686c2"),
+    sac: tissu("#232428", { roughness: 0.86, sheen: 0.35, sheenRoughness: 0.5, sheenColor: new THREE.Color("#4a4b52") }),
+  };
+  for (const o of [bandes, sac])
+    o.traverse((x) => {
+      const m = x as THREE.Mesh;
+      if (!m.isMesh) return;
+      const nom = (m.material as THREE.Material).name;
+      if (matieres[nom]) m.material = matieres[nom];
+      m.castShadow = m.receiveShadow = true;
+      m.userData.garder = true;
+    });
+  // Les modèles sont en coordonnées de la pièce : on annule le décalage du groupe.
+  const place = new THREE.Group();
+  place.position.copy(groupe.position).negate();
+  place.add(bandes, sac);
+  // Le sac écrase la mousse du tapis : ombre de contact sous lui (le tapis fait 2 cm).
+  const boite = new THREE.Box3().setFromObject(sac);
+  const taille = boite.getSize(new THREE.Vector3());
+  const centre = boite.getCenter(new THREE.Vector3());
+  const degrade = texture(64, 64, (g, L) => {
+    const d = g.createRadialGradient(L / 2, L / 2, 0, L / 2, L / 2, L / 2);
+    d.addColorStop(0, "rgba(0,0,0,1)");
+    d.addColorStop(0.55, "rgba(0,0,0,0.6)");
+    d.addColorStop(1, "rgba(0,0,0,0)");
+    g.fillStyle = d;
+    g.fillRect(0, 0, L, L);
+  });
+  const ombre = new THREE.Mesh(
+    new THREE.PlaneGeometry(taille.x + 0.05, taille.z + 0.05),
+    new THREE.MeshBasicMaterial({ map: degrade, transparent: true, opacity: 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
+  );
+  ombre.rotation.x = -Math.PI / 2;
+  ombre.position.set(centre.x, boite.min.y + 0.0006, centre.z);
+  ombre.userData.garder = true;
+  place.add(ombre);
+  groupe.add(place);
+  return true;
+}
