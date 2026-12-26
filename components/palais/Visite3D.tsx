@@ -473,12 +473,16 @@ export function Visite3D() {
       const cube = new THREE.CubeCamera(0.02, 12, cible);
       cube.position.copy(point);
       const visibles = scene.children.map((o) => o.visible);
+      // La suspension est éteinte de jour : son abat-jour blanc faisait une tache ronde dans le parquet verni.
+      const suspensionVisible = suspension.visible;
+      suspension.visible = false;
       for (const m of miroirs) m.visible = false;
       for (const m of murs) for (const o of m.objets) o.visible = true;
       dehorsLoin.visible = true;
       dehorsPres.visible = false;
       cube.update(rendu, scene);
       scene.children.forEach((o, i) => (o.visible = visibles[i]));
+      suspension.visible = suspensionVisible;
       for (const m of miroirs) m.visible = true;
     };
     const refleterLocalement = () => {

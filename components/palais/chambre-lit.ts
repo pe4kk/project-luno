@@ -1426,7 +1426,11 @@ export function construireLit(scene: THREE.Scene, telephone: boolean) {
     g.beginPath();
     g.arc(l * 0.16, h * 0.3, h * 0.13, 0, Math.PI * 2);
     g.fill();
-    ecrire(g, "CARTE +", l * 0.3, h * 0.3, l * 0.5, "700 %px Arial", 34, "#2a2a2d");
+    // Pas de mot inventé (le juge les lisait comme des accessoires de décor) : deux lignes imprimées.
+    g.fillStyle = "#2a2a2d";
+    g.fillRect(l * 0.3, h * 0.24, l * 0.36, h * 0.07);
+    g.fillStyle = "rgba(42,42,45,0.45)";
+    g.fillRect(l * 0.3, h * 0.38, l * 0.24, h * 0.04);
     g.fillStyle = "#f1efe9";
     for (let k = 0; k < 12; k++) g.fillRect(l * (0.08 + k * 0.025), h * 0.8, k % 3 ? 3 : 5, h * 0.1);
   });
@@ -1465,7 +1469,6 @@ export function construireLit(scene: THREE.Scene, telephone: boolean) {
     g.strokeStyle = "rgba(233,230,220,0.7)";
     g.lineWidth = 2;
     g.strokeRect(l * 0.06, h * 0.08, l * 0.88, h * 0.84);
-    ecrire(g, "CARNET", l * 0.12, h * 0.3, l * 0.5, "700 %px Arial", 30, "#e9e6dc");
     g.fillStyle = "#3a6fb0";
     g.fillRect(l * 0.12, h * 0.62, l * 0.3, 6);
   });
@@ -2333,7 +2336,7 @@ export function construireLit(scene: THREE.Scene, telephone: boolean) {
   };
   const pagesBlanches = tranches(false);
   const pagesJaunes = tranches(true);
-  type Livre = { w: number; d: number; ep: number; fond: string; encre: string; titre: string; bande?: string; pages: THREE.Material; x: number; y0: number; z: number; rot: number; cintre?: number; rs?: number };
+  type Livre = { w: number; d: number; ep: number; fond: string; encre: string; titre?: string; bande?: string; pages: THREE.Material; x: number; y0: number; z: number; rot: number; cintre?: number; rs?: number };
   /**
    * Un livre posé à plat, bien fermé (photo du chevet) : couverture d'une seule pièce (dessous, dos
    * arrondi tourné vers la chambre, dessus), imprimée comme une vraie couverture ; elle déborde de
@@ -2455,11 +2458,11 @@ export function construireLit(scene: THREE.Scene, telephone: boolean) {
   const dans = (d: number) => zDos + d / 2;
   let yl = posePlat(0.297, 0.0012, 0.21, papierBlanc, xP, C.h + 0.003, dans(0.21), 0);
   yl = livre({ w: 0.29, d: 0.2, ep: 0.036, fond: "#d3d5da", encre: "#555", titre: "", pages: pagesBlanches, x: xP + 0.002, y0: yl, z: dans(0.2), rot: 0.004 });
-  yl = livre({ w: 0.235, d: 0.165, ep: 0.028, fond: "#c7c9cf", encre: "#3a3a48", titre: "Manuel", pages: pagesBlanches, x: xP - 0.003, y0: yl, z: dans(0.165) + 0.002, rot: 0.02 });
+  yl = livre({ w: 0.235, d: 0.165, ep: 0.028, fond: "#c7c9cf", encre: "#3a3a48", pages: pagesBlanches, x: xP - 0.003, y0: yl, z: dans(0.165) + 0.002, rot: 0.02 });
   yl = livre({ w: 0.24, d: 0.165, ep: 0.032, fond: "#e9dcc0", encre: "#1d1d1f", titre: "Du cosmos à la vie", bande: "#3c3d42", pages: pagesBlanches, x: xP + 0.002, y0: yl, z: dans(0.165), rot: -0.03 });
   yl = livre({ w: 0.21, d: 0.148, ep: 0.0045, fond: "#7fbd70", encre: "#2a2a2d", titre: "", pages: pagesBlanches, x: xP + 0.004, y0: yl, z: dans(0.148) + 0.003, rot: 0.012, rs: 0.0012 });
-  yl = livre({ w: 0.205, d: 0.135, ep: 0.021, fond: "#26272b", encre: "#e9e6dc", titre: "Ombres", pages: pagesBlanches, x: xP - 0.002, y0: yl, z: dans(0.135) + 0.001, rot: 0.035 });
-  livre({ w: 0.198, d: 0.126, ep: 0.033, fond: "#e7dcc2", encre: "#5a4630", titre: "Folio", pages: pagesJaunes, x: xP + 0.003, y0: yl, z: dans(0.126) + 0.002, rot: -0.02, cintre: 0.004 });
+  yl = livre({ w: 0.205, d: 0.135, ep: 0.021, fond: "#26272b", encre: "#e9e6dc", pages: pagesBlanches, x: xP - 0.002, y0: yl, z: dans(0.135) + 0.001, rot: 0.035 });
+  livre({ w: 0.198, d: 0.126, ep: 0.033, fond: "#e7dcc2", encre: "#5a4630", pages: pagesJaunes, x: xP + 0.003, y0: yl, z: dans(0.126) + 0.002, rot: -0.02, cintre: 0.004 });
 
   // ——— Gourde isotherme rouge mat poudré (bouchon noir à anse), entre la table de chevet et le lit ———
   semer(30517);

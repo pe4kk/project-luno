@@ -3259,7 +3259,8 @@ export function construireBibliotheque(scene: THREE.Scene) {
     pave(poster, [0, d], [y1 - f, y1], [z0, z1], cadre);
     pave(poster, [0, d], [y0 + f, y1 - f], [z0, z0 + f], cadre);
     pave(poster, [0, d], [y0 + f, y1 - f], [z1 - f, z1], cadre);
-    // Fond blanc (marge de l'affiche), affiche, vitre
+    // Fond blanc (marge de l'affiche), affiche, vitre (noire et additive : seul son reflet s'ajoute à l'affiche ;
+    // blanche, elle posait un voile laiteux, tour 6)
     const larg = z1 - z0 - 2 * f;
     const haut = y1 - y0 - 2 * f;
     const yc = (y0 + y1) / 2;
@@ -3279,7 +3280,7 @@ export function construireBibliotheque(scene: THREE.Scene) {
       g.fillStyle = d;
       g.fillRect(0, 0, l, h);
     }, false);
-    maille(poster, new THREE.PlaneGeometry(larg, haut), new THREE.MeshPhysicalMaterial({ color: "#ffffff", roughness: 0.04, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1, transparent: true, opacity: 1, alphaMap: reflet, depthWrite: false }), [d - 0.003, yc, zc], [0, Math.PI / 2, 0], false).userData.garder = true;
+    maille(poster, new THREE.PlaneGeometry(larg, haut), new THREE.MeshPhysicalMaterial({ color: "#000000", roughness: 0.04, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1, transparent: true, opacity: 1, alphaMap: reflet, depthWrite: false, blending: THREE.AdditiveBlending }), [d - 0.003, yc, zc], [0, Math.PI / 2, 0], false).userData.garder = true;
   }
 
   // ——— Deux haltères (barre chromée moletée, disques en fonte peinte, écrous à ressort), près de la porte ———
