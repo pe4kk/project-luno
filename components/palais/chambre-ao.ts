@@ -7,6 +7,9 @@ import type { MurInfo } from "./chambre-structure";
 
 const PPM = 170; // pixels par mètre
 
+/** Ce qui ne fait pas d'ombre sur le mur : posé contre un autre meuble, ou dans le mur lui-même. */
+const SANS_OMBRE_MURALE = new Set(["porte", "fenetre", "prises", "interrupteur", "rideaux", "oreiller", "suspension"]);
+
 /** Toile blanche (aucune ombre) sur laquelle on peint des ombres floues. */
 function toileAo(largeur: number, hauteur: number) {
   const c = document.createElement("canvas");
@@ -121,21 +124,26 @@ export function cuireOmbres(scene: THREE.Scene, sol: THREE.Mesh, plafond: THREE.
     degrade(g, 0, 0, 0, 0.22, 0.28, [0, 0, w, 0.22]);
     degrade(g, 0, 0, 0.25, 0, 0.3, [0, 0, 0.25, h]);
     degrade(g, w, 0, w - 0.25, 0, 0.3, [w - 0.25, 0, 0.25, h]);
-    // Ce qui est collé au mur
+    // Ce qui touche le mur : pièce par pièce (jamais l'enveloppe d'un objet entier, qui
+    // dessinait des rectangles au-dessus de ce qui dépasse), à 4 cm au plus, plus sombre en bas.
     const n = mur.normale;
-    for (const { b, id } of objets) {
-      if (id === "porte" || id === "fenetre" || id === "prises") continue;
+    for (const { b, id } of pieces) {
+      if (SANS_OMBRE_MURALE.has(id)) continue;
       // Distance au mur de la face la plus proche
       const proche = n.x !== 0 ? (n.x > 0 ? b.min.x : l - b.max.x) : n.z > 0 ? b.min.z : p - b.max.z;
-      if (proche > 0.18) continue;
+      if (proche > 0.04 || proche < -0.01) continue;
       const coins = [
         new THREE.Vector3(b.min.x, 0, b.min.z),
         new THREE.Vector3(b.max.x, 0, b.max.z),
       ].map((q) => mur.abscisse(q));
       const s0 = Math.min(...coins);
       const s1 = Math.max(...coins);
-      const force = 0.42 * (1 - proche / 0.18);
-      tache(g, s0, h - b.max.y, s1 - s0, b.max.y - b.min.y, 0.05 + proche * 0.4, force);
+      if (s1 - s0 < 0.01) continue;
+      const force = 0.2 * (1 - Math.max(0, proche) / 0.04);
+      const haut = b.max.y - b.min.y;
+      const flou = 0.05 + Math.max(0, proche);
+      tache(g, s0, h - b.max.y, s1 - s0, haut, flou, force);
+      tache(g, s0, h - b.min.y - haut * 0.4, s1 - s0, haut * 0.4, flou, force);
     }
     const m = mur.mesh.material as THREE.MeshStandardMaterial;
     const ao = enTexture(c);
@@ -163,35 +171,56 @@ function ombresPosees(scene: THREE.Scene, pieces: Boite[]) {
     const lz = b.max.z - b.min.z;
     return b.max.y > 0.1 && haut < 0.06 && lx * lz > 0.02 && Math.min(lx, lz) > 0.12;
   });
-  type Pose = { porteur: Boite; rects: { x0: number; z0: number; x1: number; z1: number; haut: number }[] };
+  type Rect = { x0: number; z0: number; x1: number; z1: number; haut: number };
+  type Pose = { porteur: Boite; rects: Rect[] };
   const poses = new Map<Boite, Pose>();
-  // Pour chaque objet, la boîte de ses pièces posées sur un même porteur d'un autre objet.
   const parObjet = new Map<string, Boite[]>();
   for (const q of pieces) {
     const liste = parObjet.get(q.id) ?? [];
     liste.push(q);
     parObjet.set(q.id, liste);
   }
+  // Pour chaque objet et chaque porteur : les pièces posées dessus, réunies seulement quand elles
+  // se touchent (à 1 cm près). Le casque et le boîtier des écouteurs posé devant font deux ombres,
+  // et non un rectangle qui couvre tout l'espace entre eux.
   for (const [id, liste] of parObjet) {
     for (const porteur of porteurs) {
       if (porteur.id === id) continue;
       const S = porteur.b;
-      let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity, haut = 0;
+      const posees: Rect[] = [];
       for (const { b } of liste) {
         if (Math.abs(b.min.y - S.max.y) > 0.008) continue;
         const cx = (b.min.x + b.max.x) / 2;
         const cz = (b.min.z + b.max.z) / 2;
         if (cx < S.min.x || cx > S.max.x || cz < S.min.z || cz > S.max.z) continue;
-        x0 = Math.min(x0, Math.max(b.min.x, S.min.x));
-        z0 = Math.min(z0, Math.max(b.min.z, S.min.z));
-        x1 = Math.max(x1, Math.min(b.max.x, S.max.x));
-        z1 = Math.max(z1, Math.min(b.max.z, S.max.z));
+        posees.push({ x0: Math.max(b.min.x, S.min.x), z0: Math.max(b.min.z, S.min.z), x1: Math.min(b.max.x, S.max.x), z1: Math.min(b.max.z, S.max.z), haut: 0 });
       }
-      if (x1 <= x0 || z1 <= z0) continue;
-      for (const { b } of liste) haut = Math.max(haut, b.max.y - S.max.y);
-      const pose = poses.get(porteur) ?? { porteur, rects: [] };
-      pose.rects.push({ x0, z0, x1, z1, haut });
-      poses.set(porteur, pose);
+      if (!posees.length) continue;
+      // Groupes de rectangles qui se touchent
+      const groupes: Rect[] = [];
+      for (const r of posees) {
+        let g = { ...r };
+        for (let k = groupes.length - 1; k >= 0; k--) {
+          const o = groupes[k];
+          if (g.x0 > o.x1 + 0.01 || o.x0 > g.x1 + 0.01 || g.z0 > o.z1 + 0.01 || o.z0 > g.z1 + 0.01) continue;
+          g = { x0: Math.min(g.x0, o.x0), z0: Math.min(g.z0, o.z0), x1: Math.max(g.x1, o.x1), z1: Math.max(g.z1, o.z1), haut: 0 };
+          groupes.splice(k, 1);
+        }
+        groupes.push(g);
+      }
+      // Hauteur de chaque groupe : les pièces de l'objet au-dessus de son emprise.
+      for (const r of groupes) {
+        for (const { b } of liste) {
+          const cx = (b.min.x + b.max.x) / 2;
+          const cz = (b.min.z + b.max.z) / 2;
+          if (cx >= r.x0 && cx <= r.x1 && cz >= r.z0 && cz <= r.z1 && b.min.y >= S.max.y - 0.01) r.haut = Math.max(r.haut, b.max.y - S.max.y);
+        }
+        if (r.x1 > r.x0 && r.z1 > r.z0) {
+          const pose = poses.get(porteur) ?? { porteur, rects: [] };
+          pose.rects.push(r);
+          poses.set(porteur, pose);
+        }
+      }
     }
   }
   if (!poses.size) return;

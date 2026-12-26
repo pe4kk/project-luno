@@ -1,7 +1,7 @@
 // Textures du palais mental, toutes dessinées par le code (aucune photo de l'élève :
 // le dépôt est public).
 import * as THREE from "three";
-import { PIECE, alea, entre, grain, texture, toile } from "./outils";
+import { PIECE, alea, entre, grain, imageScannee, texture, toile } from "./outils";
 
 /** Parquet en chêne, lames larges dans le sens de la pièce (vers la fenêtre). Couvre
  * 1,5 m × 1,8 m ; on le répète deux fois dans chaque sens. Renvoie couleur et relief. */
@@ -136,7 +136,47 @@ export function parquet() {
 }
 
 /** Plateau du bureau : bois massif couleur miel, en bandes, avec des veines sombres. */
+/**
+ * Plateau en lamellé-collé (photos : lames de 4 à 8 cm sur toute la longueur, vernis ambre) fait du
+ * placage de chêne scanné : chaque lame prend un morceau différent du scan, tourné pour que le fil
+ * suive la lame, et un ton un peu différent. Toile : longueur du plateau en x, profondeur en y.
+ */
+function lamelles(scan: HTMLImageElement) {
+  // Le scan couvre 1,83 m ; le plateau fait 1,67 × 0,62 m.
+  const parM = scan.width / 1.83;
+  return texture(2048, 512, (g, L, H) => {
+    const mY = 0.62 / H;
+    let y = 0;
+    while (y < H) {
+      const b = Math.min(H - y, Math.round(entre(0.042, 0.078) / mY));
+      // Morceau du scan : hauteur = longueur du plateau (fil vertical dans le scan), largeur = la lame.
+      const sw = (b * mY) * parM;
+      const sh = 1.67 * parM;
+      const sx = alea() * (scan.width - sw);
+      const sy = alea() * Math.max(1, scan.height - sh);
+      g.save();
+      g.translate(0, y + b);
+      g.rotate(-Math.PI / 2);
+      // Après rotation : x de la toile = −y local ; on dessine le morceau sur b (hauteur) × L (longueur).
+      g.drawImage(scan, sx, sy, sw, Math.min(sh, scan.height), 0, 0, b, L);
+      g.restore();
+      // Ton de la lame : ambre-brun des photos, chaque lame un peu plus claire ou plus sombre.
+      const k = entre(0.9, 1.08);
+      g.globalCompositeOperation = "multiply";
+      g.fillStyle = `rgb(${Math.round(196 * k)},${Math.round(168 * k)},${Math.round(130 * k)})`;
+      g.fillRect(0, y, L, b);
+      g.globalCompositeOperation = "source-over";
+      // Joint de colle entre deux lames, à peine visible
+      g.fillStyle = "rgba(50,28,10,0.32)";
+      g.fillRect(0, y, L, 1);
+      y += b;
+    }
+  });
+}
+
 export function boisMiel() {
+  const scan = imageScannee("bois-bureau-couleur");
+  if (scan) return lamelles(scan);
   return texture(2048, 512, (g, L, H) => {
     let y = 0;
     while (y < H) {
@@ -173,17 +213,30 @@ export function boisMiel() {
 
 /** Relief très fin d'un mur peint (se répète). */
 export function platre() {
+  // Grain fin, puis des ondulations douces et irrégulières de plusieurs tailles, raccordées aux
+  // bords (aucune trame régulière ni couture visible de près).
   const t = texture(
-    256,
-    256,
+    512,
+    512,
     (g, l, h) => {
-      grain(g, l, h, 128, 26, 1);
-      g.globalAlpha = 0.25;
-      for (let k = 0; k < 60; k++) {
-        g.fillStyle = alea() > 0.5 ? "#9a9a9a" : "#a8a8a8";
-        g.beginPath();
-        g.arc(alea() * l, alea() * h, entre(3, 14), 0, Math.PI * 2);
-        g.fill();
+      grain(g, l, h, 128, 16, 1);
+      for (let k = 0; k < 700; k++) {
+        const x = alea() * l;
+        const y = alea() * h;
+        const r = entre(4, 46);
+        const clair = alea() > 0.5;
+        for (const dx of [-l, 0, l])
+          for (const dy of [-h, 0, h]) {
+            const cx = x + dx;
+            const cy = y + dy;
+            if (cx + r < 0 || cx - r > l || cy + r < 0 || cy - r > h) continue;
+            const d = g.createRadialGradient(cx, cy, 0, cx, cy, r);
+            const c = clair ? "255,255,255" : "0,0,0";
+            d.addColorStop(0, `rgba(${c},${entre(0.025, 0.07)})`);
+            d.addColorStop(1, `rgba(${c},0)`);
+            g.fillStyle = d;
+            g.fillRect(cx - r, cy - r, 2 * r, 2 * r);
+          }
       }
     },
     false,

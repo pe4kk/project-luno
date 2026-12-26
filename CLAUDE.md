@@ -799,14 +799,20 @@ fiches de révision ; le slider règle la longueur de la fiche.
     (dépôt public) ; parquet en chêne scanné et velours des rideaux de Poly Haven (CC0, `public/documents/palais/matieres/`,
     `prechargerMatieres()` et `scannee()` dans `outils.ts`) ; modèles Sketchfab CC BY (`modeles.ts`, `CREDITS` affichés sous la
     visite ; `public/documents/palais/modeles/`, allégés avec gltf-transform : simplification, textures WebP 512, géométrie
-    quantifiée donc `garder`) : feuillage de Pilea (sa plante en est une) et haltères. Testés et écartés : chaise (une DSW a des
+    quantifiée donc `garder`) : feuillage de Pilea (sa plante en est une), haltères, souris (Viper Mini, même famille que la sienne). **Ses objets exacts**
+    (donnés le 2026-12-26) : écran ASUS ROG Strix OLED XG27AQWMG (605 × 368 × 63 mm), casque Razer BlackShark V2 Pro (2023),
+    souris Razer Viper V4 Pro (127 × 64 × 40 mm), tapis Artisan Ninja FX Zero XXL Soft (500 × 490 × 4 mm) ; le reste, il ne sait pas. Testés et écartés : chaise (une DSW a des
     fils d'acier), manette (pas sa couleur olive), PC, suspension, casque : les versions sur mesure sont plus fidèles. Jeton
     Sketchfab = secret réseau de l'environnement (api.sketchfab.com) ; jamais d'objet IKEA ni de modèle payant. Le juge décide.
     Développement : `window.__palais` (`voir`, `cadrer`, `photos`,
     `lumiere`, `infos`), `?cuisson=0` pour des captures rapides sans lumière indirecte. **Évaluation** : agent
     `.claude/agents/evaluateur-palais.md` (juge impitoyable, note chaque objet sur 10 d'après captures et photos) ;
-    demandé : recommencer jusqu'à 9/10 pour chaque objet (tour 1 : 5,0 de moyenne ; tour 2 après refonte des 51 objets par trois agents). Seconde fenêtre derrière le grand
-    rideau : à lui redemander. À faire : accrocher une notion à chaque objet, les autres
+    demandé : recommencer jusqu'à 9/10 pour chaque objet (tour 1 : 5,0 de moyenne ; tour 2 après refonte des 51 objets par trois agents). Le mur de la fenêtre est une baie de 4 fenêtres (dit le
+    2026-12-26) : `BAIE` de `chambre-structure.ts`, les trois autres derrière le grand rideau, la dernière derrière l'armoire
+    (largeur des fenêtres estimée, photo rideaux ouverts demandée). Le rideau passe derrière le bord du bureau (le tissu part
+    en arrière dès 1,60 m). **Exposition comme un téléphone** (`exposer()` de `Visite3D.tsx`) : plus basse face à la fenêtre,
+    plus haute dos à elle ; lumière directe en carré de la distance, lumière rebondie à 0,55 : le fond de la pièce est
+    sombre, comme sur ses photos. Ombres de contact cuites pièce par pièce (jamais l'enveloppe d'un objet). À faire : accrocher une notion à chaque objet, les autres
     pièces.
   - `ZoneAction` (`components/ui.tsx`) : entoure le bouton principal d'un écran ; s'il
     apparaît sous la barre du bas, la page défile pour le montrer. À utiliser pour tout

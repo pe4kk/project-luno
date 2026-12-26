@@ -37,7 +37,7 @@ export default function PagePalais() {
         <a href="https://creativecommons.org/licenses/by/4.0/deed.fr" target="_blank" rel="noreferrer" className="underline decoration-dotted underline-offset-2 hover:text-ink">
           CC BY 4.0
         </a>
-        . Parquet et velours : Poly Haven (CC0).
+        . Parquet, velours et bois du bureau : Poly Haven (CC0).
       </p>
     </div>
   );

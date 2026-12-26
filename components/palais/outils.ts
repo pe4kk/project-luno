@@ -429,7 +429,17 @@ export function fusionner(groupe: THREE.Object3D) {
 
 // ——— Matières scannées (Poly Haven, licence CC0) ———
 // Fichiers dans public/documents/palais/matieres/ (gardés pour le hors-ligne quand on les ouvre).
-const MATIERES = ["parquet-chene-couleur", "parquet-chene-normale", "parquet-chene-rugosite", "velours-normale", "velours-rugosite"] as const;
+const MATIERES = [
+  "parquet-chene-couleur",
+  "parquet-chene-normale",
+  "parquet-chene-rugosite",
+  "velours-normale",
+  "velours-rugosite",
+  // Placage de chêne à fil droit (carreau de 1,83 m) : plateau du bureau, à teinter en miel foncé.
+  "bois-bureau-couleur",
+  "bois-bureau-normale",
+  "bois-bureau-rugosite",
+] as const;
 export type Matiere = (typeof MATIERES)[number];
 const sources = new Map<Matiere, THREE.TextureSource<HTMLImageElement>>();
 
@@ -445,6 +455,11 @@ export async function prechargerMatieres() {
         .catch(() => undefined),
     ),
   );
+}
+
+/** L'image d'une matière scannée, pour la recomposer dans une toile (lames d'un plateau…). */
+export function imageScannee(nom: Matiere): HTMLImageElement | undefined {
+  return sources.get(nom)?.data;
 }
 
 /**

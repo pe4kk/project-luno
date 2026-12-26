@@ -68,7 +68,8 @@ export function Visite3D() {
     // Rien ne bouge dans la chambre : les ombres sont calculées une seule fois.
     rendu.shadowMap.autoUpdate = false;
     rendu.toneMapping = THREE.NeutralToneMapping;
-    rendu.toneMappingExposure = 1.0;
+    // Un peu plus sombre qu’un rendu propre : les photos de la chambre sont environ 10 % plus sombres.
+    rendu.toneMappingExposure = 0.9;
     el.appendChild(rendu.domElement);
     rendu.domElement.style.touchAction = "none";
     rendu.domElement.style.display = "block";
@@ -90,9 +91,12 @@ export function Visite3D() {
     // La vitre elle-même est une lumière rectangulaire (reflets sur ce qui brille). La lumière
     // qui rebondit sur les murs, le parquet et les meubles est calculée après le premier
     // affichage (grille de sondes) ; en attendant, un ciel diffus la remplace.
-    const ambiance = new THREE.HemisphereLight("#f4f6f8", "#8a6a4a", 0.8);
+    // Lumières légèrement chaudes : les blancs des photos tirent sur le crème (174, 168, 156).
+    const ambiance = new THREE.HemisphereLight("#f7f2ea", "#8a6a4a", 0.8);
     scene.add(ambiance);
-    const jour = new THREE.SpotLight("#eef2f7", 9, 0, 0.8, 0.75, 1.15);
+    // Décroissance physique (carré de la distance) : le côté porte est nettement plus sombre que
+    // le bureau, comme sur les photos (mur de 222 près de la fenêtre à 140 à deux mètres).
+    const jour = new THREE.SpotLight("#fbf4ea", 17, 0, 0.8, 0.75, 2);
     jour.position.set(0.685, 2.6, -0.77);
     jour.target.position.set(0.685, 0.55, 1.42);
     jour.castShadow = true;
@@ -104,7 +108,7 @@ export function Visite3D() {
     jour.shadow.normalBias = 0.02;
     jour.shadow.radius = telephone ? 5 : 8;
     scene.add(jour, jour.target);
-    const ciel = new THREE.RectAreaLight("#eef3ff", 5, 0.53, 1.52);
+    const ciel = new THREE.RectAreaLight("#f6f2ec", 5, 0.53, 1.52);
     ciel.position.set(0.685, 1.56, 0.02);
     ciel.lookAt(0.685, 1.25, 2);
     scene.add(ciel);
@@ -185,10 +189,23 @@ export function Visite3D() {
       return true;
     };
 
+    // Exposition réglée comme par l'appareil photo d'un téléphone : plus basse face à la fenêtre,
+    // plus haute dos à elle (sur ses photos, le côté porte paraît clair parce que l'appareil
+    // s'adapte ; la pièce, elle, est nettement plus sombre loin de la fenêtre).
+    const direction = new THREE.Vector3();
+    const versFenetre = new THREE.Vector3();
+    const exposer = () => {
+      camera.getWorldDirection(direction);
+      versFenetre.set(0.685, 1.45, -0.1).sub(camera.position).normalize();
+      const face = (direction.dot(versFenetre) + 1) / 2;
+      rendu.toneMappingExposure = THREE.MathUtils.lerp(1.15, 0.8, face ** 1.5);
+    };
+
     // Ombres : un seul calcul, tous les murs présents.
     for (const m of murs) for (const o of m.objets) o.visible = true;
     rendu.shadowMap.needsUpdate = true;
     rendu.compile(scene, camera);
+    exposer();
     rendu.render(scene, camera);
 
     // ——— Lumière qui rebondit : grille de sondes, quelques sondes par image ———
@@ -215,7 +232,8 @@ export function Visite3D() {
       telephone ? 5 : 7,
     );
     grille.position.set(PIECE.l / 2, PIECE.h / 2, PIECE.p / 2);
-    grille.intensity = 1.0;
+    // Lumière rebondie plus faible que la directe : le fond de la pièce reste sombre, comme sur les photos.
+    grille.intensity = 0.55;
     grille.visible = false;
     const totalSondes = grille.resolution.x * grille.resolution.y * grille.resolution.z;
     const PASSES = 2;
@@ -253,9 +271,11 @@ export function Visite3D() {
           if (m.envMap && m.envMap !== ancien) continue;
           const metal = m.metalness >= 0.5;
           const brillant = m.roughness <= 0.3 || (m.transparent && m.opacity < 0.5);
-          if (!metal && !brillant) continue;
+          // Vernis (parquet, plateau du bureau) : reflet satiné de la fenêtre, surtout en rasant.
+          const verni = m instanceof THREE.MeshPhysicalMaterial && m.clearcoat >= 0.15;
+          if (!metal && !brillant && !verni) continue;
           m.envMap = refletsPiece;
-          m.envMapIntensity = metal || m.transparent ? 1 : 0.3;
+          m.envMapIntensity = metal || m.transparent ? 1 : verni && !brillant ? 0.35 : 0.3;
           m.needsUpdate = true;
         }
       });
@@ -463,6 +483,17 @@ export function Visite3D() {
           });
           return r;
         },
+        /** Boîtes de chaque maillage des objets (développement : ce qui touche le fond du bureau…). */
+        pieces: (ids: string[]) => {
+          const r: Record<string, number[][]> = {};
+          scene.traverse((o) => {
+            const id = o.parent?.userData.id;
+            if (!(o instanceof THREE.Mesh) || !ids.includes(id)) return;
+            const b = new THREE.Box3().setFromObject(o);
+            (r[id] ??= []).push([...b.min.toArray(), ...b.max.toArray()].map((v) => +v.toFixed(3)));
+          });
+          return r;
+        },
         lumiere: () => (cuisson ? cuisson.passe * totalSondes + cuisson.sonde : -1),
         /** Cadre un objet comme au toucher, sans le mettre en valeur (captures d'évaluation). */
         cadrer: (id: string) => {
@@ -600,6 +631,7 @@ export function Visite3D() {
       if (!aRendre && !bouge) return;
       aRendre = false;
       majMurs();
+      exposer();
       rendu.render(scene, camera);
     };
     anim = requestAnimationFrame(boucle);
