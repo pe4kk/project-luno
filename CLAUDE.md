@@ -777,8 +777,9 @@ fiches de révision ; le slider règle la longueur de la fiche.
     cuivrée, petite pulsation et caméra qui zoome dessus, fiche de l'objet, « Toute la chambre ») et
     `components/palais/scene-chambre.ts` (sa chambre refaite à la main d'après une vidéo de 6 s et 8 photos : bureau
     sur tréteaux devant la fenêtre aux rideaux bleu nuit, bibliothèque en escalier avec 9 boîtes Pokémon et plante,
-    caisse de cahiers, tour aux ventilateurs violets, armoire à miroir, lit, porte, poster, haltères ; 21 objets
-    numérotés dans `OBJETS`, dans l'ordre du parcours depuis la porte ; mesures estimées). **Jamais ses photos dans
+    caisse de cahiers, tour aux ventilateurs violets, armoire à miroir, lit, porte, poster, haltères ; détaillée le 2026-12-26 (« détaille plus ») : 52 objets
+    numérotés dans `OBJETS` (romans aux vrais titres, éventail, carte postale, sac Carrefour, gourde, prises…), miroir qui reflète
+    vraiment (`Reflector`), immeuble d'en face derrière la fenêtre, chaise à coque, poster de Porquerolles, dans l'ordre du parcours depuis la porte ; mesures estimées). **Jamais ses photos dans
     le dépôt** (public) : textures dessinées par le code. Choix expliqué : il n'a pas de LiDAR, la session n'a pas de
     carte graphique, et un scan photoréaliste forme un seul bloc où l'on ne peut pas toucher un objet. À faire :
     accrocher une notion, une date ou une citation à chaque objet (puis la revoir en parcourant), les autres pièces
