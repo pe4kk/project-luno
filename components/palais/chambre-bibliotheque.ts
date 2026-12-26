@@ -5,7 +5,7 @@
 // vers la pièce, éventail devant les romans, étui couché sur l'étagère, élastiques plats sur le
 // tapis, caisse en pin à lattes, plante aux feuilles bombées et sa feuille morte.
 import * as THREE from "three";
-import { materiauxDe, modele } from "./modeles";
+import { enPlace, materiauxDe, modele } from "./modeles";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import {
@@ -1798,7 +1798,8 @@ export function construireBibliotheque(scene: THREE.Scene) {
   // retombe dans le jour du montant (côté fenêtre) et de 3 cm devant l'album.
   {
     const motif = texture(512, 512, (g, l, h) => {
-      g.fillStyle = "#5a9ea7";
+      // Bleu-vert grisé (vp_bd), pas un turquoise vif
+      g.fillStyle = "#6c9b9e";
       g.fillRect(0, 0, l, h);
       // Microfibre : chiné fin, quelques traînées plus claires
       for (let k = 0; k < 6000; k++) {
@@ -1819,144 +1820,164 @@ export function construireBibliotheque(scene: THREE.Scene) {
       g.lineWidth = 10;
       g.strokeRect(5, 5, l - 10, h - 10);
     });
-    const chiffon = tissu("#ffffff", { map: motif, roughness: 0.95, sheen: 0.4, sheenRoughness: 0.55, sheenColor: new THREE.Color("#9fd2d6"), side: THREE.DoubleSide, normalScale: new THREE.Vector2(1.1, 1.1) });
-    // Repère de l'album du dessus : x local vers la fenêtre (bord à +0,1125), z local vers la pièce (bord à +0,15)
-    const album = albums[3];
-    const cosA = Math.cos(album.rotation.y);
-    const sinA = Math.sin(album.rotation.y);
-    const versMonde = (lx: number, lz: number): [number, number] => [album.position.x + lx * cosA + lz * sinA, album.position.z - lx * sinA + lz * cosA];
-    /** Pli sur une arête : longueur qui dépasse → [avancée au-delà du bord, descente]. */
-    const plier = (d: number, r: number): [number, number] => {
-      if (d <= 0) return [d, 0];
-      const q = (Math.PI / 2) * r;
-      return d < q ? [r * Math.sin(d / r), r * (1 - Math.cos(d / r))] : [r, r + d - q];
-    };
-    const ep = 0.003;
-    const ph = [alea() * 6, alea() * 6, alea() * 6, alea() * 6, alea() * 6];
-    // Plis : centre (u, v), direction, hauteur (m), demi-largeur (m), demi-longueur (m)
-    const plis: [number, number, number, number, number, number][] = [
-      [0.42, 0.45, 0.55, 0.014, 0.009, 0.07],
-      [0.66, 0.7, -0.5, 0.009, 0.007, 0.05],
-      [0.22, 0.3, 1.8, 0.007, 0.006, 0.04],
-      [0.58, 0.2, 2.6, 0.006, 0.005, 0.035],
-      [0.3, 0.72, 0.2, 0.006, 0.006, 0.045],
-      [0.8, 0.42, 1.2, 0.005, 0.005, 0.03],
-      [0.5, 0.88, 2.2, 0.004, 0.005, 0.03],
-    ];
-    // Domaine à plat (en local de l'album) : de la pièce vers le mur, du jour du montant vers la porte
-    const Lu = 0.235;
-    const Lv = 0.2;
-    const lz0 = 0.15 + 0.03 - Lu; // le bord côté pièce dépasse de 3 cm
-    const lx0 = 0.1125 + 0.026; // le bord côté fenêtre dépasse de 2,6 cm
-    const nu = 56;
-    const nv = 48;
-    const milieu = (u: number, v: number): Trio => {
-      // Contour irrégulier : les bords ondulent de ±1 cm, un coin replié plus court
-      const bu = Math.min(u, 1 - u);
-      const bv = Math.min(v, 1 - v);
-      const du = (0.011 * Math.sin(v * 7.5 + ph[0]) + 0.006 * Math.sin(v * 19 + ph[2])) * Math.max(0, 1 - bu * 4) - 0.012 * Math.max(0, u + v - 1.6) * 2;
-      const dv = (0.01 * Math.sin(u * 6.3 + ph[1]) + 0.005 * Math.sin(u * 17 + ph[3])) * Math.max(0, 1 - bv * 4);
-      const s = u * Lu + du; // vers la pièce
-      const t = v * Lv + dv; // vers la porte
-      let h = ep / 2 + 0.0004;
-      for (const [cu, cv, a, hh, w, lg] of plis) {
-        const du2 = (u - cu) * Lu;
-        const dv2 = (v - cv) * Lv;
-        const trav = -du2 * Math.sin(a) + dv2 * Math.cos(a);
-        const long = du2 * Math.cos(a) + dv2 * Math.sin(a);
-        // Crête de pli marquée (profil pointu), qui s'éteint en longueur
-        const crete = Math.abs(trav) / w;
-        h += hh * Math.exp(-crete * (1 + 0.6 * crete)) * Math.exp(-(long * long) / (lg * lg));
+    const chiffon = tissu("#ffffff", { map: motif, roughness: 0.95, sheen: 0.4, sheenRoughness: 0.55, sheenColor: new THREE.Color("#b5cccc"), side: THREE.DoubleSide, normalScale: new THREE.Vector2(1.1, 1.1) });
+    // Chiffon plié en carré net (modèle fait dans Blender, chambre rangée) s'il est chargé, sinon le
+    // chiffon drapé calculé ici. UV du modèle en mètres : le motif couvre le carré de 30 cm déplié.
+    const plie = enPlace("chiffon-bd");
+    if (plie) {
+      const carte = motif.clone();
+      carte.wrapS = carte.wrapT = THREE.RepeatWrapping;
+      carte.repeat.set(1 / 0.3, 1 / 0.3);
+      carte.needsUpdate = true;
+      const matiere = chiffon.clone();
+      matiere.map = carte;
+      plie.traverse((x) => {
+        const m = x as THREE.Mesh;
+        if (!m.isMesh) return;
+        m.material = matiere;
+        m.castShadow = m.receiveShadow = true;
+        m.userData.garder = true;
+      });
+      bd.add(plie);
+    } else {
+      // Repère de l'album du dessus : x local vers la fenêtre (bord à +0,1125), z local vers la pièce (bord à +0,15)
+      const album = albums[3];
+      const cosA = Math.cos(album.rotation.y);
+      const sinA = Math.sin(album.rotation.y);
+      const versMonde = (lx: number, lz: number): [number, number] => [album.position.x + lx * cosA + lz * sinA, album.position.z - lx * sinA + lz * cosA];
+      /** Pli sur une arête : longueur qui dépasse → [avancée au-delà du bord, descente]. */
+      const plier = (d: number, r: number): [number, number] => {
+        if (d <= 0) return [d, 0];
+        const q = (Math.PI / 2) * r;
+        return d < q ? [r * Math.sin(d / r), r * (1 - Math.cos(d / r))] : [r, r + d - q];
+      };
+      const ep = 0.003;
+      const ph = [alea() * 6, alea() * 6, alea() * 6, alea() * 6, alea() * 6];
+      // Plis : centre (u, v), direction, hauteur (m), demi-largeur (m), demi-longueur (m)
+      const plis: [number, number, number, number, number, number][] = [
+        [0.42, 0.45, 0.55, 0.014, 0.009, 0.07],
+        [0.66, 0.7, -0.5, 0.009, 0.007, 0.05],
+        [0.22, 0.3, 1.8, 0.007, 0.006, 0.04],
+        [0.58, 0.2, 2.6, 0.006, 0.005, 0.035],
+        [0.3, 0.72, 0.2, 0.006, 0.006, 0.045],
+        [0.8, 0.42, 1.2, 0.005, 0.005, 0.03],
+        [0.5, 0.88, 2.2, 0.004, 0.005, 0.03],
+      ];
+      // Domaine à plat (en local de l'album) : de la pièce vers le mur, du jour du montant vers la porte
+      const Lu = 0.235;
+      const Lv = 0.2;
+      const lz0 = 0.15 + 0.03 - Lu; // le bord côté pièce dépasse de 3 cm
+      const lx0 = 0.1125 + 0.026; // le bord côté fenêtre dépasse de 2,6 cm
+      const nu = 56;
+      const nv = 48;
+      const milieu = (u: number, v: number): Trio => {
+        // Contour irrégulier : les bords ondulent de ±1 cm, un coin replié plus court
+        const bu = Math.min(u, 1 - u);
+        const bv = Math.min(v, 1 - v);
+        const du = (0.011 * Math.sin(v * 7.5 + ph[0]) + 0.006 * Math.sin(v * 19 + ph[2])) * Math.max(0, 1 - bu * 4) - 0.012 * Math.max(0, u + v - 1.6) * 2;
+        const dv = (0.01 * Math.sin(u * 6.3 + ph[1]) + 0.005 * Math.sin(u * 17 + ph[3])) * Math.max(0, 1 - bv * 4);
+        const s = u * Lu + du; // vers la pièce
+        const t = v * Lv + dv; // vers la porte
+        let h = ep / 2 + 0.0004;
+        for (const [cu, cv, a, hh, w, lg] of plis) {
+          const du2 = (u - cu) * Lu;
+          const dv2 = (v - cv) * Lv;
+          const trav = -du2 * Math.sin(a) + dv2 * Math.cos(a);
+          const long = du2 * Math.cos(a) + dv2 * Math.sin(a);
+          // Crête de pli marquée (profil pointu), qui s'éteint en longueur
+          const crete = Math.abs(trav) / w;
+          h += hh * Math.exp(-crete * (1 + 0.6 * crete)) * Math.exp(-(long * long) / (lg * lg));
+        }
+        // Ondulations de 6 cm et de 1,5 cm, toujours au-dessus du support
+        h += 0.003 * (1 + Math.sin(s * 105 + ph[2]) * Math.sin(t * 90 + ph[3]));
+        h += 0.0011 * (1 + Math.sin(s * 420 + t * 160 + ph[4]) * Math.sin(t * 380 - s * 90));
+        // Bords un peu relevés (le tissu se roule), sauf là où il retombe
+        h += 0.002 * Math.max(0, 1 - Math.min(bu, bv) * 10);
+        // Position à plat en local, puis retombées sur les deux arêtes
+        let lz = lz0 + s;
+        let lx = lx0 - t;
+        let y = dessusBd + h;
+        const [avF, desF] = plier(lz - 0.15, 0.006);
+        if (desF > 0) {
+          lz = 0.15 + avF;
+          y -= desF;
+        }
+        const [avW, desW] = plier(lx - 0.1125, 0.0045);
+        if (desW > 0) {
+          lx = 0.1125 + avW;
+          y -= desW;
+        }
+        const [x, z] = versMonde(lx, lz);
+        return [x, Math.max(0.004, y), z];
+      };
+      // Surface médiane, puis dessus et dessous à ±ep/2 le long de la normale, ourlet roulé tout autour
+      const pts: THREE.Vector3[] = [];
+      for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) pts.push(new THREE.Vector3(...milieu(i / nu, j / nv)));
+      const id = (i: number, j: number) => j * (nu + 1) + i;
+      const idxG: number[] = [];
+      for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) idxG.push(id(i, j), id(i, j + 1), id(i + 1, j), id(i + 1, j), id(i, j + 1), id(i + 1, j + 1));
+      const tmp = new THREE.BufferGeometry().setFromPoints(pts);
+      tmp.setIndex(idxG);
+      tmp.computeVertexNormals();
+      const nrm = tmp.attributes.normal as THREE.BufferAttribute;
+      const N = new THREE.Vector3();
+      const pos: number[] = [];
+      const uvs: number[] = [];
+      const idx: number[] = [];
+      const nb = pts.length;
+      for (const signe of [1, -1])
+        for (let k = 0; k < nb; k++) {
+          N.fromBufferAttribute(nrm, k);
+          if (N.y < 0) N.negate();
+          const p = pts[k].clone().addScaledVector(N, (signe * ep) / 2);
+          pos.push(p.x, p.y, p.z);
+          uvs.push(0.96 - ((k % (nu + 1)) / nu) * 0.92, (Math.floor(k / (nu + 1)) / nv) * 0.92 + 0.04);
+        }
+      for (let q = 0; q < idxG.length; q += 3) {
+        idx.push(idxG[q], idxG[q + 1], idxG[q + 2]);
+        idx.push(nb + idxG[q], nb + idxG[q + 2], nb + idxG[q + 1]);
       }
-      // Ondulations de 6 cm et de 1,5 cm, toujours au-dessus du support
-      h += 0.003 * (1 + Math.sin(s * 105 + ph[2]) * Math.sin(t * 90 + ph[3]));
-      h += 0.0011 * (1 + Math.sin(s * 420 + t * 160 + ph[4]) * Math.sin(t * 380 - s * 90));
-      // Bords un peu relevés (le tissu se roule), sauf là où il retombe
-      h += 0.002 * Math.max(0, 1 - Math.min(bu, bv) * 10);
-      // Position à plat en local, puis retombées sur les deux arêtes
-      let lz = lz0 + s;
-      let lx = lx0 - t;
-      let y = dessusBd + h;
-      const [avF, desF] = plier(lz - 0.15, 0.006);
-      if (desF > 0) {
-        lz = 0.15 + avF;
-        y -= desF;
-      }
-      const [avW, desW] = plier(lx - 0.1125, 0.0045);
-      if (desW > 0) {
-        lx = 0.1125 + avW;
-        y -= desW;
-      }
-      const [x, z] = versMonde(lx, lz);
-      return [x, Math.max(0.004, y), z];
-    };
-    // Surface médiane, puis dessus et dessous à ±ep/2 le long de la normale, ourlet roulé tout autour
-    const pts: THREE.Vector3[] = [];
-    for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) pts.push(new THREE.Vector3(...milieu(i / nu, j / nv)));
-    const id = (i: number, j: number) => j * (nu + 1) + i;
-    const idxG: number[] = [];
-    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) idxG.push(id(i, j), id(i, j + 1), id(i + 1, j), id(i + 1, j), id(i, j + 1), id(i + 1, j + 1));
-    const tmp = new THREE.BufferGeometry().setFromPoints(pts);
-    tmp.setIndex(idxG);
-    tmp.computeVertexNormals();
-    const nrm = tmp.attributes.normal as THREE.BufferAttribute;
-    const N = new THREE.Vector3();
-    const pos: number[] = [];
-    const uvs: number[] = [];
-    const idx: number[] = [];
-    const nb = pts.length;
-    for (const signe of [1, -1])
-      for (let k = 0; k < nb; k++) {
+      // Ourlet : demi-tour du dessus au dessous, vers l'extérieur du contour
+      const tour: [number, number][] = [];
+      for (let i = 0; i < nu; i++) tour.push([i, 0]);
+      for (let j = 0; j < nv; j++) tour.push([nu, j]);
+      for (let i = nu; i > 0; i--) tour.push([i, nv]);
+      for (let j = nv; j > 0; j--) tour.push([0, j]);
+      const anneaux: number[][] = [];
+      const O = new THREE.Vector3();
+      const C = new THREE.Vector3();
+      const R = 4;
+      for (const [i, j] of tour) {
+        const k = id(i, j);
+        const ki = id(Math.min(nu - 1, Math.max(1, i)), Math.min(nv - 1, Math.max(1, j)));
         N.fromBufferAttribute(nrm, k);
         if (N.y < 0) N.negate();
-        const p = pts[k].clone().addScaledVector(N, (signe * ep) / 2);
-        pos.push(p.x, p.y, p.z);
-        uvs.push(0.96 - ((k % (nu + 1)) / nu) * 0.92, (Math.floor(k / (nu + 1)) / nv) * 0.92 + 0.04);
+        O.copy(pts[k]).sub(pts[ki]);
+        O.addScaledVector(N, -O.dot(N)).normalize();
+        const anneau: number[] = [k];
+        for (let r = 1; r < R; r++) {
+          const a = (Math.PI * r) / R;
+          C.copy(pts[k]).addScaledVector(N, (ep / 2) * Math.cos(a)).addScaledVector(O, (ep / 2) * Math.sin(a) * 1.2);
+          anneau.push(pos.length / 3);
+          pos.push(C.x, C.y, C.z);
+          uvs.push(uvs[k * 2], uvs[k * 2 + 1]);
+        }
+        anneau.push(nb + k);
+        anneaux.push(anneau);
       }
-    for (let q = 0; q < idxG.length; q += 3) {
-      idx.push(idxG[q], idxG[q + 1], idxG[q + 2]);
-      idx.push(nb + idxG[q], nb + idxG[q + 2], nb + idxG[q + 1]);
-    }
-    // Ourlet : demi-tour du dessus au dessous, vers l'extérieur du contour
-    const tour: [number, number][] = [];
-    for (let i = 0; i < nu; i++) tour.push([i, 0]);
-    for (let j = 0; j < nv; j++) tour.push([nu, j]);
-    for (let i = nu; i > 0; i--) tour.push([i, nv]);
-    for (let j = nv; j > 0; j--) tour.push([0, j]);
-    const anneaux: number[][] = [];
-    const O = new THREE.Vector3();
-    const C = new THREE.Vector3();
-    const R = 4;
-    for (const [i, j] of tour) {
-      const k = id(i, j);
-      const ki = id(Math.min(nu - 1, Math.max(1, i)), Math.min(nv - 1, Math.max(1, j)));
-      N.fromBufferAttribute(nrm, k);
-      if (N.y < 0) N.negate();
-      O.copy(pts[k]).sub(pts[ki]);
-      O.addScaledVector(N, -O.dot(N)).normalize();
-      const anneau: number[] = [k];
-      for (let r = 1; r < R; r++) {
-        const a = (Math.PI * r) / R;
-        C.copy(pts[k]).addScaledVector(N, (ep / 2) * Math.cos(a)).addScaledVector(O, (ep / 2) * Math.sin(a) * 1.2);
-        anneau.push(pos.length / 3);
-        pos.push(C.x, C.y, C.z);
-        uvs.push(uvs[k * 2], uvs[k * 2 + 1]);
+      for (let q = 0; q < anneaux.length; q++) {
+        const a = anneaux[q];
+        const b = anneaux[(q + 1) % anneaux.length];
+        for (let r = 0; r < R; r++) idx.push(a[r], b[r], a[r + 1], b[r], b[r + 1], a[r + 1]);
       }
-      anneau.push(nb + k);
-      anneaux.push(anneau);
+      const geoC = new THREE.BufferGeometry();
+      geoC.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+      geoC.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+      geoC.setIndex(idx);
+      geoC.computeVertexNormals();
+      tmp.dispose();
+      maille(bd, geoC, chiffon, [0, 0, 0]);
     }
-    for (let q = 0; q < anneaux.length; q++) {
-      const a = anneaux[q];
-      const b = anneaux[(q + 1) % anneaux.length];
-      for (let r = 0; r < R; r++) idx.push(a[r], b[r], a[r + 1], b[r], b[r + 1], a[r + 1]);
-    }
-    const geoC = new THREE.BufferGeometry();
-    geoC.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-    geoC.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
-    geoC.setIndex(idx);
-    geoC.computeVertexNormals();
-    tmp.dispose();
-    maille(bd, geoC, chiffon, [0, 0, 0]);
   }
   // ——— Niveau du bas : série Cherub, La Voie lactée, boîtes en plastique ———
   const yBas = 0.02 + ep;
