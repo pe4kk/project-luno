@@ -95,12 +95,15 @@ export function Visite3D() {
     // qui rebondit sur les murs, le parquet et les meubles est calculée après le premier
     // affichage (grille de sondes) ; en attendant, un ciel diffus la remplace.
     // Lumières légèrement chaudes : les blancs des photos tirent sur le crème (174, 168, 156).
-    const ambiance = new THREE.HemisphereLight("#f7f2ea", "#7d7366", 0.8);
+    const ambiance = new THREE.HemisphereLight("#f3f2ef", "#7d7366", 0.8);
     scene.add(ambiance);
     // Décroissance physique (carré de la distance) : le côté porte est nettement plus sombre que
     // le bureau, comme sur les photos (mur de 222 près de la fenêtre à 140 à deux mètres).
-    const jour = new THREE.SpotLight("#fbf4ea", 17, 0, 0.8, 0.75, 2);
-    jour.position.set(0.685, 2.6, -0.77);
+    // Lumière du jour neutre : près de la fenêtre, les blancs des photos sont neutres (c1, c3).
+    // Reculé d'un mètre le long de son axe (mêmes directions d'ombre) : plus près, la décroissance en
+    // carré de la distance brûlait le mur collé à la fenêtre (239 contre 210 sur c1).
+    const jour = new THREE.SpotLight("#f5f5f3", 30, 0, 0.66, 0.75, 2);
+    jour.position.set(0.685, 3.28, -1.5);
     jour.target.position.set(0.685, 0.55, 1.42);
     jour.castShadow = true;
     const taille = telephone ? 1024 : 2048;
@@ -111,7 +114,8 @@ export function Visite3D() {
     jour.shadow.normalBias = 0.02;
     jour.shadow.radius = telephone ? 2 : 3;
     scene.add(jour, jour.target);
-    const ciel = new THREE.RectAreaLight("#f6f2ec", 5, 0.53, 1.52);
+    // (4,2 et non 5 : le mur collé à la fenêtre sortait brûlé, 239 contre 210 sur c1)
+    const ciel = new THREE.RectAreaLight("#f4f4f2", 4.2, 0.53, 1.52);
     ciel.position.set(0.685, 1.56, 0.02);
     ciel.lookAt(0.685, 1.25, 2);
     scene.add(ciel);
@@ -252,10 +256,13 @@ export function Visite3D() {
     // Reflets de la vraie pièce sur les métaux, les vitres et le laqué : une photo à 360° prise
     // au milieu de la chambre, refaite quand la lumière indirecte est prête.
     let refletsPiece: THREE.Texture | null = null;
-    const refleter = () => {
-      const cible = new THREE.WebGLCubeRenderTarget(telephone ? 96 : 128, { type: THREE.HalfFloatType });
-      const cube = new THREE.CubeCamera(0.05, 12, cible);
-      cube.position.set(PIECE.l / 2, 1.3, PIECE.p / 2);
+    // Reflets locaux : un matériau qui porte `userData.refletLocal = [x, y, z]` reçoit la vue d'une
+    // caméra cube placée en ce point (le dessus laqué de la bibliothèque y voit les boîtes posées dessus
+    // et la fenêtre, ce que la photo prise au milieu de la pièce ne peut pas montrer).
+    const refletsLocaux = new Map<string, THREE.Texture>();
+    const photographier = (cible: THREE.WebGLCubeRenderTarget, point: THREE.Vector3) => {
+      const cube = new THREE.CubeCamera(0.02, 12, cible);
+      cube.position.copy(point);
       const visibles = scene.children.map((o) => o.visible);
       for (const m of miroirs) m.visible = false;
       for (const m of murs) for (const o of m.objets) o.visible = true;
@@ -264,13 +271,44 @@ export function Visite3D() {
       cube.update(rendu, scene);
       scene.children.forEach((o, i) => (o.visible = visibles[i]));
       for (const m of miroirs) m.visible = true;
+    };
+    const refleterLocalement = () => {
+      const parPoint = new Map<string, THREE.MeshStandardMaterial[]>();
+      scene.traverse((o) => {
+        if (!(o instanceof THREE.Mesh)) return;
+        for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+          const p = m.userData?.refletLocal as number[] | undefined;
+          if (!(m instanceof THREE.MeshStandardMaterial) || !p) continue;
+          const cle = p.map((v) => v.toFixed(2)).join(",");
+          const liste = parPoint.get(cle) ?? [];
+          if (!liste.includes(m)) liste.push(m);
+          parPoint.set(cle, liste);
+        }
+      });
+      for (const [cle, mats] of parPoint) {
+        const cible = new THREE.WebGLCubeRenderTarget(telephone ? 64 : 128, { type: THREE.HalfFloatType });
+        photographier(cible, new THREE.Vector3(...cle.split(",").map(Number)));
+        const texture = pmrem.fromCubemap(cible.texture).texture;
+        cible.dispose();
+        for (const m of mats) {
+          m.envMap = texture;
+          m.envMapIntensity = (m.userData.refletIntensite as number | undefined) ?? 1;
+          m.needsUpdate = true;
+        }
+        refletsLocaux.get(cle)?.dispose();
+        refletsLocaux.set(cle, texture);
+      }
+    };
+    const refleter = () => {
+      const cible = new THREE.WebGLCubeRenderTarget(telephone ? 96 : 128, { type: THREE.HalfFloatType });
+      photographier(cible, new THREE.Vector3(PIECE.l / 2, 1.3, PIECE.p / 2));
       const ancien = refletsPiece;
       refletsPiece = pmrem.fromCubemap(cible.texture).texture;
       cible.dispose();
       scene.traverse((o) => {
         if (!(o instanceof THREE.Mesh)) return;
         for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
-          if (!(m instanceof THREE.MeshStandardMaterial)) continue;
+          if (!(m instanceof THREE.MeshStandardMaterial) || m.userData?.refletLocal) continue;
           if (m.envMap && m.envMap !== ancien) continue;
           const metal = m.metalness >= 0.5;
           const brillant = m.roughness <= 0.3 || (m.transparent && m.opacity < 0.5);
@@ -285,6 +323,7 @@ export function Visite3D() {
         }
       });
       ancien?.dispose();
+      refleterLocalement();
       demander();
     };
     refleter();
@@ -292,6 +331,20 @@ export function Visite3D() {
       if (!cuisson) return;
       const parImage = telephone ? 3 : 6;
       const visibles = scene.children.map((o) => o.visible);
+      // `userData.horsCuisson` : une lueur colorée (anneaux du PC) ne doit pas teindre les murs par les
+      // sondes. Une lumière est éteinte plutôt que cachée (la cacher recompilerait tous les matériaux).
+      const caches: THREE.Object3D[] = [];
+      const eteintes: [THREE.Light, number][] = [];
+      scene.traverse((o) => {
+        if (!o.userData.horsCuisson) return;
+        if (o instanceof THREE.Light) {
+          eteintes.push([o, o.intensity]);
+          o.intensity = 0;
+        } else if (o.visible) {
+          o.visible = false;
+          caches.push(o);
+        }
+      });
       ambiance.visible = false;
       scene.environmentIntensity = ENV_FINAL;
       for (const m of miroirs) m.visible = false;
@@ -314,6 +367,8 @@ export function Visite3D() {
       }
       scene.children.forEach((o, i) => (o.visible = visibles[i]));
       for (const m of miroirs) m.visible = true;
+      for (const o of caches) o.visible = true;
+      for (const [l, i] of eteintes) l.intensity = i;
       if (!cuisson) {
         ambiance.visible = true;
         scene.environmentIntensity = 0.42;
@@ -427,7 +482,8 @@ export function Visite3D() {
       }
       const rayon = Math.max(0.18, boite.getSize(new THREE.Vector3()).length() / 2);
       // On regarde l'objet depuis l'intérieur de la pièce, du côté de la caméra actuelle.
-      const milieu = new THREE.Vector3(PIECE.l / 2, centre.y, PIECE.p / 2);
+      const depuis = OBJETS.find((o) => o.id === id)?.depuis;
+      const milieu = depuis ? new THREE.Vector3(depuis[0], centre.y, depuis[1]) : new THREE.Vector3(PIECE.l / 2, centre.y, PIECE.p / 2);
       const dir = milieu.sub(centre);
       dir.y = 0;
       if (dir.lengthSq() < 0.01) dir.copy(camera.position).sub(centre).setY(0);

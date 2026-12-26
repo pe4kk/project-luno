@@ -86,13 +86,17 @@ export function construireStructure(scene: THREE.Scene): Structure {
       normalMap: scannee("parquet-chene-normale", rep, false, Math.PI / 2),
       roughnessMap: scannee("parquet-chene-rugosite", rep, false, Math.PI / 2),
       roughness: 0.85,
-      // Vernis satiné : la fenêtre s'y reflète en rasant (depuis_porte).
-      clearcoat: 0.3,
-      clearcoatRoughness: 0.14,
-      // Scan désaturé d'un quart (cheneDesature) et un peu refroidi : le parquet des photos est
-      // un brun miel, pas un orange.
-      color: new THREE.Color(0.92, 0.93, 0.96),
+      // Vitrifié : la fenêtre s'y reflète largement en rasant (depuis_porte). Le reflet vient d'une
+      // caméra cube posée au ras du sol au milieu de la pièce (refletLocal, Visite3D), qui voit la
+      // fenêtre sous le bureau comme le sol la voit.
+      clearcoat: 0.45,
+      clearcoatRoughness: 0.12,
+      // Scan désaturé (cheneDesature) et un peu éclairci : le parquet des photos est un brun miel
+      // clair (168, 133, 90 sur depuis_porte), pas un brun sombre.
+      color: new THREE.Color(1.08, 1.07, 1.08),
     });
+    solMat.userData.refletLocal = [1.15, 0.2, 1.9];
+    solMat.userData.refletIntensite = 1.1;
   } else {
     const { map, bump } = parquet();
     solMat = new THREE.MeshPhysicalMaterial({ map, bumpMap: bump, bumpScale: 0.9, roughness: 0.4, clearcoat: 0.2, clearcoatRoughness: 0.3, color: "#ffffff" });
@@ -249,7 +253,7 @@ export function construireStructure(scene: THREE.Scene): Structure {
   const dehorsLoin = new THREE.Group();
   // Surexposée comme sur une photo prise de l'intérieur : couleurs multipliées (au-delà de 1, le
   // blanc sature), voile blanc devant la vitre.
-  const surexpose = new THREE.Color(1.45, 1.45, 1.45);
+  const surexpose = new THREE.Color(1.25, 1.25, 1.25);
   const ville = villeEnFace();
   const facade = new THREE.Mesh(new THREE.PlaneGeometry(12, 9), new THREE.MeshBasicMaterial({ map: ville, toneMapped: false, color: surexpose }));
   facade.position.set(0.7, 2.0, -4);
@@ -283,9 +287,10 @@ export function construireStructure(scene: THREE.Scene): Structure {
       toneMapped: false,
       map: texture(16, 256, (g, l, h) => {
         const d = g.createLinearGradient(0, 0, 0, h);
-        d.addColorStop(0, "#8fb0d0");
-        d.addColorStop(0.6, "#cddbe8");
-        d.addColorStop(1, "#e4ebf0");
+        // Ciel couvert, presque blanc (c2) : un ciel bleu teintait de bleu tout ce qu'il éclaire.
+        d.addColorStop(0, "#c3cbd2");
+        d.addColorStop(0.6, "#dde1e4");
+        d.addColorStop(1, "#e9ebec");
         g.fillStyle = d;
         g.fillRect(0, 0, l, h);
       }),
@@ -298,7 +303,7 @@ export function construireStructure(scene: THREE.Scene): Structure {
   const voile = maille(
     fenetre,
     new THREE.PlaneGeometry(e.x1 - e.x0, e.y1 - e.y0),
-    new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.14, toneMapped: false, depthWrite: false }),
+    new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.09, toneMapped: false, depthWrite: false }),
     [(e.x0 + e.x1) / 2, (e.y0 + e.y1) / 2, -0.175],
     undefined,
     false,
@@ -314,14 +319,15 @@ export function construireStructure(scene: THREE.Scene): Structure {
   const veloursNormale = scannee("velours-normale", [6, 8]);
   // Bleu nuit mesuré sur c1 et depuis_porte (15, 16, 22) : plus sombre, il sort noir et ses plis
   // disparaissent.
-  const velours = tissu("#262b3a", {
+  const velours = tissu("#3a3b41", {
     ...(veloursNormale
       ? { normalMap: veloursNormale, normalScale: new THREE.Vector2(0.6, 0.6), roughnessMap: scannee("velours-rugosite", [6, 8]) }
       : { bumpMap: trame(3), bumpScale: 0.35 }),
     // Occultant mat (c1) : presque pas de reflet satiné sur les crêtes.
     roughness: 0.93,
-    sheen: 0.3,
-    sheenColor: new THREE.Color("#3a4560"),
+    // Teinte presque neutre : un albédo bleuté sortait bleu roi (5, 12, 29 contre 14, 15, 21 sur c1).
+    sheen: 0.12,
+    sheenColor: new THREE.Color("#3f4045"),
     sheenRoughness: 0.8,
     side: THREE.DoubleSide,
   });
@@ -343,11 +349,20 @@ export function construireStructure(scene: THREE.Scene): Structure {
     for (let k = 1; k < n; k++) bords.push((k + (hasard() - 0.5) * 0.55) / n);
     bords.push(1);
     const profondeurs = Array.from({ length: n }, () => 0.6 + hasard() * 0.8);
+    // Profil lisse : un creux ou une bosse au milieu de chaque intervalle, raccordés en cosinus (des
+    // demi-sinus de profondeurs inégales mis bout à bout faisaient des pointes, en dents de scie au sol).
+    const sommets = profondeurs.map((d, k) => ({ u: (bords[k] + bords[k + 1]) / 2, z: (k % 2 ? -1 : 1) * d }));
     const pli = (u: number) => {
+      const premier = sommets[0];
+      const dernier = sommets[n - 1];
+      if (u <= premier.u) return premier.z * Math.sin((Math.PI / 2) * (u / premier.u));
+      if (u >= dernier.u) return dernier.z * Math.sin((Math.PI / 2) * ((1 - u) / (1 - dernier.u)));
       let k = 0;
-      while (k < n - 1 && u > bords[k + 1]) k++;
-      const t = (u - bords[k]) / (bords[k + 1] - bords[k]);
-      return Math.sin(t * Math.PI) * (k % 2 ? -1 : 1) * profondeurs[k];
+      while (k < n - 2 && u > sommets[k + 1].u) k++;
+      const a = sommets[k];
+      const b = sommets[k + 1];
+      const t = (u - a.u) / (b.u - a.u);
+      return a.z + (b.z - a.z) * (1 - Math.cos(t * Math.PI)) / 2;
     };
     // Lignes resserrées vers le bas (la cassure de l'ourlet demande des lignes fines).
     const serre = (v: number) => 1 - (1 - v) ** 1.8;
@@ -365,7 +380,10 @@ export function construireStructure(scene: THREE.Scene): Structure {
         const sous = y < BUREAU.y ? (BUREAU.y - y) / BUREAU.y : 0;
         const centre = lerp(0.125, 0.036 + sous * 0.014, presse);
         const echelle = lerp(1, 0.25 + sous * 0.25, presse);
-        const amp = ampleur * (0.95 + vo * 0.3) * echelle;
+        // Sous les œillets, le tissu ondule profondément (c1) ; au sol sous le bureau, l'ourlet s'aplatit.
+        const sousOeillets = 1 + 0.35 * (1 - smoothstep(haut - y, 0, 0.15));
+        const auSol = 1 - 0.5 * presse * (1 - smoothstep(y, 0, 0.1));
+        const amp = ampleur * (0.95 + vo * 0.3) * echelle * sousOeillets * auSol;
         const ondule = Math.sin(v * 4.2 + u * 6 + graineRideau) * 0.005 * echelle;
         const casse = v > 0.9385 ? ((v - 0.9385) / 0.0615) ** 2 * 0.03 * (1 - presse * 0.6) : 0;
         return [x, y, centre + pli(uu) * amp + ondule + casse];
@@ -439,12 +457,13 @@ export function construireStructure(scene: THREE.Scene): Structure {
   const porte = objet(scene, "porte");
   // Laque satinée, plus claire que le mur (comme sur la photo prise vers la porte).
   const laqueSatin = new THREE.MeshPhysicalMaterial({ color: "#f7f5ef", roughness: 0.28, clearcoat: 0.2, clearcoatRoughness: 0.3 });
-  pave(porte, [PORTE.x0 + 0.003, PORTE.x1 - 0.003], [0.008, PORTE.h - 0.003], [p - 0.032, p - 0.002], laqueSatin);
-  // Jour sombre de 3 mm entre le vantail et le chambranle
-  const jourPorte = mat("#3b3a38", { roughness: 0.9 });
-  pave(porte, [PORTE.x0, PORTE.x0 + 0.003], [0.008, PORTE.h], [p - 0.027, p - 0.002], jourPorte, false);
-  pave(porte, [PORTE.x1 - 0.003, PORTE.x1], [0.008, PORTE.h], [p - 0.027, p - 0.002], jourPorte, false);
-  pave(porte, [PORTE.x0, PORTE.x1], [PORTE.h - 0.003, PORTE.h], [p - 0.027, p - 0.002], jourPorte, false);
+  pave(porte, [PORTE.x0 + 0.005, PORTE.x1 - 0.005], [0.008, PORTE.h - 0.005], [p - 0.032, p - 0.002], laqueSatin);
+  // Jour de 5 mm entre le vantail et le chambranle, gris moyen : plus fin et plus noir, il se
+  // dessinait en pointillés (vers_porte : un trait gris continu).
+  const jourPorte = mat("#77746f", { roughness: 0.9 });
+  pave(porte, [PORTE.x0, PORTE.x0 + 0.005], [0.008, PORTE.h], [p - 0.027, p - 0.002], jourPorte, false);
+  pave(porte, [PORTE.x1 - 0.005, PORTE.x1], [0.008, PORTE.h], [p - 0.027, p - 0.002], jourPorte, false);
+  pave(porte, [PORTE.x0, PORTE.x1], [PORTE.h - 0.005, PORTE.h], [p - 0.027, p - 0.002], jourPorte, false);
   // Chambranle
   const chambranle = mat("#f6f5f2", { roughness: 0.32 });
   // (sans ombre portée : sous un ciel couvert, elle ne ferait qu'un liseré sombre le long du cadre)
@@ -459,9 +478,10 @@ export function construireStructure(scene: THREE.Scene): Structure {
   // chambranle et le vantail.
   const inox = mat("#b5b7ba", { metalness: 0.6, roughness: 0.35 });
   for (const y of [0.22, 1.02, 1.82]) {
-    cylindre(porte, 0.0075, 0.0075, 0.11, inox, [PORTE.x0 - 0.002, y, p - 0.036], 14);
-    cylindre(porte, 0.0085, 0.0085, 0.004, inox, [PORTE.x0 - 0.002, y + 0.057, p - 0.036], 14);
-    cylindre(porte, 0.004, 0.003, 0.008, inox, [PORTE.x0 - 0.002, y + 0.063, p - 0.036], 10);
+    // (devant la face du chambranle, z = p − 0,046 : à p − 0,036, elles s'y enfonçaient à moitié)
+    cylindre(porte, 0.0075, 0.0075, 0.11, inox, [PORTE.x0 - 0.002, y, p - 0.046], 14);
+    cylindre(porte, 0.0085, 0.0085, 0.004, inox, [PORTE.x0 - 0.002, y + 0.057, p - 0.046], 14);
+    cylindre(porte, 0.004, 0.003, 0.008, inox, [PORTE.x0 - 0.002, y + 0.063, p - 0.046], 10);
   }
   // Béquille courbe en nickel satiné (vers_porte, c3) : rosace cerclée d'une bague noire, col,
   // levier qui monte un peu puis redescend vers le bout ; entrée de clé couleur bronze.
@@ -513,8 +533,10 @@ export function construireStructure(scene: THREE.Scene): Structure {
 
   // ——— Prises (entre la table de chevet et le lit) ———
   const prises = objet(scene, "prises");
-  const plastique = mat("#fbfbf9", { roughness: 0.28 });
+  // Plastique blanc franc et brillant (chevet : plus blanc que le mur), joint d'ombre autour.
+  const plastique = new THREE.MeshPhysicalMaterial({ color: "#fdfdfc", roughness: 0.3, clearcoat: 0.2, clearcoatRoughness: 0.25 });
   const px0 = 1.43;
+  pave(prises, [px0 - 0.0006, px0 + 0.1586], [0.2594, 0.3426], [p - 0.0012, p - 0.0002], mat("#8c8a85", { roughness: 0.9 }), false);
   // Plaque percée de deux puits (d'environ 1 cm de profondeur), comme sur chevet.jpg.
   const forme = rectArrondi(0.158, 0.082, 0.01);
   for (const dx of [0.04, 0.118]) {
@@ -695,9 +717,9 @@ function cheneDesature(rep: [number, number]) {
   const px = d.data;
   for (let i = 0; i < px.length; i += 4) {
     const gris = 0.3 * px[i] + 0.59 * px[i + 1] + 0.11 * px[i + 2];
-    px[i] = gris + (px[i] - gris) * 0.75;
-    px[i + 1] = gris + (px[i + 1] - gris) * 0.75;
-    px[i + 2] = gris + (px[i + 2] - gris) * 0.75;
+    px[i] = gris + (px[i] - gris) * 0.65;
+    px[i + 1] = gris + (px[i + 1] - gris) * 0.65;
+    px[i + 2] = gris + (px[i + 2] - gris) * 0.65;
   }
   g.putImageData(d, 0, 0);
   const t = new THREE.CanvasTexture(toile);

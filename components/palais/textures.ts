@@ -300,8 +300,8 @@ export function villeEnFace() {
   return texture(2048, 1536, (g, L, H) => {
     const m = L / 12; // pixels par mètre
     const ciel = g.createLinearGradient(0, 0, 0, H * 0.5);
-    ciel.addColorStop(0, "#9fbbd6");
-    ciel.addColorStop(1, "#e4ebf0");
+    ciel.addColorStop(0, "#c3cbd2");
+    ciel.addColorStop(1, "#e9ebec");
     g.fillStyle = ciel;
     g.fillRect(0, 0, L, H);
     // Nuages doux
@@ -430,8 +430,8 @@ export function villeEnFace() {
 export function vueProche() {
   return texture(1024, 1024, (g, L, H) => {
     const ciel = g.createLinearGradient(0, 0, 0, H * 0.3);
-    ciel.addColorStop(0, "#b7c9da");
-    ciel.addColorStop(1, "#e8edf1");
+    ciel.addColorStop(0, "#c8cfd5");
+    ciel.addColorStop(1, "#eaeced");
     g.fillStyle = ciel;
     g.fillRect(0, 0, L, H);
     g.fillStyle = "#8d98a3";

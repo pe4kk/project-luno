@@ -18,7 +18,9 @@ import { cuireOmbres } from "./chambre-ao";
 export { PIECE };
 export type { Murs };
 
-export type ObjetPalais = { id: string; nom: string; detail: string };
+/** `depuis` : point (x, z) du côté duquel on regarde l'objet quand on le touche (par défaut le milieu
+ * de la pièce, qui place parfois un meuble devant : le lit vu à travers la chaise). */
+export type ObjetPalais = { id: string; nom: string; detail: string; depuis?: [number, number] };
 
 /** Les lieux du parcours, dans l'ordre : on part de la porte et on fait le tour de la chambre. */
 export const OBJETS: ObjetPalais[] = [
@@ -66,7 +68,7 @@ export const OBJETS: ObjetPalais[] = [
   { id: "armoire", nom: "L'armoire à miroir", detail: "La porte coulissante reflète toute la chambre." },
   { id: "tiroirs", nom: "Les tiroirs", detail: "Quatre tiroirs à façade vitrée, dans l'armoire." },
   { id: "penderie", nom: "La penderie", detail: "Pulls noirs et un pull crème sur des cintres blancs, la boîte Les Tropéziennes dessous." },
-  { id: "lit", nom: "Le lit", detail: "Couette bleu nuit, tête et pied de lit blancs arrondis, deux grands tiroirs dessous." },
+  { id: "lit", nom: "Le lit", detail: "Couette bleu nuit, tête et pied de lit blancs arrondis, deux grands tiroirs dessous.", depuis: [0.5, 2.55] },
   { id: "oreiller", nom: "L'oreiller", detail: "Taie bleu nuit sur un oreiller crème." },
   { id: "prises", nom: "Les prises", detail: "Deux prises au mur, entre la table de chevet et le lit." },
   { id: "gourde", nom: "La gourde rouge", detail: "Bouchon noir à anse, par terre à côté des prises." },

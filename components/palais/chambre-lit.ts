@@ -627,7 +627,7 @@ function couetteBleue(lit: THREE.Object3D) {
     },
     // Bleu nuit d'après la photo du lit (33 à 38 en moyenne) : plus clair qu'il n'y paraît, sinon
     // on ne voit plus ses plis
-    tissu("#3b4052", { roughness: 0.9, sheen: 0.45, sheenRoughness: 0.5, sheenColor: new THREE.Color("#5e6680"), side: THREE.DoubleSide, normalScale: new THREE.Vector2(0.6, 0.6) }),
+    tissu("#383a41", { roughness: 0.9, sheen: 0.45, sheenRoughness: 0.5, sheenColor: new THREE.Color("#5a5c66"), side: THREE.DoubleSide, normalScale: new THREE.Vector2(0.6, 0.6) }),
     0.022,
     ["u1", "v0", "v1"],
     1.3 / 0.5,
@@ -665,7 +665,7 @@ function couetteSimulee(lit: THREE.Object3D) {
   const groupe = new THREE.Group();
   groupe.name = "couette";
   habiller(modele, {
-    couette: tissu("#363a48", { roughness: 0.9, sheen: 0.45, sheenRoughness: 0.5, sheenColor: new THREE.Color("#596077"), side: THREE.DoubleSide, normalMap: froisseCoton(), normalScale: new THREE.Vector2(0.7, 0.7) }),
+    couette: tissu("#383a41", { roughness: 0.9, sheen: 0.45, sheenRoughness: 0.5, sheenColor: new THREE.Color("#5a5c66"), side: THREE.DoubleSide, normalMap: froisseCoton(), normalScale: new THREE.Vector2(0.7, 0.7) }),
   });
   groupe.add(modele);
   lit.add(groupe);
@@ -677,7 +677,7 @@ function oreillerSimule(scene: THREE.Scene) {
   const modele = enPlace("oreiller");
   if (!modele) return false;
   habiller(modele, {
-    taie: tissu("#3a4054", { roughness: 0.9, side: THREE.DoubleSide, sheen: 0.55, sheenRoughness: 0.5, sheenColor: new THREE.Color("#666e8c"), normalMap: froisseCoton(), normalScale: new THREE.Vector2(0.5, 0.5) }),
+    taie: tissu("#3b3d46", { roughness: 0.9, side: THREE.DoubleSide, sheen: 0.55, sheenRoughness: 0.5, sheenColor: new THREE.Color("#5f616b"), normalMap: froisseCoton(), normalScale: new THREE.Vector2(0.5, 0.5) }),
     creme: tissu("#ebe5d3", { roughness: 0.95, side: THREE.DoubleSide, sheen: 0.4, sheenColor: new THREE.Color("#fffaf0"), bumpMap: trame(5), bumpScale: 0.05 }),
   });
   objet(scene, "oreiller").add(modele);
@@ -796,7 +796,7 @@ function oreillerDansSaTaie(scene: THREE.Scene) {
   }
   // Taie : sac plus grand que l'oreiller, fermé côté mur. Son ouverture coupe la face avant en
   // biais, du haut (au quart côté mur) jusqu'au bout côté chambre ; derrière, elle couvre presque tout.
-  const navy = tissu("#3d4357", { roughness: 0.9, side: THREE.DoubleSide, sheen: 0.55, sheenRoughness: 0.5, sheenColor: new THREE.Color("#6a7290"), normalScale: new THREE.Vector2(0.8, 0.8) });
+  const navy = tissu("#3b3d46", { roughness: 0.9, side: THREE.DoubleSide, sheen: 0.55, sheenRoughness: 0.5, sheenColor: new THREE.Color("#5f616b"), normalScale: new THREE.Vector2(0.8, 0.8) });
   const T_HAUT = 1.07;
   const T_BAS = 1.05;
   const S_FOND = -1.09;
