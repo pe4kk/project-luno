@@ -14,14 +14,36 @@ export const CREDITS = [
 ] as const;
 
 export type NomModele = (typeof CREDITS)[number]["modele"];
+
+/**
+ * Nos propres modèles, simulés dans Blender pour ce projet (tissus qui tombent sous leur poids) :
+ * déjà à leur place, en coordonnées de la pièce, sans crédit à afficher.
+ */
+const NOS_MODELES = ["couette", "oreiller"] as const;
+export type NotreModele = (typeof NOS_MODELES)[number];
+const nosCharges = new Map<NotreModele, THREE.Object3D>();
 const charges = new Map<NomModele, THREE.Object3D>();
 
 /** Charge les modèles une fois pour toutes (jamais en erreur : un modèle absent garde son repli). */
 export async function prechargerModeles() {
   if (charges.size) return;
   const chargeur = new GLTFLoader();
-  await Promise.all(
-    CREDITS.map(({ modele }) =>
+  await Promise.all([
+    ...NOS_MODELES.map((nom) =>
+      chargeur
+        .loadAsync(lienFichier(`documents/palais/modeles/${nom}.glb`))
+        .then((g) => {
+          g.scene.traverse((o) => {
+            const m = o as THREE.Mesh;
+            if (!m.isMesh) return;
+            m.castShadow = m.receiveShadow = true;
+            m.userData.garder = true;
+          });
+          nosCharges.set(nom, g.scene);
+        })
+        .catch(() => undefined),
+    ),
+    ...CREDITS.map(({ modele }) =>
       chargeur
         .loadAsync(lienFichier(`documents/palais/modeles/${modele}.glb`))
         .then((g) => {
@@ -36,7 +58,13 @@ export async function prechargerModeles() {
         })
         .catch(() => undefined),
     ),
-  );
+  ]);
+}
+
+/** Copie d'un de nos modèles, à sa place dans la pièce. `null` s'il manque. */
+export function enPlace(nom: NotreModele) {
+  const source = nosCharges.get(nom);
+  return source ? source.clone(true) : null;
 }
 
 /**

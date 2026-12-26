@@ -12,6 +12,7 @@ import {
   ecrire,
   entre,
   extrusion,
+  froisse,
   mat,
   maille,
   nappe,
@@ -25,6 +26,7 @@ import {
   type Trio,
 } from "./outils";
 import { osier, trame } from "./textures";
+import { enPlace } from "./modeles";
 
 export const ARMOIRE = { x0: 1.99, x1: 2.65, z0: 0.02, z1: 1.5, h: 2.36 };
 /** Lit de 1,88 m de long (mesuré par l'élève), tête contre le mur de la porte. */
@@ -633,6 +635,53 @@ function couetteBleue(lit: THREE.Object3D) {
   );
   maillage.userData.garder = true;
   return groupe;
+}
+
+/** Froissé fin du coton : la carte de plis, répétée tous les 33 cm (coordonnées en mètres). */
+function froisseCoton() {
+  const t = froisse().clone();
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(3, 3);
+  t.needsUpdate = true;
+  return t;
+}
+
+/** Applique nos matières à un modèle simulé, d'après le nom de ses matériaux. */
+function habiller(o: THREE.Object3D, matieres: Record<string, THREE.Material>) {
+  o.traverse((x) => {
+    const m = x as THREE.Mesh;
+    if (!m.isMesh) return;
+    const nom = (m.material as THREE.Material).name;
+    if (matieres[nom]) m.material = matieres[nom];
+    m.castShadow = m.receiveShadow = true;
+    m.userData.garder = true;
+  });
+}
+
+/** Couette simulée dans Blender (une nappe lâchée sur le lit, retenue puis relâchée). */
+function couetteSimulee(lit: THREE.Object3D) {
+  const modele = enPlace("couette");
+  if (!modele) return false;
+  const groupe = new THREE.Group();
+  groupe.name = "couette";
+  habiller(modele, {
+    couette: tissu("#363a48", { roughness: 0.9, sheen: 0.45, sheenRoughness: 0.5, sheenColor: new THREE.Color("#596077"), side: THREE.DoubleSide, normalMap: froisseCoton(), normalScale: new THREE.Vector2(0.7, 0.7) }),
+  });
+  groupe.add(modele);
+  lit.add(groupe);
+  return true;
+}
+
+/** Oreiller simulé (enveloppe gonflée par pression) dans sa taie à moitié retirée. */
+function oreillerSimule(scene: THREE.Scene) {
+  const modele = enPlace("oreiller");
+  if (!modele) return false;
+  habiller(modele, {
+    taie: tissu("#3a4054", { roughness: 0.9, side: THREE.DoubleSide, sheen: 0.55, sheenRoughness: 0.5, sheenColor: new THREE.Color("#666e8c"), normalMap: froisseCoton(), normalScale: new THREE.Vector2(0.5, 0.5) }),
+    creme: tissu("#ebe5d3", { roughness: 0.95, side: THREE.DoubleSide, sheen: 0.4, sheenColor: new THREE.Color("#fffaf0"), bumpMap: trame(5), bumpScale: 0.05 }),
+  });
+  objet(scene, "oreiller").add(modele);
+  return true;
 }
 
 /**
@@ -1712,8 +1761,10 @@ export function construireLit(scene: THREE.Scene, telephone: boolean) {
 
   // Couette (groupe `couette` du lit) et oreiller (objet `oreiller`) : fonctions à part, plus haut,
   // pour pouvoir les remplacer par des modèles simulés.
-  couetteBleue(lit);
-  oreillerDansSaTaie(scene);
+  // Versions simulées dans Blender (tissu qui tombe sous son poids) si elles sont chargées, sinon
+  // les nappes calculées ici.
+  if (!couetteSimulee(lit)) couetteBleue(lit);
+  if (!oreillerSimule(scene)) oreillerDansSaTaie(scene);
 
   semer(10901);
   // ——— Table de chevet en manguier huilé : caisson aux coins arrondis, ouvert devant, deux
