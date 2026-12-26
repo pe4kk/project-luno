@@ -46,6 +46,31 @@ let froisseCache: THREE.CanvasTexture | null = null;
  * Carte de normales de tissu froissé, commune à tous les tissus : plis fins dans tous les sens
  * (crêtes en |sin|), plus un grain. Les plis suivent la taille de l'objet (UV de 0 à 1).
  */
+/**
+ * Métal brossé (anisotropie) sans attribut de tangentes : Three.js déduit les tangentes des dérivées à
+ * l'écran, et sur une face vue de biais ou toute petite (cube de 64 px de la cuisson) le repère est nul,
+ * le reflet divise par zéro et rend NaN. Ces NaN passaient dans les sondes de lumière et s'étendaient de
+ * rebond en rebond (marches nettes sur les murs, tour 6). On remplace alors le repère par un repère
+ * perpendiculaire à la normale.
+ */
+export function anisotropeSur<T extends THREE.MeshPhysicalMaterial>(m: T): T {
+  m.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <lights_physical_fragment>",
+      `#include <lights_physical_fragment>
+#ifdef USE_ANISOTROPY
+  if ( dot( material.anisotropyT, material.anisotropyT ) < 1e-10 || dot( material.anisotropyB, material.anisotropyB ) < 1e-10 ) {
+    vec3 secoursT = normalize( cross( abs( normal.y ) < 0.99 ? vec3( 0.0, 1.0, 0.0 ) : vec3( 1.0, 0.0, 0.0 ), normal ) );
+    material.anisotropyT = secoursT;
+    material.anisotropyB = cross( normal, secoursT );
+  }
+#endif`,
+    );
+  };
+  m.customProgramCacheKey = () => "anisotrope-sur";
+  return m;
+}
+
 export function froisse() {
   if (froisseCache) return froisseCache;
   const N = 512;
@@ -359,6 +384,56 @@ function tranche(g: THREE.BufferGeometry, debut: number, nombre: number) {
   return r;
 }
 
+// ——— Niveau de détail (mode test de fluidité, demandé le 2026-12-26 : « on peut tester plus de triangles ») ———
+let detail = 1;
+export function reglerDetail(k: number) {
+  detail = k;
+}
+
+type Params = Record<string, unknown>;
+/** Refait une forme de Three.js avec `k` fois plus de segments : rend ses arguments de construction. */
+const PLUS_FIN: Record<string, (p: Params, k: number) => unknown[]> = {
+  CylinderGeometry: (p, k) => [p.radiusTop, p.radiusBottom, p.height, Math.round((p.radialSegments as number) * k), p.heightSegments, p.openEnded, p.thetaStart, p.thetaLength],
+  ConeGeometry: (p, k) => [p.radius, p.height, Math.round((p.radialSegments as number) * k), p.heightSegments, p.openEnded, p.thetaStart, p.thetaLength],
+  SphereGeometry: (p, k) => [p.radius, Math.round((p.widthSegments as number) * k), Math.round((p.heightSegments as number) * k), p.phiStart, p.phiLength, p.thetaStart, p.thetaLength],
+  TubeGeometry: (p, k) => [p.path, Math.round((p.tubularSegments as number) * k), p.radius, Math.round((p.radialSegments as number) * k), p.closed],
+  TorusGeometry: (p, k) => [p.radius, p.tube, Math.round((p.radialSegments as number) * k), Math.round((p.tubularSegments as number) * k), p.arc],
+  LatheGeometry: (p, k) => [p.points, Math.round((p.segments as number) * k), p.phiStart, p.phiLength],
+  CapsuleGeometry: (p, k) => [p.radius, p.height, Math.round((p.capSegments as number) * k), Math.round((p.radialSegments as number) * k), p.heightSegments],
+  CircleGeometry: (p, k) => [p.radius, Math.round((p.segments as number) * k), p.thetaStart, p.thetaLength],
+  RingGeometry: (p, k) => [p.innerRadius, p.outerRadius, Math.round((p.thetaSegments as number) * k), p.phiSegments, p.thetaStart, p.thetaLength],
+  RoundedBoxGeometry: (p, k) => [p.width, p.height, p.depth, Math.round((p.segments as number) * k), p.radius],
+  ExtrudeGeometry: (p, k) => {
+    const o = (p.options ?? {}) as { curveSegments?: number; bevelSegments?: number };
+    return [p.shapes, { ...o, curveSegments: Math.round((o.curveSegments ?? 12) * k), bevelSegments: Math.round((o.bevelSegments ?? 3) * k) }];
+  },
+};
+const memes = (a: THREE.BufferAttribute | undefined, b: THREE.BufferAttribute | undefined) => {
+  if (!a || !b) return a === b;
+  if (a.array.length !== b.array.length) return false;
+  for (let i = 0; i < a.array.length; i++) if (Math.abs((a.array[i] as number) - (b.array[i] as number)) > 1e-6) return false;
+  return true;
+};
+/** Remplace la géométrie d'un maillage par une version plus fine, si elle n'a pas été retouchée après sa création. */
+function affiner(mesh: THREE.Mesh) {
+  const g = mesh.geometry as THREE.BufferGeometry & { parameters?: Params };
+  const plusFin = PLUS_FIN[g.type];
+  if (!plusFin || !g.parameters) return;
+  const Classe = g.constructor as new (...args: unknown[]) => THREE.BufferGeometry;
+  try {
+    const temoin = new Classe(...plusFin(g.parameters, 1));
+    const intacte = memes(temoin.attributes.position as THREE.BufferAttribute, g.attributes.position as THREE.BufferAttribute) && memes(temoin.attributes.uv as THREE.BufferAttribute, g.attributes.uv as THREE.BufferAttribute);
+    temoin.dispose();
+    if (!intacte) return;
+    const fine = new Classe(...plusFin(g.parameters, detail));
+    if (g.groups.length && !fine.groups.length) return fine.dispose();
+    mesh.geometry = fine;
+    g.dispose();
+  } catch {
+    // forme inconnue ou paramètres incomplets : on garde l'original
+  }
+}
+
 /** Réunit tous les maillages d'un groupe qui partagent un matériau en un seul maillage. */
 export function fusionner(groupe: THREE.Object3D) {
   groupe.updateMatrixWorld(true);
@@ -369,6 +444,7 @@ export function fusionner(groupe: THREE.Object3D) {
     const mesh = o as THREE.Mesh;
     if (!mesh.isMesh || mesh.userData.garder || (mesh as unknown as { isReflector?: boolean }).isReflector) return;
     if (mesh.layers.mask !== 1) return;
+    if (detail > 1) affiner(mesh);
     const base = mesh.geometry;
     const g = base.index ? base.toNonIndexed() : base.clone();
     for (const nom of Object.keys(g.attributes)) if (!(ATTRIBUTS as readonly string[]).includes(nom)) g.deleteAttribute(nom);

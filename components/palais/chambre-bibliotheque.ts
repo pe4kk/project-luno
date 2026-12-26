@@ -33,6 +33,7 @@ import {
   type Bornes,
   type Rect,
   type Trio,
+  anisotropeSur,
 } from "./outils";
 import { affichePorquerolles, dessinCouvercle } from "./textures";
 import { avecPhoto, caseAvecPhoto, masqueIrisation, type NomPhoto } from "./photos";
@@ -2530,9 +2531,9 @@ export function construireBibliotheque(scene: THREE.Scene) {
     }
   }, false);
   stries.wrapS = stries.wrapT = THREE.RepeatWrapping;
-  const acier = new THREE.MeshPhysicalMaterial({ color: "#c9ccd0", metalness: 1, roughness: 0.35, roughnessMap: stries, bumpMap: stries, bumpScale: 0.05, anisotropy: 0.6 });
+  const acier = anisotropeSur(new THREE.MeshPhysicalMaterial({ color: "#c9ccd0", metalness: 1, roughness: 0.35, roughnessMap: stries, bumpMap: stries, bumpScale: 0.05, anisotropy: 0.6 }));
   // Couvercle embouti d'une autre tôle, un ton plus clair et un peu plus lisse
-  const acierCouvercle = acier.clone();
+  const acierCouvercle = anisotropeSur(acier.clone());
   acierCouvercle.color.set("#d8dbde");
   acierCouvercle.roughness = 0.3;
   {

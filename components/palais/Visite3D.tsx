@@ -6,13 +6,13 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { RectAreaLightUniformsLib } from "three/examples/jsm/lights/RectAreaLightUniformsLib.js";
 import { LightProbeGridWebGL } from "three/examples/jsm/lighting/LightProbeGridWebGL.js";
-import { Expand, Footprints, Maximize2, Rotate3d, Shrink, X } from "lucide-react";
+import { Expand, Footprints, Gauge, Maximize2, Rotate3d, Shrink, X } from "lucide-react";
 import { useSynchro } from "@/lib/synchro";
 import { lienFichier } from "@/lib/liens";
 import { construireChambre, OBJETS, PIECE } from "./scene-chambre";
 import { FENETRE } from "./chambre-structure";
 import { appliquerPhotos, chargerPhotos } from "./photos";
-import { prechargerMatieres } from "./outils";
+import { prechargerMatieres, reglerDetail } from "./outils";
 import { prechargerModeles } from "./modeles";
 
 type Vue = { camera: THREE.Vector3; cible: THREE.Vector3 };
@@ -52,6 +52,28 @@ async function chargerLumiere(): Promise<LumiereCuite | null> {
 
 const lisse = (t: number) => 1 - Math.pow(1 - t, 3);
 
+// ——— Test de fluidité (demandé le 2026-12-26 : « on peut tester plus de triangles, pour voir si je bug ») ———
+const DETAILS = [1, 2, 4] as const;
+type Detail = (typeof DETAILS)[number];
+/** Résultat d'une mesure : tour complet sur soi-même au milieu de la pièce, 10 s, image redessinée à chaque fois. */
+type Mesure = { detail: Detail; triangles: number; images: number; lentes: number; pire: number; pixels: string; le: string };
+const CLE_DETAIL = "luno-palais-detail";
+const CLE_MESURES = "luno-palais-mesures";
+const lireDetail = (): Detail => {
+  const d = Number(typeof localStorage !== "undefined" ? localStorage.getItem(CLE_DETAIL) : 1);
+  return (DETAILS as readonly number[]).includes(d) ? (d as Detail) : 1;
+};
+const lireMesures = (): Mesure[] => {
+  if (typeof localStorage === "undefined") return [];
+  try {
+    const m = JSON.parse(localStorage.getItem(CLE_MESURES) ?? "[]");
+    return Array.isArray(m) ? m : [];
+  } catch {
+    return [];
+  }
+};
+const milliers = (n: number) => (n >= 1e6 ? `${(n / 1e6).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} M` : `${Math.round(n / 1000)} k`);
+
 /**
  * Visite de la chambre en 3D (palais mental). Glisser pour tourner, pincer ou molette pour
  * s'approcher, toucher un objet pour zoomer dessus. Les murs entre la caméra et la pièce
@@ -67,7 +89,20 @@ export function Visite3D() {
   const [pleinEcran, setPleinEcran] = useState(false);
   const cadre = useRef<HTMLDivElement>(null);
   const historiquePlein = useRef(false);
-  const api = useRef<{ choisir: (id: string | null) => void; changerMode: (m: Mode) => void } | null>(null);
+  const api = useRef<{ choisir: (id: string | null) => void; changerMode: (m: Mode) => void; mesurer: () => Promise<Mesure | null> } | null>(null);
+  // Test de fluidité : niveau de détail (segments des formes arrondies ×1, ×2, ×4), compteur, mesures.
+  const [detail, setDetail] = useState<Detail>(lireDetail);
+  const [triangles, setTriangles] = useState(0);
+  const [compteur, setCompteur] = useState(false);
+  const compteurRef = useRef(false);
+  const [images, setImages] = useState<number | null>(null);
+  const [mesures, setMesures] = useState<Mesure[]>(lireMesures);
+  const [mesureEnCours, setMesureEnCours] = useState(false);
+  const montrerCompteur = (oui: boolean) => {
+    compteurRef.current = oui;
+    setCompteur(oui);
+    if (!oui) setImages(null);
+  };
 
   useEffect(() => {
     const el = hote.current;
@@ -77,6 +112,11 @@ export function Visite3D() {
     let annule = false;
     let nettoyer: (() => void) | undefined;
     let lumiere: LumiereCuite | null = null;
+    setPreparation(0);
+    setLumiere(null);
+    setChoisi(null);
+    setMode("ensemble");
+    reglerDetail(lireDetail());
     Promise.all([
       prechargerMatieres(),
       prechargerModeles(),
@@ -90,7 +130,7 @@ export function Visite3D() {
       annule = true;
       nettoyer?.();
     };
-  }, []);
+  }, [detail]);
 
   // Plein écran (demandé le 2026-12-26 : « le truc est trop petit »). Sur iPhone, Safari n'a pas
   // d'API plein écran pour une page : le cadre passe par-dessus tout (barres de Luno comprises), à la
@@ -211,6 +251,14 @@ export function Visite3D() {
 
     const { murs, sol, dehorsLoin, dehorsPres, suspension } = construireChambre(scene, telephone);
     jalon("chambre construite");
+    {
+      let n = 0;
+      scene.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (m.isMesh && m.visible) n += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3;
+      });
+      setTriangles(Math.round(n));
+    }
     // La chaise, au milieu du chemin de la lumière, projetait sur le parquet une longue ombre nette de
     // soleil ; par temps couvert (les photos), il ne reste que l'ombre de contact sous ses pieds (cuite).
     // Même chose pour l'écran (triangle net sur le tapis de souris), la pile de boîtes (pans nets sur
@@ -383,6 +431,9 @@ export function Visite3D() {
       cuite ? cuite.res[2] : telephone ? 5 : 7,
     );
     grille.position.set(PIECE.l / 2, PIECE.h / 2, PIECE.p / 2);
+    // Le volume n'est recalculé qu'à la cuisson : avec la lumière lue dans le fichier, il restait centré
+    // sur le coin de la pièce (marches nettes sur les murs, pièce plus sombre, tour 6).
+    grille.updateBoundingBox();
     // Lumière rebondie plus faible que la directe : le fond de la pièce reste sombre, comme sur les photos.
     grille.intensity = 0.55;
     grille.visible = false;
@@ -789,7 +840,44 @@ export function Visite3D() {
       partirVers(m === "dedans" ? ENTREE : VUE_ENSEMBLE, 1100);
       setMode(m);
     };
+    // Mesure de fluidité : la caméra fait un tour complet sur elle-même au milieu de la pièce, à hauteur
+    // d'yeux, en 10 s ; chaque image est redessinée et l'écart entre deux images noté.
+    let mesure: { debut: number; duree: number; temps: number[]; fin: (m: Mesure | null) => void } | null = null;
+    const rendus: number[] = [];
+    let dernierCompte = 0;
+    const mesurer = () =>
+      new Promise<Mesure | null>((fin) => {
+        if (!pret || mesure) return fin(null);
+        if (modeActuel !== "dedans") changerMode("dedans");
+        else eteindre();
+        setTimeout(() => {
+          voyage = null;
+          camera.position.set(PIECE.l / 2, YEUX, PIECE.p / 2 + 0.15);
+          controles.target.set(PIECE.l / 2, YEUX - 0.004, PIECE.p / 2 + 0.1);
+          mesure = { debut: performance.now() + 300, duree: 10000, temps: [], fin };
+          aRendre = true;
+        }, 1400);
+      });
+    const finirMesure = () => {
+      if (!mesure) return;
+      const { temps, fin } = mesure;
+      mesure = null;
+      const ecarts = temps.slice(1).map((x, i) => x - temps[i]);
+      if (ecarts.length < 2) return fin(null);
+      const total = temps[temps.length - 1] - temps[0];
+      const taille = rendu.getDrawingBufferSize(new THREE.Vector2());
+      fin({
+        detail: lireDetail(),
+        triangles: 0,
+        images: Math.round((ecarts.length / total) * 1000),
+        lentes: Math.round((ecarts.filter((d) => d > 34).length / ecarts.length) * 100),
+        pire: Math.round(Math.max(...ecarts)),
+        pixels: `${taille.x}×${taille.y}`,
+        le: new Date().toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }),
+      });
+    };
     api.current = {
+      mesurer,
       choisir: (id) => {
         if (id) {
           allumer(id);
@@ -838,6 +926,13 @@ export function Visite3D() {
           return { programmes: rendu.info.programs?.length ?? 0, materiaux: materiaux.size, textures: liste, memoire: rendu.info.memory, cles };
         },
         exposition: () => ({ valeur: rendu.toneMappingExposure, vitre: partDeLaVitre() }),
+        /** Pour les essais de lumière dans la console (éteindre une source, cacher la grille). */
+        scene,
+        rendu,
+        grille,
+        camera,
+        THREE,
+        rendre: () => demander(),
         /** Lumière indirecte calculée, à enregistrer dans public/documents/palais/lumiere.json. */
         exporterLumiere: () => {
           if (cuisson || dejaCuite) return null;
@@ -1013,17 +1108,34 @@ export function Visite3D() {
           }
         }
       }
+      if (mesure && t >= mesure.debut) {
+        const a = ((t - mesure.debut) / mesure.duree) * Math.PI * 2;
+        controles.target.set(camera.position.x - Math.sin(a) * 0.05, YEUX - 0.004, camera.position.z - Math.cos(a) * 0.05);
+        aRendre = true;
+      }
+      if (compteurRef.current && t - dernierCompte > 500) {
+        dernierCompte = t;
+        while (rendus.length && t - rendus[0] > 1000) rendus.shift();
+        setImages(rendus.length && t - rendus[rendus.length - 1] < 400 ? rendus.length : null);
+      }
       const bouge = controles.update();
       if (!aRendre && !bouge) return;
       aRendre = false;
       majMurs();
       exposer();
       rendu.render(scene, camera);
+      if (compteurRef.current) rendus.push(t);
+      if (mesure && t >= mesure.debut) {
+        mesure.temps.push(t);
+        if (t - mesure.debut >= mesure.duree) finirMesure();
+      }
     };
     anim = requestAnimationFrame(boucle);
 
     return () => {
       cancelAnimationFrame(anim);
+      mesure?.fin(null);
+      mesure = null;
       fini = true;
       arrete = true;
       desabonner();
@@ -1053,6 +1165,27 @@ export function Visite3D() {
   }
 
   const objet = OBJETS.find((o) => o.id === choisi);
+  const changerDetail = (d: Detail) => {
+    if (d === detail || mesureEnCours) return;
+    localStorage.setItem(CLE_DETAIL, String(d));
+    setDetail(d);
+  };
+  const lancerMesure = async () => {
+    if (!api.current || mesureEnCours || preparation !== null) return;
+    setMesureEnCours(true);
+    const etaitPlein = pleinEcran;
+    if (!etaitPlein) entrerPleinEcran();
+    await new Promise((r) => setTimeout(r, 500));
+    const m = await api.current?.mesurer();
+    if (!etaitPlein) quitterPleinEcran();
+    setMesureEnCours(false);
+    if (!m) return;
+    setMesures((avant) => {
+      const liste = [{ ...m, triangles }, ...avant].slice(0, 8);
+      localStorage.setItem(CLE_MESURES, JSON.stringify(liste));
+      return liste;
+    });
+  };
 
   // En plein écran, les commandes s'écartent de l'encoche et de la barre d'accueil de l'iPhone.
   const haut = pleinEcran ? "top-[max(0.75rem,env(safe-area-inset-top))]" : "top-3";
@@ -1084,6 +1217,22 @@ export function Visite3D() {
         >
           {pleinEcran ? <Shrink size={18} /> : <Expand size={18} />}
         </button>
+        {compteur && preparation === null && (
+          <p
+            className={`pointer-events-none absolute right-3 rounded-full bg-surface/90 px-3 py-1.5 text-[12.5px] font-semibold tabular-nums shadow-card ${
+              pleinEcran ? "top-[calc(max(0.75rem,env(safe-area-inset-top))+3.4rem)]" : "top-[3.65rem]"
+            }`}
+          >
+            {images === null ? "— img/s" : `${images} img/s`}
+          </p>
+        )}
+        {mesureEnCours && (
+          <div className="pointer-events-none absolute inset-x-0 top-1/3 grid place-items-center">
+            <p className="rounded-full bg-surface/90 px-4 py-2 text-[13px] font-medium text-muted shadow-card" aria-live="polite">
+              Mesure en cours · 10 s, ne touche pas l&apos;écran
+            </p>
+          </div>
+        )}
         {preparation !== null && (
           <div className="pointer-events-none absolute inset-0 grid place-items-center">
             <p className="rounded-full bg-surface/90 px-4 py-2 text-[13px] font-medium text-muted shadow-card" aria-live="polite">
@@ -1167,6 +1316,79 @@ export function Visite3D() {
           </div>
         )}
       </div>
+
+      <section className="rounded-[18px] border border-line bg-surface p-4 shadow-card">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+          <h2 className="inline-flex items-center gap-2 text-[17px]">
+            <Gauge size={17} className="text-accent" /> Test de fluidité
+          </h2>
+          {triangles > 0 && <p className="text-[12.5px] text-muted tabular-nums">{milliers(triangles)} triangles</p>}
+        </div>
+        <p className="mt-1 text-[13px] leading-snug text-muted">
+          Plus de détails arrondit les formes (PC, chaise, casque, tubes, boules) mais demande plus au téléphone. Choisis un niveau,
+          puis lance la mesure : la caméra fait un tour sur elle-même pendant 10 s, en plein écran.
+        </p>
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <span className="text-[13px] font-medium">Détails</span>
+          {DETAILS.map((d) => (
+            <button
+              key={d}
+              type="button"
+              aria-pressed={detail === d}
+              onClick={() => changerDetail(d)}
+              className={`min-h-9 min-w-12 rounded-full border px-3 text-[13px] font-semibold tabular-nums transition-colors ${
+                detail === d ? "border-accent bg-accent text-on-accent" : "border-line bg-surface hover:border-ink/30"
+              }`}
+            >
+              ×{d}
+            </button>
+          ))}
+        </div>
+        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+          <button
+            type="button"
+            onClick={lancerMesure}
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-accent px-4 text-[13.5px] font-semibold text-on-accent shadow-card"
+          >
+            {mesureEnCours ? "Mesure en cours…" : preparation !== null ? "Préparation…" : "Mesurer (10 s)"}
+          </button>
+          <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 text-[13px]">
+            <input type="checkbox" checked={compteur} onChange={(e) => montrerCompteur(e.target.checked)} className="size-4 accent-[var(--accent)]" />
+            Afficher les images par seconde
+          </label>
+        </div>
+        {mesures.length > 0 && (
+          <div className="mt-3 overflow-x-auto" data-defile>
+            <table className="w-full min-w-[420px] text-left text-[12.5px] tabular-nums">
+              <thead className="text-muted">
+                <tr>
+                  <th className="py-1 pr-3 font-medium">Détails</th>
+                  <th className="py-1 pr-3 font-medium">Triangles</th>
+                  <th className="py-1 pr-3 font-medium">Images/s</th>
+                  <th className="py-1 pr-3 font-medium">Lentes</th>
+                  <th className="py-1 pr-3 font-medium">Pire image</th>
+                  <th className="py-1 font-medium">Le</th>
+                </tr>
+              </thead>
+              <tbody>
+                {mesures.map((m, i) => (
+                  <tr key={i} className="border-t border-line">
+                    <td className="py-1 pr-3 font-semibold">×{m.detail}</td>
+                    <td className="py-1 pr-3">{milliers(m.triangles)}</td>
+                    <td className={`py-1 pr-3 font-semibold ${m.images >= 50 ? "text-ink" : m.images >= 30 ? "text-accent" : "text-[color:var(--danger,#b5573d)]"}`}>{m.images}</td>
+                    <td className="py-1 pr-3">{m.lentes} %</td>
+                    <td className="py-1 pr-3">{m.pire} ms</td>
+                    <td className="py-1 text-muted">{m.le}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="mt-2 text-[12px] leading-snug text-muted">
+              À partir de 50 images par seconde, c&apos;est fluide ; sous 30, ça saccade. « Lentes » : images qui ont mis plus de 1/30 s.
+            </p>
+          </div>
+        )}
+      </section>
 
       <div>
         <h2 className="mb-2 text-[18px]">Le parcours</h2>

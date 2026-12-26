@@ -24,6 +24,7 @@ import {
   texture,
   tissu,
   type Trio,
+  anisotropeSur,
 } from "./outils";
 import { trame } from "./textures";
 import { enPlace } from "./modeles";
@@ -1189,7 +1190,7 @@ export function construireLit(scene: THREE.Scene, telephone: boolean) {
     false,
   );
   stries.wrapS = stries.wrapT = THREE.RepeatWrapping;
-  const alu = new THREE.MeshPhysicalMaterial({ color: "#c4c7cb", metalness: 0.72, roughness: 0.42, roughnessMap: stries, anisotropy: 0.55, anisotropyRotation: 0 });
+  const alu = anisotropeSur(new THREE.MeshPhysicalMaterial({ color: "#c4c7cb", metalness: 0.72, roughness: 0.42, roughnessMap: stries, anisotropy: 0.55, anisotropyRotation: 0 }));
   const aluSombre = mat("#9da1a6", { metalness: 0.7, roughness: 0.42 });
   /** UV d'un profil d'alu : u le long de son axe (en mètres × 5), v en travers ; le brossé suit u. */
   const uvLong = (mesh: THREE.Mesh, axe: 0 | 1 | 2) => {

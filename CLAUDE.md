@@ -793,7 +793,16 @@ fiches de révision ; le slider règle la longueur de la fiche.
     **lumière indirecte** par une grille de sondes `LightProbeGridWebGL` **calculée d'avance** et livrée dans
     `public/documents/palais/lumiere.json` (13 Ko ; la cuire sur l'iPhone le figeait environ une minute, dit le 2026-12-26).
     **À refaire après tout changement de la pièce** : `?cuisson=refaire` puis `__palais.exporterLumiere()` (script
-    `cuire-lumiere.js` du dossier de travail, ~3 min) ; sans le fichier, la cuisson en direct reste en repli. Démarrage
+    `cuire-lumiere.js` du dossier de travail, ~3 min) ; sans le fichier, la cuisson en direct reste en repli. Après la
+    cuisson, vérifier que le fichier n'a **aucune valeur NaN** : un seul pixel NaN dans une sonde s'étend de rebond en
+    rebond (marches nettes sur les murs au tour 6, à cause du métal brossé de l'armoire : tout matériau `anisotropy` passe
+    par `anisotropeSur()` d'`outils.ts`). Avec le fichier, appeler `grille.updateBoundingBox()` (sinon le volume reste
+    centré sur l'origine).
+    **Test de fluidité** (2026-12-26, demandé : « on peut tester plus de triangles, pour voir si je bug ») : panneau sous la
+    visite, détails ×1 / ×2 / ×4 (`reglerDetail()` : `fusionner()` refait avec plus de segments les formes de Three.js
+    restées intactes ; 561 k triangles en ×1, 852 k en ×2), « Mesurer (10 s) » (tour sur soi-même en plein écran : images
+    par seconde, part d'images de plus de 1/30 s, pire image ; gardé dans `luno-palais-mesures`), compteur d'images par
+    seconde. Choix gardé dans `luno-palais-detail`. Attendre ses chiffres avant de changer le détail par défaut. Démarrage
     (`preparer()` de `Visite3D.tsx`) : état final de la lumière posé avant de compiler (sinon chaque matériau était compilé
     deux fois), programmes compilés pour l'écran puis pour les rendus en texture et textures envoyées par tranches de 40 ms
     (« Préparation de ta chambre · N % ») ; 139 programmes ; sur téléphone, textures de 2048 px et cartes de relief divisées
