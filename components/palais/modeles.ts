@@ -11,6 +11,7 @@ export const CREDITS = [
   { modele: "haltere", titre: "Dumbbell", auteur: "Timothy Ahene", lien: "https://sketchfab.com/3d-models/dumbbell-f1ddbbba3339405b9658ba582d98524e", modifie: "simplifié" },
   // Même famille que sa Viper V4 Pro (127 × 64 × 40 mm) : sans textures, couleurs unies, simplifiée.
   { modele: "souris", titre: "Razer Viper Mini", auteur: "kimberly.h", lien: "https://sketchfab.com/3d-models/razer-viper-mini-85e1735704c645e5aaead0278a1038fe", modifie: "simplifié, recoloré, mis à l’échelle" },
+  { modele: "manette", titre: "Xbox Wireless Controller 3D Scan Data", auteur: "Laser Design", lien: "https://sketchfab.com/3d-models/xbox-wireless-controller-3d-scan-data-a3279a520f2d4143863c118f50b23a2d", modifie: "simplifié, recoloré" },
 ] as const;
 
 export type NomModele = (typeof CREDITS)[number]["modele"];

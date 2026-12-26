@@ -9,6 +9,7 @@ import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeom
 import {
   alea,
   anneau,
+  boule,
   Atlas,
   arrondi,
   choix,
@@ -29,7 +30,7 @@ import {
 } from "./outils";
 import { boisMiel, ecranJeu } from "./textures";
 import { avecPhoto } from "./photos";
-import { modele } from "./modeles";
+import { materiauxDe, modele } from "./modeles";
 
 export const BUREAU = { x0: 0.3, x1: 1.97, z0: 0.06, z1: 0.68, y: 0.752 };
 const Y = BUREAU.y;
@@ -284,6 +285,46 @@ function barre(parent: THREE.Object3D, a: Trio, b: Trio, r1: number, r2: number,
   const mesh = maille(parent, new THREE.CylinderGeometry(r2, r1, d.length(), segments), m, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], undefined, ombre);
   mesh.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize());
   return mesh;
+}
+
+// ——— Câbles tressés (manette, tour) : brins croisés en losanges, gris anthracite ———
+const PAS_TRESSE = 0.012; // quatre losanges du motif tous les 12 mm le long du câble
+const tresses = new Map<string, THREE.MeshStandardMaterial>();
+function matTresse(couleur: string) {
+  let m = tresses.get(couleur);
+  if (m) return m;
+  // Deux familles de brins en diagonale, l'une dessus, l'autre dessous, une case sur deux : creux sombres
+  // entre les brins, dos des brins plus clairs (ils accrochent la lumière comme sur pc_caisse).
+  const motif = texture(64, 64, (g, W, H) => {
+    const img = g.createImageData(W, H);
+    const P = 16;
+    for (let j = 0; j < H; j++)
+      for (let i = 0; i < W; i++) {
+        const a = (i + j) / P;
+        const b = (i - j + 4 * P) / P;
+        const dessus = (Math.floor(a) + Math.floor(b)) % 2 === 0;
+        const f = dessus ? a - Math.floor(a) : b - Math.floor(b);
+        const h = Math.sin(Math.PI * f) ** 0.7;
+        const v = 92 + 118 * h + ((i * 7 + j * 13) % 5) * 2;
+        const o = (j * W + i) * 4;
+        img.data[o] = img.data[o + 1] = img.data[o + 2] = v;
+        img.data[o + 3] = 255;
+      }
+    g.putImageData(img, 0, 0);
+  });
+  motif.wrapS = motif.wrapT = THREE.RepeatWrapping;
+  m = new THREE.MeshStandardMaterial({ color: couleur, map: motif, bumpMap: motif, bumpScale: 0.5, roughness: 0.6 });
+  tresses.set(couleur, m);
+  return m;
+}
+/** Câble tressé passant par des points (Catmull-Rom centripète : pas de boucle entre deux points proches). */
+function cableTresse(parent: THREE.Object3D, points: Trio[], r: number, couleur = "#606066", ombre = true) {
+  const courbe = new THREE.CatmullRomCurve3(points.map((p) => V(...p)), false, "centripetal");
+  const long = courbe.getLength();
+  const geo = new THREE.TubeGeometry(courbe, Math.max(40, Math.round(long / 0.005)), r, 8, false);
+  const uv = geo.attributes.uv as THREE.BufferAttribute;
+  for (let i = 0; i < uv.count; i++) uv.setX(i, (uv.getX(i) * long) / PAS_TRESSE);
+  return maille(parent, geo, matTresse(couleur), [0, 0, 0], undefined, ombre);
 }
 
 /**
@@ -544,7 +585,8 @@ export function construireBureau(scene: THREE.Scene) {
   const plateau = new THREE.MeshPhysicalMaterial({ map: miel, roughness: 0.56, roughnessMap: rugosite, clearcoat: 0.55, clearcoatRoughness: 0.1 });
   // Un peu moins orange (155, 98, 54 contre 131, 100, 71 sur c1) : moins de rouge, plus de bleu. La
   // texture `boisMiel` est commune, d'où ce filtre propre au plateau (valeurs linéaires, au-delà de 1).
-  plateau.color.setRGB(0.8, 1, 1.38);
+  // Tour 6 : encore un peu plus jaune (vert + 6 %), le plateau tirait sur le rouge à côté du chêne miel de pc_caisse.
+  plateau.color.setRGB(0.8, 1.06, 1.38);
   // Chant : le même bois, fil serré ; bouts du plateau plus sombres (bois de bout).
   const mielChant = miel.clone();
   mielChant.repeat.set(1, 0.07);
@@ -908,17 +950,18 @@ export function construireBureau(scene: THREE.Scene) {
     // les mipmaps fondent les lettres dans la touche et les légendes disparaissent.
     const atlas = new Atlas(1024, 256);
     atlas.texture.anisotropy = 16;
-    const hauteurTexte = 0.0038;
+    // Texte de 4,6 mm sur la face avant (pc_caisse : CTRL, TAB, ESC se lisent nettement)
+    const hauteurTexte = 0.0046;
     const Q: number[] = [];
     const QU: number[] = [];
     for (const t of touches) {
       if (!t.nom) continue;
       const g = atlas.g;
-      g.font = "bold 26px Arial";
+      g.font = "bold 27px Arial";
       const lpx = Math.ceil(g.measureText(t.nom).width) + 6;
       const r = atlas.case(lpx, 32, (gg, w, h) => {
         gg.clearRect(0, 0, w, h);
-        gg.font = "bold 26px Arial";
+        gg.font = "bold 27px Arial";
         gg.fillStyle = "#ffffff";
         gg.textBaseline = "middle";
         gg.textAlign = "center";
@@ -929,7 +972,7 @@ export function construireBureau(scene: THREE.Scene) {
       // Face avant inclinée : du bas (z1, y0) au haut (z1 − retrait, hauteur − chanfrein)
       const hTop = hauteur(t, t.z1 - retrait) - chanfrein;
       const pf = (f: number) => [t.z1 - retrait * f + 0.00018, y0 + (hTop - y0) * f] as const;
-      const fa = 0.58 - (haut / (hTop - y0)) / 2;
+      const fa = 0.56 - (haut / (hTop - y0)) / 2;
       const fb = fa + haut / (hTop - y0);
       const [za, ya] = pf(fa);
       const [zb, yb] = pf(fb);
@@ -943,7 +986,7 @@ export function construireBureau(scene: THREE.Scene) {
     legendes.setAttribute("position", new THREE.Float32BufferAttribute(Q, 3));
     legendes.setAttribute("uv", new THREE.Float32BufferAttribute(QU, 2));
     legendes.computeVertexNormals();
-    maille(clavier, legendes, new THREE.MeshBasicMaterial({ map: atlas.texture, color: "#e6edf4", transparent: true, depthWrite: false, toneMapped: false }), [0, 0, 0], undefined, false);
+    maille(clavier, legendes, new THREE.MeshBasicMaterial({ map: atlas.texture, color: "#f0f4f8", transparent: true, depthWrite: false, toneMapped: false }), [0, 0, 0], undefined, false);
     // Molette crantée en alu
     const molette = new THREE.CylinderGeometry(0.0092, 0.0092, 0.015, 36, 1);
     const q = molette.attributes.position as THREE.BufferAttribute;
@@ -1155,7 +1198,8 @@ export function construireBureau(scene: THREE.Scene) {
   const classeurs = objet(scene, "classeurs");
   {
     const papier = mat("#f6f4ee", { roughness: 0.9, side: THREE.DoubleSide });
-    const bleu = mat("#2f78c2", { roughness: 0.38 });
+    // Chemise en polypropylène bleu, satinée (pc_caisse)
+    const bleu = mat("#3f86d6", { roughness: 0.4 });
     const bleuClair = mat("#5aaee8", { roughness: 0.25, side: THREE.DoubleSide, transparent: true, opacity: 0.78 });
     const tranche = texture(64, 32, (g, W, H) => {
       g.fillStyle = "#efece4";
@@ -1355,8 +1399,21 @@ export function construireBureau(scene: THREE.Scene) {
     imprime.anisotropy = 8;
     const jaune = new THREE.MeshStandardMaterial({ map: imprime, roughness: 0.48 });
     const dosJaune = mat("#e2b123", { roughness: 0.55 });
-    const reliefLivret = (u: number, v: number) => 0.0006 * Math.sin(u * 3.14) + 0.0008 * lisse(0.85, 1, u) * lisse(0.75, 1, v) ** 1.5 + 0.0002 * Math.sin(v * 5 + u * 2);
+    // Livret agrafé : il bombe de 3 mm au milieu (le dos agrafé le tient gonflé), coin à peine relevé
+    const reliefLivret = (u: number, v: number) => 0.003 * Math.sin(u * Math.PI) ** 0.8 * Math.sin(v * Math.PI) ** 0.6 + 0.0008 * lisse(0.85, 1, u) * lisse(0.75, 1, v) ** 1.5 + 0.0002 * Math.sin(v * 5 + u * 2);
     poser(plaque(0.297, 0.21, 0.005, reliefLivret, 18, 14), [jaune, dosJaune, trancheMat], [xP + 0.004, Y + 0.0197, zP + 0.004], -0.006, 0, 0);
+    // Couverture qui déborde de 1,5 mm sur le bord avant (le cahier intérieur est plus court)
+    feuille(
+      classeurs,
+      0.297,
+      0.0035,
+      dosJaune,
+      [xP + 0.004 + 0.105 * Math.sin(-0.006), Y + 0.0172, zP + 0.004 + 0.105 + 0.0012],
+      -0.006,
+      (u) => 0.0002 * Math.sin(u * Math.PI),
+      10,
+      1,
+    );
   }
   // ——— Trousse en suédine rouge (pc_caisse) : tonneau couché, fond large et plat, dos à hauteur
   // constante, bouts ronds (demi-cylindres vus de dessus) ; fermée et posée droite (chambre rangée) ———
@@ -1397,16 +1454,17 @@ export function construireBureau(scene: THREE.Scene) {
     fibres.wrapS = fibres.wrapT = THREE.RepeatWrapping;
     // Couleur pas uniforme : le poil couché par endroits paraît plus clair et rosé, ailleurs plus sombre
     // (suédine usée), et un semis de fibres claires.
-    const nuances = texture(256, 256, (g, W, H) => {
+    // Tirée une seule fois sur toute la trousse (pas de répétition : on voyait 4 colonnes de taches)
+    const nuances = texture(512, 512, (g, W, H) => {
       g.fillStyle = "#ffffff";
       g.fillRect(0, 0, W, H);
       for (let k = 0; k < 70; k++) {
         const x = alea() * W;
         const y = alea() * H;
-        const r = entre(8, 36);
+        const r = entre(16, 72) * 0.8;
         const clair = alea() > 0.55;
         const d = g.createRadialGradient(x, y, 0, x, y, r);
-        d.addColorStop(0, clair ? `rgba(255,225,228,${entre(0.25, 0.5)})` : `rgba(150,140,140,${entre(0.12, 0.28)})`);
+        d.addColorStop(0, clair ? `rgba(255,225,228,${entre(0.25, 0.5) * 0.6})` : `rgba(150,140,140,${entre(0.12, 0.28) * 0.6})`);
         d.addColorStop(1, clair ? "rgba(255,225,228,0)" : "rgba(150,140,140,0)");
         g.fillStyle = d;
         for (const ox of [-W, 0, W]) for (const oy of [-H, 0, H]) g.fillRect(x - r + ox, y - r + oy, 2 * r, 2 * r);
@@ -1417,6 +1475,9 @@ export function construireBureau(scene: THREE.Scene) {
       }
     });
     nuances.wrapS = nuances.wrapT = THREE.RepeatWrapping;
+    // Les UV de la surface vont de 0 à 6 et de 0 à 5 (pour le grain) : la carte de couleur, elle, ne
+    // couvre la trousse qu'une fois.
+    nuances.repeat.set(1 / 6, 1 / 5);
     // Rouge mesuré sur pc_caisse : (141, 39, 49) à (163, 44, 55) sur la face éclairée. L'albédo est plus
     // clair et moins saturé que la mesure : le rendu (tone mapping neutre) écrase le vert et le bleu.
     const feutrine = tissu("#b8535e", { map: nuances, roughness: 1, sheen: 0.6, sheenRoughness: 0.45, sheenColor: new THREE.Color("#c87880"), bumpMap: fibres, bumpScale: 2.5 });
@@ -1424,7 +1485,8 @@ export function construireBureau(scene: THREE.Scene) {
     const Lb = 0.196; // longueur au ras du bureau (le dos est presque aussi long : bouts verticaux)
     const A0 = 0.039; // demi-largeur en bas
     // Plus haute et plus ouverte en haut qu'au tour 4 (trousse_pc : bouche large où l'on voit les stylos)
-    const A1 = 0.018; // demi-largeur en haut, sous la fermeture
+    // Berlingot (pc_caisse) : fond plat et large, flancs droits en pente jusqu'à la fermeture du sommet
+    const A1 = 0.01; // demi-largeur en haut, sous la fermeture
     const Ht = 0.073;
     // Découpage de u : bout gauche, coin, flanc, coin, bout droit (le flanc prend 60 % des rangs)
     const PARTS = [0, 0.015, 0.2, 0.8, 0.985, 1];
@@ -1453,9 +1515,10 @@ export function construireBureau(scene: THREE.Scene) {
     const exterieur = (phi: number, ouvert: number, affaisse: number): [number, number] => {
       const sn = Math.sin(phi);
       const cs = Math.cos(phi);
-      const yn = 0.5 + 0.5 * Math.sign(cs) * Math.abs(cs) ** 0.55;
-      const a = A0 + (A1 - A0) * yn ** 1.4;
-      let z = a * Math.sign(sn) * Math.abs(sn) ** 0.6;
+      // Coins vifs mais arrondis (exposants faibles) : fond plat sur presque toute la largeur, flancs droits
+      const yn = 0.5 + 0.5 * Math.sign(cs) * Math.abs(cs) ** (cs < 0 ? 0.3 : 0.45);
+      const a = A0 + (A1 - A0) * yn;
+      let z = a * Math.sign(sn) * Math.abs(sn) ** (cs < 0 ? 0.32 : 0.5);
       // Le bas s'étale, le ventre des flancs pousse au milieu ; les lèvres s'écartent là où c'est ouvert
       z *= 1 + 0.07 * (1 - yn) ** 4 + 0.05 * affaisse * (1 - yn) ** 2 + 0.6 * ouvert * yn ** 5;
       // Là où elle est ouverte, les flancs se redressent : les lèvres restent à la hauteur du dos (ouverture
@@ -1583,12 +1646,14 @@ export function construireBureau(scene: THREE.Scene) {
         const p = point(u, lev);
         pts.push([p[0], p[1] + 0.0012, FERMEE ? 0 : p[2] * 1.03]);
       }
-      ruban(gT, pts, { l: FERMEE ? 0.011 : 0.0065, e: 0.0014 }, ruban0, [0, 1, 0], 56, false, 50);
+      // Fermée : une bande noire épaisse (9 mm, 3 mm de relief) qui fait le sommet du berlingot
+      ruban(gT, pts, { l: FERMEE ? 0.009 : 0.0065, e: FERMEE ? 0.003 : 0.0014, rond: true }, ruban0, [0, 1, 0], 56, false, 50);
     }
     // Curseur au bout gauche, sur la lèvre avant, et tirette en sangle qui pend sur le flanc
     const bout0 = point(0.215, 0);
-    const curseur = mat("#3c3c40", { metalness: 0.7, roughness: 0.35 });
-    arrondi(gT, [bout0[0] - 0.006, bout0[0] + 0.006], [bout0[1] + 0.0005, bout0[1] + 0.0055], [bout0[2] - 0.005, bout0[2] + 0.005], 0.0015, curseur);
+    // Curseur en métal (il accroche la lumière), à cheval sur la bande
+    const curseur = mat("#8d8e92", { metalness: 0.85, roughness: 0.3 });
+    arrondi(gT, [bout0[0] - 0.008, bout0[0] + 0.008], [bout0[1] + 0.0012, bout0[1] + 0.0062], [bout0[2] - 0.0058, bout0[2] + 0.0058], 0.0018, curseur);
     ruban(
       gT,
       [
@@ -1636,9 +1701,55 @@ export function construireBureau(scene: THREE.Scene) {
     trousse.add(gT);
   }
 
-  // ——— Manette Xbox gris-vert chiné : une seule coque moulée ———
+  // ——— Manette Xbox gris-vert chiné ———
+  // Le scan d'une vraie manette Xbox (forme exacte : poignées courtes et massives, dos épais), recoloré
+  // dans sa texture (corps chiné, sticks olive, boutons fumés) ; à défaut, la manette dessinée.
   const manette = objet(scene, "manette");
+  const MANETTE = { x: 0.47, z: 0.555, rot: 0.06 };
+  const scanManette = modele("manette", { pos: [MANETTE.x, Y, MANETTE.z], longueur: 0.154, rotation: [0, MANETTE.rot, 0] });
+  if (scanManette) {
+    for (const m of materiauxDe(scanManette)) {
+      m.roughness = 0.55;
+      m.metalness = 0;
+      if (m.map) m.map.anisotropy = 8;
+    }
+    manette.add(scanManette);
+  }
+  // Prise micro-USB au milieu du bord des gâchettes (mesurée sur le scan : 3,2 cm de haut, 5 cm du
+  // centre), et la fiche du câble tressé qui en sort vers la fenêtre.
+  const versBureau = (lx: number, ly: number, lz: number): Trio => [
+    MANETTE.x + lx * Math.cos(MANETTE.rot) + lz * Math.sin(MANETTE.rot),
+    Y + ly,
+    MANETTE.z - lx * Math.sin(MANETTE.rot) + lz * Math.cos(MANETTE.rot),
+  ];
   {
+    const fiche = new THREE.Group();
+    fiche.position.set(...versBureau(0, 0.0315, -0.0498));
+    fiche.rotation.y = MANETTE.rot;
+    const gaine = mat("#2a2b2f", { roughness: 0.5 });
+    // Surmoulage : 11 × 6,5 mm, 16 mm de long, arrondi ; collet plus fin contre la prise
+    maille(fiche, new RoundedBoxGeometry(0.0108, 0.0064, 0.016, 2, 0.0022), gaine, [0, 0, -0.0095]);
+    maille(fiche, new RoundedBoxGeometry(0.0082, 0.0042, 0.004, 2, 0.001), gaine, [0, 0, -0.0012]);
+    // Manchon qui se resserre sur le câble
+    maille(fiche, new THREE.CylinderGeometry(0.0024, 0.0034, 0.006, 12), gaine, [0, 0, -0.0205], [Math.PI / 2, 0, 0]);
+    manette.add(fiche);
+  }
+  // Le câble : il quitte la fiche vers la fenêtre, retombe en douceur sur le plateau, file vers le bout
+  // gauche et descend à la tour (tracé avec la tour, rangé avec le bureau).
+  const CABLE_MANETTE = {
+    zBord: 0.438,
+    points: [
+      [0.312, Y + 0.0021, 0.437],
+      [0.36, Y + 0.0021, 0.434],
+      [0.41, Y + 0.0021, 0.436],
+      [0.44, Y + 0.0022, 0.443],
+      versBureau(-0.008, 0.0075, -0.104),
+      versBureau(-0.002, 0.021, -0.093),
+      versBureau(0, 0.0303, -0.081),
+      versBureau(0, 0.0315, -0.068),
+    ] as Trio[],
+  };
+  if (!scanManette) {
     const grainTex = texture(
       128,
       128,
@@ -1846,13 +1957,22 @@ export function construireBureau(scene: THREE.Scene) {
     const cl = 0.105;
     const cp = 0.148;
     feuille(gC, cl, cp, mat("#8e8a83", { roughness: 0.85, side: THREE.DoubleSide }), [0, 0.0004, 0], 0, () => 0, 1, 1);
-    const tranche = texture(64, 32, (g, W, H) => {
-      g.fillStyle = "#f1eee7";
+    // Tranche du bloc : feuilles serrées, en fines bandes grises inégales (quelques feuilles qui dépassent
+    // un peu plus claires), lisible de loin
+    const tranche = texture(256, 64, (g, W, H) => {
+      g.fillStyle = "#e4e0d7";
       g.fillRect(0, 0, W, H);
-      for (let y = 0; y < H; y += 2) {
-        g.fillStyle = `rgba(150,140,125,${entre(0.2, 0.5)})`;
-        g.fillRect(0, y, W, 1);
+      for (let y = 0; y < H; y += 1.6) {
+        const v = entre(0, 1);
+        g.fillStyle = v > 0.82 ? "rgba(255,253,248,0.85)" : `rgba(128,120,108,${entre(0.25, 0.6)})`;
+        g.fillRect(0, y, W, v > 0.82 ? 1.2 : 0.7);
       }
+      // ombre sous la couverture, en haut de la tranche
+      const d = g.createLinearGradient(0, 0, 0, H * 0.25);
+      d.addColorStop(0, "rgba(90,85,78,0.35)");
+      d.addColorStop(1, "rgba(90,85,78,0)");
+      g.fillStyle = d;
+      g.fillRect(0, 0, W, H * 0.25);
     });
     const tr = new THREE.MeshStandardMaterial({ map: tranche, roughness: 0.9 });
     pave(gC, [-cl / 2 + 0.002, cl / 2 - 0.002], [0.0008, 0.0078], [-cp / 2 + 0.008, cp / 2 - 0.002], [tr, tr, mat("#f6f4ee"), tr, tr, tr]);
@@ -1889,17 +2009,12 @@ export function construireBureau(scene: THREE.Scene) {
       g.quadraticCurveTo(W * 0.7, H * 0.66, W * 0.8, H * 0.69);
       g.stroke();
     });
-    feuille(
-      gC,
-      cl,
-      cp - 0.006,
-      new THREE.MeshStandardMaterial({ map: usure, roughness: 0.5, side: THREE.DoubleSide }),
-      [0, 0.0082, 0.003],
-      0,
-      (u, v) => 0.0004 * Math.sin(u * Math.PI) * Math.sin(v * Math.PI) + 0.0006 * lisse(0.8, 1, v) * lisse(0.75, 1, u),
-      10,
-      14,
-    );
+    // Couverture en carton de 0,5 mm qui déborde du bloc de 2 mm, bombée d'un millimètre
+    const couv = new THREE.MeshStandardMaterial({ map: usure, roughness: 0.5, side: THREE.DoubleSide });
+    const reliefCouv = (u: number, v: number) => 0.001 * Math.sin(u * Math.PI) * Math.sin(v * Math.PI) + 0.0006 * lisse(0.8, 1, v) * lisse(0.75, 1, u);
+    feuille(gC, cl, cp - 0.006, couv, [0, 0.0082, 0.003], 0, reliefCouv, 10, 14);
+    // … et son épaisseur, un liseré plus gris tout autour
+    feuille(gC, cl, cp - 0.006, mat("#d9d6cf", { roughness: 0.7, side: THREE.DoubleSide }), [0, 0.0077, 0.003], 0, (u, v) => reliefCouv(u, v) * 0.9, 10, 14);
     // Spirale
     const spirale = mat("#9da1a6", { metalness: 0.8, roughness: 0.35 });
     for (let k = 0; k < 13; k++) {
@@ -2005,7 +2120,7 @@ export function construireBureau(scene: THREE.Scene) {
     // trois épaisseurs d'environ 3,5 mm, bords arrondis par le pli, un millimètre de décalage entre elles,
     // le dessus à peine gonflé.
     {
-      const chiffon = tissu("#241c2a", { roughness: 0.93, sheen: 0.4, sheenRoughness: 0.5, sheenColor: new THREE.Color("#4a3f56"), normalScale: new THREE.Vector2(0.35, 0.35) });
+      const chiffon = tissu("#241c2a", { roughness: 0.93, sheen: 0.4, sheenRoughness: 0.5, sheenColor: new THREE.Color("#4a3f56"), normalScale: new THREE.Vector2(0.3, 0.3) });
       const pli = new THREE.Group();
       pli.position.set(1.785, Y + 0.0037, 0.245);
       pli.rotation.y = 0.012;
@@ -2017,15 +2132,31 @@ export function construireBureau(scene: THREE.Scene) {
       ];
       const ep = 0.0036;
       couches.forEach(([lx, lz, dx, dz, r], k) => {
-        const geo = new RoundedBoxGeometry(lx, ep, lz, 3, ep * 0.48);
+        // Bord du pli tout rond (rayon égal à la demi-épaisseur), coins adoucis de 3 mm
+        const geo = new RoundedBoxGeometry(lx, ep, lz, 4, ep * 0.5);
         const q = geo.attributes.position as THREE.BufferAttribute;
         for (let i = 0; i < q.count; i++) {
-          const x = q.getX(i) / (lx / 2);
-          const z = q.getZ(i) / (lz / 2);
-          // Dessus gonflé d'un demi-millimètre au milieu, bords qui ondulent à peine (tissu, pas carton)
-          const gonfle = 0.0005 * Math.max(0, 1 - x * x) * Math.max(0, 1 - z * z) * (q.getY(i) > 0 ? 1 : 0.3);
-          const onde = 0.0004 * Math.sin(x * 5 + k * 2) * Math.sin(z * 4 - k);
-          q.setY(i, q.getY(i) + gonfle + onde);
+          let x = q.getX(i);
+          let z = q.getZ(i);
+          const xn = x / (lx / 2);
+          const zn = z / (lz / 2);
+          // Coins arrondis vus de dessus (3 mm) : on ramène les coins vers l'intérieur
+          const cx = Math.max(0, Math.abs(x) - (lx / 2 - 0.003));
+          const cz = Math.max(0, Math.abs(z) - (lz / 2 - 0.003));
+          const dc = Math.hypot(cx, cz);
+          if (dc > 0.003) {
+            const k2 = 0.003 / dc;
+            x = Math.sign(x) * (lx / 2 - 0.003 + cx * k2);
+            z = Math.sign(z) * (lz / 2 - 0.003 + cz * k2);
+          }
+          // Bords qui ondulent d'un millimètre (tissu, pas carton), dessus gonflé d'un demi-millimètre
+          const surBordX = lisse(0.8, 1, Math.abs(xn));
+          const surBordZ = lisse(0.8, 1, Math.abs(zn));
+          x += Math.sign(x) * 0.0008 * surBordX * Math.sin(zn * 7 + k * 2.1);
+          z += Math.sign(z) * 0.0008 * surBordZ * Math.sin(xn * 6 - k * 1.3);
+          const gonfle = 0.0005 * Math.max(0, 1 - xn * xn) * Math.max(0, 1 - zn * zn) * (q.getY(i) > 0 ? 1 : 0.3);
+          const onde = 0.0004 * Math.sin(xn * 5 + k * 2) * Math.sin(zn * 4 - k);
+          q.setXYZ(i, x, q.getY(i) + gonfle + onde, z);
         }
         geo.computeVertexNormals();
         const m = maille(pli, geo, chiffon, [dx, ep / 2 + k * (ep - 0.0004), dz]);
@@ -2048,7 +2179,7 @@ export function construireBureau(scene: THREE.Scene) {
     const nervures = 14;
     const dTheta = Math.PI / nervures;
     const longueurTheta = Math.PI - ouverture;
-    const phaseNervure = (theta: number) => theta / dTheta + 0.13 * Math.sin(theta * 5.1) + 0.08 * Math.sin(theta * 9.7 + 2);
+    const phaseNervure = (theta: number) => theta / dTheta + 0.2 * Math.sin(theta * 5.1) + 0.1 * Math.sin(theta * 9.7 + 2);
     const papier = texture(512, 512, (g, W, H) => {
       g.fillStyle = "#f7f3ea";
       g.fillRect(0, 0, W, H);
@@ -2056,15 +2187,27 @@ export function construireBureau(scene: THREE.Scene) {
         g.fillStyle = `rgba(205,195,175,${alea() * 0.16})`;
         g.fillRect(alea() * W, alea() * H, entre(1, 4), 1);
       }
-      // Le fil des nervures, qu'on devine à travers le papier (là où la phase passe un entier)
-      let avant = phaseNervure(theta0);
-      for (let y = 1; y < H; y++) {
-        const ph = phaseNervure(theta0 + (y / H) * (longueurTheta - theta0));
-        if (Math.floor(ph) !== Math.floor(avant)) {
-          g.fillStyle = "rgba(150,140,125,0.4)";
-          g.fillRect(0, y - 1, W, 2);
+      // Le fil des nervures, qu'on devine à travers le papier : une hélice (un tour par bande, armoire_etageres),
+      // donc des traits inclinés, là où la phase passe un entier
+      g.fillStyle = "rgba(150,140,125,0.4)";
+      for (let x = 0; x < W; x++) {
+        let avant = phaseNervure(theta0) + x / W;
+        for (let y = 1; y < H; y++) {
+          const ph = phaseNervure(theta0 + (y / H) * (longueurTheta - theta0)) + x / W;
+          if (Math.floor(ph) !== Math.floor(avant)) g.fillRect(x, y - 1, 1, 2);
+          avant = ph;
         }
-        avant = ph;
+      }
+      // Fronces du papier près de l'ouverture du haut : plis courts et rayonnants, un peu plus sombres
+      for (let k = 0; k < 46; k++) {
+        const x = alea() * W;
+        const l = entre(10, 34);
+        g.strokeStyle = `rgba(150,140,122,${entre(0.12, 0.28)})`;
+        g.lineWidth = entre(0.8, 1.6);
+        g.beginPath();
+        g.moveTo(x, 0);
+        g.quadraticCurveTo(x + entre(-3, 3), l * 0.5, x + entre(-5, 5), l);
+        g.stroke();
       }
       // Coutures verticales des bandes de papier
       for (let k = 0; k < 6; k++) {
@@ -2072,14 +2215,18 @@ export function construireBureau(scene: THREE.Scene) {
         g.fillRect((k / 6) * W, 0, 2, H);
       }
     });
-    const geoL = new THREE.SphereGeometry(1, 48, 120, 0, Math.PI * 2, theta0, longueurTheta - theta0);
+    const geoL = new THREE.SphereGeometry(1, 80, 120, 0, Math.PI * 2, theta0, longueurTheta - theta0);
     const pl = geoL.attributes.position as THREE.BufferAttribute;
+    const uvL = geoL.attributes.uv as THREE.BufferAttribute;
     for (let i = 0; i < pl.count; i++) {
       const v = V(pl.getX(i), pl.getY(i), pl.getZ(i));
       const theta = Math.acos(borne(v.y, -1, 1));
       const phi = Math.atan2(v.z, v.x);
-      // Le papier est tendu sur chaque nervure et se creuse à peine (1,5 mm) entre deux
-      const creux = Math.abs(Math.sin(Math.PI * phaseNervure(theta))) ** 0.8;
+      // Le papier est tendu sur chaque nervure et se creuse d'environ 2 mm entre deux ; le fil monte en
+      // hélice (un tour par bande : u, de 0 à 1 autour, s'ajoute à la phase)
+      const creux = Math.abs(Math.sin(Math.PI * (phaseNervure(theta) + uvL.getX(i)))) ** 0.8;
+      // Fronces près de l'ouverture du haut : le papier froncé autour de l'anneau de fil
+      const fronce = Math.exp(-(theta - theta0) / 0.22) * (0.5 + 0.5 * Math.sin(phi * 19 + 1.3 * Math.sin(phi * 5))) * (0.7 + 0.3 * Math.sin(phi * 7 + 2));
       // Deux ou trois enfoncements du papier, choqué par endroits
       const choc = (t0: number, p0: number, w: number, a: number) => {
         let dp = phi - p0;
@@ -2087,7 +2234,7 @@ export function construireBureau(scene: THREE.Scene) {
         return a * Math.exp(-(((theta - t0) / w) ** 2) - ((dp * Math.sin(theta)) / w) ** 2);
       };
       const enfonce = choc(1.2, 2.2, 0.28, 0.05) + choc(0.75, -0.6, 0.22, 0.035) + choc(1.9, 0.9, 0.3, 0.03);
-      const r = R * (1 - 0.018 * creux - enfonce) * (1 + 0.006 * Math.sin(3 * phi + theta * 2));
+      const r = R * (1 - 0.024 * creux - enfonce - 0.05 * fronce) * (1 + 0.006 * Math.sin(3 * phi + theta * 2));
       pl.setXYZ(i, v.x * r, v.y * r * 0.95, v.z * r);
     }
     lisser(geoL);
@@ -2197,8 +2344,9 @@ export function construireBureau(scene: THREE.Scene) {
     // depuis_porte) ; sans elle, dos à la fenêtre, la coque sortait grise.
     const texAssise = marques(false);
     const texDos = marques(true);
-    const coqueMat = new THREE.MeshPhysicalMaterial({ map: texAssise, roughness: 0.38, clearcoat: 0.3, clearcoatRoughness: 0.3, emissive: "#fff6ea", emissiveMap: texAssise, emissiveIntensity: 0.1 });
-    const dosMat = new THREE.MeshPhysicalMaterial({ map: texDos, roughness: 0.38, clearcoat: 0.3, clearcoatRoughness: 0.3, emissive: "#fff6ea", emissiveMap: texDos, emissiveIntensity: 0.1 });
+    // Lueur presque nulle (0,03) : le modelé revient, claire du côté de la fenêtre, ombrée de l'autre.
+    const coqueMat = new THREE.MeshPhysicalMaterial({ map: texAssise, roughness: 0.38, clearcoat: 0.3, clearcoatRoughness: 0.3, emissive: "#fff6ea", emissiveMap: texAssise, emissiveIntensity: 0.03 });
+    const dosMat = new THREE.MeshPhysicalMaterial({ map: texDos, roughness: 0.38, clearcoat: 0.3, clearcoatRoughness: 0.3, emissive: "#fff6ea", emissiveMap: texDos, emissiveIntensity: 0.03 });
     const g = new THREE.Group();
     // Bien droite face au bureau, rentrée de 9 cm (chambre rangée) : l'avant de l'assise s'arrête à 4 cm
     // du bord du plateau, le dossier reste loin dessous.
@@ -2216,8 +2364,8 @@ export function construireBureau(scene: THREE.Scene) {
         [0.165, 0.5],
         [0.19, 0.57],
         [0.205, 0.66],
-        [0.222, 0.76],
-        [0.24, 0.862],
+        [0.222, 0.765],
+        [0.243, 0.89],
       ].map(([z, y]) => V(0, y, z)),
     );
     const S = profil.getLength();
@@ -2225,7 +2373,8 @@ export function construireBureau(scene: THREE.Scene) {
       // demi-largeur selon l'abscisse curviligne : coins arrondis devant, taille au creux, haut rond
       const v = s / S;
       // Tulipe : taille au creux des reins, dossier qui se resserre vers le haut (−10 %)
-      let w = 0.228 - 0.03 * Math.exp(-(((v - 0.53) / 0.12) ** 2)) - 0.022 * lisse(0.62, 1, v);
+      // Coque en tulipe plus haute que large (depuis_porte) : le dossier perd encore 8 % au-dessus de v = 0,6
+      let w = (0.228 - 0.03 * Math.exp(-(((v - 0.53) / 0.12) ** 2)) - 0.022 * lisse(0.62, 1, v)) * (1 - 0.08 * lisse(0.55, 0.65, v));
       const rAv = 0.05;
       if (s < rAv) w = w - rAv + Math.sqrt(rAv * rAv - (rAv - s) ** 2);
       // Haut en arc : grands coins ronds (rayon 13 cm), sans épaule
@@ -2245,8 +2394,9 @@ export function construireBureau(scene: THREE.Scene) {
       const x = (2 * u - 1) * largeur(s);
       const uu = 2 * u - 1;
       const releve = creux(v) * uu * uu - (v > 0.12 && v < 0.5 ? 0.008 * (1 - uu * uu) * Math.sin(((v - 0.12) / 0.38) * Math.PI) : 0);
-      // Le haut du dossier monte en arc large au milieu (1,4 cm), presque sans cassure aux coins
-      return V(x, p.y, p.z).addScaledVector(n, releve).addScaledVector(t, 0.014 * (1 - uu * uu) ** 1.5 * lisse(0.8, 1, v));
+      // Le haut du dossier monte en arc large au milieu (1,3 cm). L'arc dépend de la position x et non du
+      // rang u : les bords des côtés, qui forment les coins du haut, montent avec lui, sans ressaut au raccord.
+      return V(x, p.y, p.z).addScaledVector(n, releve).addScaledVector(t, 0.014 * Math.max(0, 1 - (x / 0.2) ** 2) ** 1.5 * lisse(0.8, 1, v));
     };
     const ep = 0.011;
     const normaleDessus = (u: number, v: number) => {
@@ -2316,7 +2466,8 @@ export function construireBureau(scene: THREE.Scene) {
     // Entretoise en X : deux tubes d'acier noir de 1 cm, d'un haut de pied à l'autre
     for (const s of [-1, 1]) barre(g, [-s * 0.146, 0.4435, -0.118], [s * 0.146, 0.4435, 0.138], 0.005, 0.005, fer, 12);
     cylindre(g, 0.028, 0.028, 0.006, fer, [0, 0.442, 0.01], 20);
-    const hetre = mat("#d6b68b", { roughness: 0.55 });
+    // Hêtre beige-gris (depuis_porte), pas jaune
+    const hetre = mat("#c8b394", { roughness: 0.55 });
     for (const [sx, sz] of [
       [-1, -1],
       [1, -1],
@@ -2324,7 +2475,8 @@ export function construireBureau(scene: THREE.Scene) {
       [1, 1],
     ]) {
       const haut2: Trio = [sx * 0.148, 0.441, sz * 0.13 + 0.01];
-      const bas2: Trio = [sx * 0.205, 0.008, sz * 0.19 + 0.01];
+      // Pieds très évasés : le bas s'écarte de 2 cm de plus
+      const bas2: Trio = [sx * 0.225, 0.008, sz * 0.21 + 0.01];
       // Pied fin : Ø 2,5 cm en haut, 1,8 cm en bas, embout noir d'un centimètre
       const d = V(...haut2).sub(V(...bas2)).normalize();
       const embout: Trio = [bas2[0] + d.x * 0.011, bas2[1] + d.y * 0.011, bas2[2] + d.z * 0.011];
@@ -2468,15 +2620,30 @@ export function construireBureau(scene: THREE.Scene) {
       const cxC = 1.712;
       const czC = 0.452;
       const pts: Trio[] = [[1.62, 0.084, 0.44], [1.636, 0.08, 0.44], [1.652, 0.05, 0.441], [1.664, 0.012, 0.443], [1.672, 0.0024, 0.446]];
+      // Spirale lâche : deux tours ovales décalés l'un de l'autre (le centre glisse de 7 mm), rayon qui
+      // respire ; le second tour repose en partie sur le premier.
       const a0 = Math.PI * 1.05;
-      const tours = 2.4;
-      for (let k = 0; k <= 60; k++) {
-        const t = tours * (1 - k / 60);
+      const tours = 2.1;
+      for (let k = 0; k <= 64; k++) {
+        const t = tours * (1 - k / 64);
+        const f = (tours - t) / tours;
         const a = a0 - Math.PI * 2 * (tours - t);
-        const r = 0.025 + 0.0056 * t + 0.0005 * Math.sin(a * 3 + 1);
-        pts.push([cxC + Math.cos(a) * r, 0.0024, czC + Math.sin(a) * r]);
+        const r = 0.028 + 0.004 * t + 0.0022 * Math.sin(a * 2 + 1) + 0.001 * Math.sin(a * 5 + 2);
+        const ox = 0.007 * Math.cos(f * Math.PI);
+        const oz = 0.005 * Math.sin(f * Math.PI);
+        pts.push([cxC + ox + Math.cos(a) * r * 1.07, 0.0024 + 0.0021 * lisse(0.35, 0.6, f), czC + oz + Math.sin(a) * r * 0.93]);
       }
       l(pts, 0.0022, cableBlanc, 220, 0);
+      // Attache scratch grise qui serre les deux tours, posée en travers
+      {
+        const aA = a0 - Math.PI * 2 * 0.55;
+        const rA = 0.033;
+        const attache = new THREE.Group();
+        attache.position.set(cxC + Math.cos(aA) * rA * 1.07, 0.0034, czC + Math.sin(aA) * rA * 0.93);
+        attache.rotation.y = -aA;
+        arrondi(attache, [-0.011, 0.011], [-0.0024, 0.0042], [-0.0065, 0.0065], 0.002, mat("#5d6066", { roughness: 0.85 }));
+        bureau.add(attache);
+      }
       const fin = pts[pts.length - 1];
       const avant = pts[pts.length - 2];
       const dx = fin[0] - avant[0];
@@ -2674,7 +2841,8 @@ export function construireBureau(scene: THREE.Scene) {
     })();
     // Noir bleuté (pas un noir pur, sinon les plis disparaissent) : sur pc_caisse, la toile prend un
     // reflet gris sur les bombés.
-    const nylon = tissu("#22232a", { roughness: 0.74, sheen: 0.4, sheenRoughness: 0.45, sheenColor: new THREE.Color("#50535c"), normalMap: toile, normalScale: new THREE.Vector2(0.6, 0.6) });
+    // Noir neutre (3, 4, 4 sur pc_caisse : pas bleuté), reflet gris sur les bombés
+    const nylon = tissu("#1d1e22", { roughness: 0.74, sheen: 0.4, sheenRoughness: 0.45, sheenColor: new THREE.Color("#55575e"), normalMap: toile, normalScale: new THREE.Vector2(0.6, 0.6) });
     const sangle = mat("#101114", { roughness: 0.75 });
     const zip = mat("#2a2b2f", { roughness: 0.45, metalness: 0.2 });
     const zb = -0.058; // dos plat
@@ -2697,9 +2865,11 @@ export function construireBureau(scene: THREE.Scene) {
       // Chambre rangée : le sac tient debout, le haut ne retombe presque plus en avant
       const zz = z - 0.035 * t ** 2.3 + 0.006 * Math.sin(t * Math.PI);
       // Épaules tombantes : le haut se resserre vers la poignée (cloche plutôt que coussin)
-      const hw = 0.152 + 0.022 * (1 - t) ** 2 - 0.042 * lisse(0.5, 1, t) + 0.004 * Math.sin(y * 31);
+      // Le bas, chargé, se tasse : il s'élargit de 1 cm au ras du sol
+      const tasse = Math.exp(-((y / 0.06) ** 2));
+      const hw = 0.152 + 0.022 * (1 - t) ** 2 - 0.042 * lisse(0.5, 1, t) + 0.004 * Math.sin(y * 31) + 0.01 * tasse;
       const face = sdRect(x, y - 0.205, hw, 0.205, y > 0.205 ? 0.12 : 0.05);
-      const bombe = 0.072 * (1 - 0.55 * t * t) * (1 - 0.25 * (x / hw) ** 2);
+      const bombe = (0.072 + 0.008 * tasse) * (1 - 0.55 * t * t) * (1 - 0.25 * (x / hw) ** 2);
       const cote = sdRect(zz - (zb + bombe), y - 0.205, bombe, 0.205, 0.035);
       let d = smax(face, cote, 0.03);
       // Poche avant bombée
@@ -2710,6 +2880,8 @@ export function construireBureau(scene: THREE.Scene) {
       // Fond posé à plat, tissu qui fait des plis mous
       d = smax(d, 0.003 - y, 0.012);
       d += 0.0012 * Math.sin(x * 33 + y * 9) * Math.sin(y * 21 - z * 6) + 0.0007 * Math.sin(x * 71 - y * 47 + 2);
+      // Le tissu se plisse en travers au-dessus du fond tassé
+      d += 0.0022 * Math.exp(-(((y - 0.072 - 0.015 * Math.sin(x * 19)) / 0.009) ** 2)) * Math.max(0, 1 - (x / hw) ** 2);
       // Deux plis légers en travers sous la poignée
       d += 0.0025 * Math.exp(-(((y - 0.318 - 0.04 * x) / 0.011) ** 2)) * Math.max(0, 1 - (x / hw) ** 2) * lisse(0, 0.04, z - zb);
       d += 0.002 * Math.exp(-(((y - 0.356 + 0.09 * x) / 0.01) ** 2)) * Math.max(0, 1 - (x / hw) ** 2) * lisse(0, 0.04, z - zb);
@@ -2741,6 +2913,34 @@ export function construireBureau(scene: THREE.Scene) {
       if (p) tour.push(p);
     }
     tube(pose, tour, 0.0023, zip, 80);
+    // Passepoil (tube de 3 mm) le long du pourtour de la face avant, là où elle rejoint le soufflet : il
+    // dessine la silhouette du sac, comme sur pc_caisse
+    {
+      const pas: Trio[] = [];
+      const bord = (y: number) => {
+        const t = borne(y / 0.41, 0, 1);
+        return 0.152 + 0.022 * (1 - t) ** 2 - 0.042 * lisse(0.5, 1, t) + 0.01 * Math.exp(-((y / 0.06) ** 2)) - 0.017;
+      };
+      // côté gauche en montant, l'arc du haut, puis côté droit en descendant
+      for (let k = 0; k <= 12; k++) {
+        const y = 0.02 + (k / 12) * 0.26;
+        const p = surFace(-bord(y), y);
+        if (p) pas.push(p);
+      }
+      for (let k = 1; k < 12; k++) {
+        const a = Math.PI * (k / 12);
+        const x = -Math.cos(a) * bord(0.3);
+        const y = 0.28 + Math.sin(a) ** 0.6 * 0.105;
+        const p = surFace(x, y);
+        if (p) pas.push(p);
+      }
+      for (let k = 12; k >= 0; k--) {
+        const y = 0.02 + (k / 12) * 0.26;
+        const p = surFace(bord(y), y);
+        if (p) pas.push(p);
+      }
+      tube(pose, pas.map(([x, y, z]) => [x * 1.004, y, z - 0.0004] as Trio), 0.0016, mat("#25262b", { roughness: 0.62 }), 140);
+    }
     const pochePts: Trio[] = [];
     for (let k = 0; k <= 10; k++) {
       const x = -0.1 + k * 0.02;
@@ -2749,10 +2949,13 @@ export function construireBureau(scene: THREE.Scene) {
     }
     tube(pose, pochePts, 0.002, zip, 30);
     // Curseurs et tirettes en sangle qui pendent
+    // Curseurs en métal sombre (ils accrochent la lumière), tirette en sangle avec un embout
+    const metalZip = mat("#4a4b50", { roughness: 0.32, metalness: 0.7 });
     const tirette = (p: Trio | undefined, pend: number) => {
       if (!p) return;
-      arrondi(pose, [p[0] - 0.007, p[0] + 0.007], [p[1] - 0.004, p[1] + 0.004], [p[2], p[2] + 0.006], 0.0015, zip);
-      ruban(pose, [[p[0], p[1] - 0.003, p[2] + 0.006], [p[0] + 0.004, p[1] - pend * 0.5, p[2] + 0.009], [p[0] + 0.002, p[1] - pend, p[2] + 0.007]], { l: 0.009, e: 0.0016 }, sangle, [0, 0, 1], 8);
+      arrondi(pose, [p[0] - 0.009, p[0] + 0.009], [p[1] - 0.005, p[1] + 0.005], [p[2] - 0.001, p[2] + 0.006], 0.002, metalZip);
+      ruban(pose, [[p[0], p[1] - 0.004, p[2] + 0.006], [p[0] + 0.004, p[1] - pend * 0.5, p[2] + 0.009], [p[0] + 0.002, p[1] - pend, p[2] + 0.007]], { l: 0.01, e: 0.0018 }, sangle, [0, 0, 1], 8);
+      arrondi(pose, [p[0] - 0.005, p[0] + 0.009], [p[1] - pend - 0.012, p[1] - pend + 0.001], [p[2] + 0.004, p[2] + 0.01], 0.002, metalZip);
     };
     tirette(tour[11], 0.035);
     tirette(tour[14], 0.03);
@@ -2773,8 +2976,10 @@ export function construireBureau(scene: THREE.Scene) {
       ruban(pose, [surDos(s * 0.045, 0.37, 0.006), surDos(s * 0.07, 0.3, 0.008), surDos(s * 0.098, 0.19, 0.009), surDos(s * 0.118, 0.09, 0.008), surDos(s * 0.128, 0.045, 0.006)], { l: 0.062, e: 0.015, rond: true }, nylon, [0, 0, -1], 30);
       const depart = surDos(s * 0.13, 0.035, 0.004);
       arrondi(pose, [depart[0] - 0.015, depart[0] + 0.015], [depart[1] - 0.009, depart[1] + 0.006], [depart[2] - 0.005, depart[2] + 0.001], 0.002, mat("#0c0c0e", { roughness: 0.5 }));
-      // (elles se rapprochent du milieu pour passer entre les pieds du tréteau)
-      const sol: Trio[] = [depart, [s * 0.125, 0.012, zb - 0.03], [s * 0.106, 0.0025, zb - 0.052], [s * 0.084, 0.0025, zb - 0.088], [s * 0.074, 0.0025, zb - 0.122]];
+      // Elles sortent de chaque côté du sac et filent à plat sur le parquet, vers l'arrière (pc_caisse :
+      // les deux sangles noires dépassent à gauche et à droite)
+      // (vers l'avant, le long des flancs : derrière, il y a les pieds du tréteau et la tour)
+      const sol: Trio[] = [depart, [s * 0.152, 0.012, zb - 0.006], [s * 0.176, 0.0025, zb + 0.008], [s * 0.198, 0.0025, zb + 0.04], [s * 0.207, 0.0025, zb + 0.08]];
       const hauts: Trio[] = sol.map((_, k) => (k === 0 ? [0, 0, -1] : k === 1 ? [0, 0.7, -0.7] : [0, 1, 0]));
       ruban(pose, sol, { l: 0.025, e: 0.002 }, sangle, hauts, 60);
       // Boucle de réglage en plastique noir, posée à plat sur la sangle
@@ -2822,8 +3027,9 @@ export function construireBureau(scene: THREE.Scene) {
     grainCoque.wrapS = grainCoque.wrapT = THREE.RepeatWrapping;
     grainCoque.repeat.set(5, 9);
     // Coque gris très foncé mate ; plaque ovale du dessus un peu brillante (pc_caisse)
-    const coque = new THREE.MeshStandardMaterial({ color: "#222225", roughness: 0.62, bumpMap: grainCoque, bumpScale: 0.35 });
-    const brillant = mat("#1c1c1f", { roughness: 0.34 });
+    // Coques mates (pc_caisse : elles ne brillent pas, le jour y fait un reflet large et doux)
+    const coque = new THREE.MeshStandardMaterial({ color: "#252528", roughness: 0.8, bumpMap: grainCoque, bumpScale: 0.3 });
+    const brillant = mat("#202023", { roughness: 0.6 });
     // Coussinets et bandeau intérieur en tissu de sport (maille fine), pas en similicuir.
     const mailleTex = texture(
       128,
@@ -2841,20 +3047,23 @@ export function construireBureau(scene: THREE.Scene) {
     );
     mailleTex.wrapS = mailleTex.wrapT = THREE.RepeatWrapping;
     // Coussinets en maille gris foncé, mats, nettement plus clairs que la coque (pc_caisse : #3b3b40)
-    const coussinTissu = tissu("#3d3d43", { roughness: 0.96, sheen: 0.45, sheenRoughness: 0.55, sheenColor: new THREE.Color("#6a6a72"), bumpMap: mailleTex, bumpScale: 0.55 });
+    const coussinTissu = tissu("#4a4a50", { roughness: 0.96, sheen: 0.6, sheenRoughness: 0.55, sheenColor: new THREE.Color("#6e6e76"), bumpMap: mailleTex, bumpScale: 0.55 });
     const bandeauTissu = tissu("#303034", { roughness: 0.95, sheen: 0.5, sheenRoughness: 0.5, sheenColor: new THREE.Color("#60606a"), bumpMap: mailleTex, bumpScale: 0.5 });
     const fondTissu = tissu("#2a2a2e", { roughness: 1, sheen: 0.35, bumpMap: mailleTex, bumpScale: 0.4 });
     const tige = mat("#8a8c90", { metalness: 0.8, roughness: 0.4 });
     const g = new THREE.Group();
     g.position.set(0.925, Y, 0.425);
-    // Oreillettes alignées le long du bureau (pc_caisse : l'oreillette de droite montre sa coque, celle de
-    // gauche son coussinet derrière la bonnette du micro). Chambre rangée : posé droit, d'équerre.
-    g.rotation.y = 0;
+    // Posé de biais : la ligne des oreillettes tourne d'environ 25° vers la fenêtre (pc_caisse : elle est
+    // à l'horizontale sur la photo, à mi-chemin entre le bord du bureau et sa profondeur). L'oreillette de
+    // droite montre sa coque, celle de gauche son coussinet derrière la bonnette du micro.
+    g.rotation.y = 0.45;
     // Le casque n'est pas droit comme sur un support : il a roulé sur le bord de ses oreillettes et
     // tout l'ensemble penche en arrière d'environ 30° : de haut on voit le dessous rembourré de l'arceau
     // (pc_caisse) ; on le repose sur le plateau à la fin.
     const pose = new THREE.Group();
     pose.rotation.x = -0.2;
+    // (Pas de roulis : penché sur le côté, une oreillette décollait du plateau ; sur la photo, les deux
+    // portent.)
     g.add(pose);
     const yc = 0.0505; // centre des oreillettes : elles reposent sur leur bord
     const ecart = 0.016; // demi-écart entre les deux coussinets (serrés par l'arceau, ils se touchent presque)
@@ -2879,7 +3088,8 @@ export function construireBureau(scene: THREE.Scene) {
           0.0006 * lisse(0.2, -0.9, cs) +
           0.0005 * Math.sin(t * 13 + 1.7) -
           0.0016 * Math.exp(-((((t - 1.1 * cote) % 6.283) / 0.35) ** 2)) * lisse(-0.3, 0.8, cs);
-        const radial = 0.0135 * Math.sign(cs) * Math.abs(cs) ** 0.8 + fronce;
+        // Coussinet épais (3,6 cm de large) : il déborde de la coque et fait un gros anneau gris mat
+        const radial = 0.018 * Math.sign(cs) * Math.abs(cs) ** 0.8 + fronce;
         const x = 0.0125 + 0.0125 * Math.sign(ss) * Math.abs(ss) ** (ss < 0 ? 0.55 : 0.8);
         return [x, yc + Ry * Math.cos(t) + radial * ny, Rz * Math.sin(t) + radial * nz];
       };
@@ -2903,8 +3113,9 @@ export function construireBureau(scene: THREE.Scene) {
         [0, 0, 0],
       );
       maille(o, new THREE.TorusGeometry(1, 0.03, 4, 36), mat("#0c0c0d", { roughness: 0.6 }), [dome(0.61, 0)[0] + 0.0004, yc, 0], [0, Math.PI / 2, 0], false).scale.set(0.0412 * 0.61, 0.0495 * 0.61, 0.02);
-      // Charnière sur le haut de l'oreillette, d'où sort la tige grise
-      arrondi(o, [0.022, 0.044], [yc + 0.04, yc + 0.056], [-0.011, 0.011], 0.005, coque, true, 3);
+      // Charnière sur le haut de l'oreillette, d'où sort la tige grise : un bossage arrondi qui sort
+      // de la coque (pas un bloc rapporté)
+      boule(o, 1, coque, [0.031, yc + 0.045, 0], [0.011, 0.0085, 0.0105], 18);
       pose.add(o);
     }
     // Arceau un peu penché en arrière sur ses charnières, porté par les deux tiges grises
@@ -3073,10 +3284,24 @@ export function construireBureau(scene: THREE.Scene) {
         barre(pc, [0.145 + 0.02 * Math.cos(a), fy + 0.02 * Math.sin(a), zi - 0.006], [0.145 + 0.05 * Math.cos(a), fy + 0.05 * Math.sin(a), zi - 0.0045], 0.0016, 0.0016, fondInt, 6);
     }
     const fz: Bornes = [tz[1] - 0.04, tz[1] - 0.003];
-    pave(pc, [tx[0], tx[0] + 0.012], ty, fz, acier);
-    pave(pc, [tx[1] - 0.015, tx[1] - 0.003], ty, fz, acier);
-    pave(pc, [tx[0] + 0.012, tx[1] - 0.015], [ty[0], 0.03], fz, acier);
-    pave(pc, [tx[0] + 0.012, tx[1] - 0.015], [0.452, ty[1]], fz, acier);
+    // Façade biseautée (pc_caisse) : chaque bord vertical est coupé par une facette de 2,5 cm à 30°
+    // (2,2 cm sur la face avant, 1,25 cm sur le côté), qui prend la lumière autrement que la face.
+    const CHANF = { x: 0.0217, z: 0.0125 };
+    for (const cote of [-1, 1]) {
+      const bord = cote < 0 ? tx[0] : tx[1];
+      const forme = new THREE.Shape();
+      const xs = (d: number) => bord - cote * d;
+      forme.moveTo(xs(0), fz[0]);
+      forme.lineTo(xs(0.03), fz[0]);
+      forme.lineTo(xs(0.03), fz[1]);
+      forme.lineTo(xs(CHANF.x), fz[1]);
+      forme.lineTo(xs(0), fz[1] - CHANF.z);
+      forme.lineTo(xs(0), fz[0]);
+      // Profil dans le plan (x, z), extrudé vers le bas depuis le dessus de la tour
+      extrusion(pc, forme, ty[1] - ty[0] - 0.003, acier, [0, ty[1] - 0.0015, 0], [Math.PI / 2, 0, 0], 0.0012);
+    }
+    pave(pc, [tx[0] + 0.022, tx[1] - 0.022], [ty[0], 0.03], fz, acier);
+    pave(pc, [tx[0] + 0.022, tx[1] - 0.022], [0.452, ty[1]], fz, acier);
     for (const [x, z] of [
       [tx[0] + 0.03, tz[0] + 0.04],
       [tx[1] - 0.03, tz[0] + 0.04],
@@ -3172,7 +3397,7 @@ export function construireBureau(scene: THREE.Scene) {
     // Verre fumé assez dense (pc_caisse : la façade est presque noire entre les anneaux, qui en
     // sortent adoucis), dessiné après les anneaux pour les voiler.
     const verre = new THREE.MeshPhysicalMaterial({ color: "#0b0c10", roughness: 0.2, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.12, transparent: true, opacity: 0.42, depthWrite: false });
-    const facade = pave(pc, [tx[0] + 0.006, tx[1] - 0.006], [0.026, 0.455], [tz[1] - 0.006, tz[1] - 0.003], verre, false);
+    const facade = pave(pc, [tx[0] + 0.022, tx[1] - 0.022], [0.026, 0.455], [tz[1] - 0.006, tz[1] - 0.003], verre, false);
     facade.userData.garder = true;
     facade.renderOrder = 2;
     // Dessus : filtre à poussière en maille fine dans un cadre, le ventilateur arrière luit dessous
@@ -3227,8 +3452,18 @@ export function construireBureau(scene: THREE.Scene) {
       g.drawImage(g.canvas, 0, 0);
       g.filter = "none";
     });
-    const lumDessus = new THREE.MeshStandardMaterial({ map: dessus, emissiveMap: dessusLum, emissive: "#ffffff", emissiveIntensity: 0.32, roughness: 0.75 });
+    const lumDessus = new THREE.MeshStandardMaterial({ map: dessus, emissiveMap: dessusLum, emissive: "#ffffff", emissiveIntensity: 0.2, roughness: 0.75 });
     lueurSeule(maille(pc, new THREE.PlaneGeometry(tx[1] - tx[0] - 0.02, tz[1] - tz[0] - 0.02), lumDessus, [(tx[0] + tx[1]) / 2, ty[1] + 0.0008, (tz[0] + tz[1]) / 2], [-Math.PI / 2, 0, 0], false), 0);
+    // Cadre en relief autour de la grille nid d'abeille : la grille paraît enfoncée de 2 mm sous le capot
+    {
+      const [gx0, gx1, gz0, gz1] = [0.0582, 0.2317, 0.3195, 0.6789];
+      const yb: Bornes = [ty[1] + 0.0006, ty[1] + 0.0026];
+      const l = 0.006;
+      pave(pc, [gx0 - l, gx1 + l], yb, [gz0 - l, gz0], acier);
+      pave(pc, [gx0 - l, gx1 + l], yb, [gz1, gz1 + l], acier);
+      pave(pc, [gx0 - l, gx0], yb, [gz0, gz1], acier);
+      pave(pc, [gx1, gx1 + l], yb, [gz0, gz1], acier);
+    }
     // Panneau avant du dessus : bouton rond, deux USB, prises audio, diodes rouge et bleue
     const io = tz[1] - 0.03;
     const leds = nuancier(["#ff3030", "#3a7dff", "#7aa8ff", "#b993f0", "#7fd0ff", "#ff7ad9"], {}, true);
@@ -3242,20 +3477,45 @@ export function construireBureau(scene: THREE.Scene) {
       leds.teindre(cylindre(pc, 0.0015, 0.0015, 0.0012, leds.m, [x, ty[1] + 0.0015, io + 0.004], 8, undefined, false), c);
     for (const x of [0.128, 0.146]) sombres.teindre(pave(pc, [x, x + 0.013], [ty[1] + 0.0008, ty[1] + 0.0014], [io - 0.003, io + 0.003], sombres.m, false), "#050506");
     for (const x of [0.166, 0.178]) sombres.teindre(cylindre(pc, 0.0025, 0.0025, 0.0012, sombres.m, [x, ty[1] + 0.0012, io], 10, undefined, false), "#050506");
-    // Deux câbles tressés branchés devant, qui montent au bureau
-    const tresse = mat("#3a3b3f", { roughness: 0.7 });
-    for (const [x, fin] of [
-      [0.134, [0.36, Y + 0.004, 0.5]],
-      [0.152, [0.33, Y + 0.004, 0.3]],
+    // Deux câbles tressés gris branchés devant, qui montent au bureau par le bout gauche du plateau
+    // (arrondi de 6 mm) : celui de la manette, qui finit dans sa prise, et un second posé à plat.
+    for (const [x, zE, suite] of [
+      [0.134, CABLE_MANETTE.zBord, CABLE_MANETTE.points],
+      [0.152, 0.3, [[0.33, Y + 0.0021, 0.298] as Trio, [0.348, Y + 0.0021, 0.3] as Trio]],
     ] as const) {
       sombres.teindre(arrondi(pc, [x - 0.0045, x + 0.0175], [ty[1] + 0.001, ty[1] + 0.018], [io - 0.006, io + 0.006], 0.002, sombres.m), "#1a1a1c");
       // Le câble lui-même est rangé avec le bureau : sinon le cadrage de la tour engloberait la moitié du bureau.
-      tube(bureau, [[x + 0.0065, ty[1] + 0.018, io], [x + 0.03, ty[1] + 0.06, io - 0.04], [0.26, Y - 0.14, fin[2] + 0.05], [0.305, Y - 0.02, fin[2] + 0.02], [0.31, Y + 0.004, fin[2]], fin as unknown as Trio], 0.0028, tresse, 60);
+      cableTresse(
+        bureau,
+        [
+          [x + 0.0065, ty[1] + 0.018, io],
+          [x + 0.012, ty[1] + 0.05, io - 0.02],
+          [x + 0.05, ty[1] + 0.12, io - 0.09],
+          [0.25, Y - 0.12, zE + 0.05],
+          [0.292, Y - 0.035, zE + 0.008],
+          [0.2975, Y - 0.012, zE],
+          [0.3003, Y - 0.0003, zE],
+          [0.312, Y + 0.0021, zE - 0.002],
+          ...(suite as readonly Trio[]),
+        ],
+        0.002,
+      );
     }
+    // Le second câble (charge du téléphone) finit par sa fiche USB-C, posée à plat dans l'axe du câble
+    arrondi(bureau, [0.3485, 0.3685], [Y + 0.0001, Y + 0.0059], [0.2945, 0.3055], 0.0022, mat("#2a2b2f", { roughness: 0.5 }));
+    arrondi(bureau, [0.368, 0.3765], [Y + 0.0017, Y + 0.0043], [0.2958, 0.3042], 0.0011, mat("#a9abb0", { metalness: 0.85, roughness: 0.3 }));
     // Côté vitré vers le bureau : carte mère, carte graphique, barrettes, ventirad
     // Vitre très fumée : noire sur pc_caisse, on n'y voit rien d'allumé, seulement un reflet doux de la
     // pièce (verre lisse et opaque : `refleter()` lui donne un reflet faible de la chambre).
-    pave(pc, [tx[1] - 0.002, tx[1] + 0.001], [0.035, 0.46], [tz[0] + 0.02, tz[1] - 0.025], new THREE.MeshStandardMaterial({ color: "#0b0c0f", roughness: 0.16, metalness: 0 }), false);
+    {
+      // Reflet pris par une caméra cube posée devant la vitre (entre la tour et le tréteau) : la vitre
+      // renvoie le jour gris du mur et de la fenêtre (caméra à mi-hauteur : plus bas, le parquet teintait la
+      // vitre en brun), plus franchement que la photo du milieu de la pièce.
+      const vitre = new THREE.MeshStandardMaterial({ color: "#0b0c0f", roughness: 0.1, metalness: 0 });
+      vitre.userData.refletLocal = [0.36, 0.5, 0.5];
+      vitre.userData.refletIntensite = 0.5;
+      pave(pc, [tx[1] - 0.002, tx[1] + 0.001], [0.035, 0.46], [tz[0] + 0.02, tz[1] - 0.025], vitre, false);
+    }
     // Cadre noir de la vitre
     for (const [y0, y1, z0, z1] of [
       [0.03, 0.04, tz[0] + 0.015, tz[1] - 0.02],
