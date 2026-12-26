@@ -823,7 +823,13 @@ fiches de révision ; le slider règle la longueur de la fiche.
     sans interface), exportés en glb **déjà à leur place** (coordonnées de la pièce, UV en mètres, quantifiés en gardant les UV :
     `prune({ keepAttributes: true })`) ; `NOS_MODELES` et `enPlace()` de `modeles.ts` (pas de crédit), matières de Luno posées par
     nom de matériau (`habiller()` de `chambre-lit.ts`) ; sans le fichier, la nappe calculée reste. Scripts dans le dossier de travail
-    (`agents/blender/scripts/`), pas dans le dépôt. À faire : accrocher une notion à chaque objet, les autres
+    (`agents/blender/`), pas dans le dépôt. Tour 5 (chambre rangée) : couette du lit fait et oreiller entier dans sa taie
+    **dessinés** dans Blender (la simulation froissait le coin ou donnait une taie vide), élastiques enroulés et sac
+    (`chambre-simules.ts`, qui retire les tracés dessinés du groupe `elastiques`), chiffon plié de la BD. Deux mécanismes de
+    `Visite3D.tsx` : `materiau.userData.refletLocal = [x, y, z]` (caméra cube en ce point : laque de la bibliothèque, parquet
+    vu au ras du sol) et `objet.userData.horsCuisson` (caché pendant la cuisson ; une lumière est éteinte, pas cachée, sinon tout
+    recompile) pour les lueurs du PC. Ciel couvert gris (un ciel bleu teintait rideaux et couette par les sondes) ; projecteur
+    reculé d'un mètre sur son axe (le mur près de la fenêtre était brûlé). Dos de livres photographiés dans l'atlas v3. À faire : accrocher une notion à chaque objet, les autres
     pièces.
   - `ZoneAction` (`components/ui.tsx`) : entoure le bouton principal d'un écran ; s'il
     apparaît sous la barre du bas, la page défile pour le montrer. À utiliser pour tout
