@@ -790,8 +790,16 @@ fiches de révision ; le slider règle la longueur de la fiche.
     pas en catalogue. Les juges prennent les photos pour la forme et la matière, pas pour l'état. **Lumière de ciel couvert** (comme ses photos) : projecteur
     doux placé dehors au-dessus de la fenêtre (ombres des objets seulement, calculées une fois ; les murs et rideaux
     n'en portent pas, sinon la fenêtre fait une tache nette de soleil), lumière rectangulaire de la vitre, puis
-    **lumière indirecte** par une grille de sondes `LightProbeGridWebGL` cuite quelques sondes par image (2 passages,
-    ~1 min 30 sur ordinateur sans carte graphique ; pastille « Lumière · N % »), volume un peu plus grand que la pièce
+    **lumière indirecte** par une grille de sondes `LightProbeGridWebGL` **calculée d'avance** et livrée dans
+    `public/documents/palais/lumiere.json` (13 Ko ; la cuire sur l'iPhone le figeait environ une minute, dit le 2026-12-26).
+    **À refaire après tout changement de la pièce** : `?cuisson=refaire` puis `__palais.exporterLumiere()` (script
+    `cuire-lumiere.js` du dossier de travail, ~3 min) ; sans le fichier, la cuisson en direct reste en repli. Démarrage
+    (`preparer()` de `Visite3D.tsx`) : état final de la lumière posé avant de compiler (sinon chaque matériau était compilé
+    deux fois), programmes compilés pour l'écran puis pour les rendus en texture et textures envoyées par tranches de 40 ms
+    (« Préparation de ta chambre · N % ») ; 139 programmes ; sur téléphone, textures de 2048 px et cartes de relief divisées
+    par deux. Jamais relire un atlas en entier pour dessiner une case (`caseNette` coûtait 3 s). **Plein écran** (bouton en
+    haut à droite) : par-dessus les barres de Luno sur iPhone (pas d'API plein écran pour une page), vrai plein écran
+    ailleurs, le geste retour en sort. Volume un peu plus grand que la pièce
     (une marge positive laissait des bandes grises dans les angles) ; reflets de la vraie pièce (photo à 360° du milieu
     de la chambre, `refleter()`) sur les métaux, vitres et laqués. **Photos privées** : jamais dans le dépôt (public) ;
     une image assemblée par `atlas.py` du dossier de travail (poster, couvercles des boîtes, éventail et son masque,
@@ -809,7 +817,8 @@ fiches de révision ; le slider règle la longueur de la fiche.
     fils d'acier), manette (pas sa couleur olive), PC, suspension, casque : les versions sur mesure sont plus fidèles. Jeton
     Sketchfab = secret réseau de l'environnement (api.sketchfab.com) ; jamais d'objet IKEA ni de modèle payant. Le juge décide.
     Développement : `window.__palais` (`voir`, `cadrer`, `photos`,
-    `lumiere`, `infos`), `?cuisson=0` pour des captures rapides sans lumière indirecte. **Évaluation** : agent
+    `lumiere`, `infos`, `stats`, `exposition`, `exporterLumiere` ; exposé une fois la préparation finie), `?cuisson=0` pour
+    des captures rapides sans lumière indirecte. **Évaluation** : agent
     `.claude/agents/evaluateur-palais.md` (juge impitoyable, note chaque objet sur 10 d'après captures et photos) ;
     demandé : recommencer jusqu'à 9/10 pour chaque objet (tour 1 : 5,0 de moyenne ; tour 2 après refonte des 51 objets par trois agents). Le mur de la fenêtre est une baie de 4 fenêtres (dit le
     2026-12-26) : `BAIE` de `chambre-structure.ts`, les trois autres derrière le grand rideau, la dernière derrière l'armoire
