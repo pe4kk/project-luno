@@ -9,6 +9,7 @@ import { AnimatePresence, motion } from "motion/react";
 import {
   ArrowLeft,
   ArrowRight,
+  Castle,
   Check,
   Clock,
   Eye,
@@ -76,6 +77,19 @@ function Apprendre() {
         titre="Leçons"
         sousTitre="Des leçons pas à pas et des méthodes, rédigées pour toi sur le sujet de ton choix."
       />
+      <Link
+        href="/palais"
+        className="mb-6 flex items-center gap-4 rounded-[20px] border border-line bg-surface p-4 shadow-card transition-colors hover:border-accent/40"
+      >
+        <span className="grid size-12 shrink-0 place-items-center rounded-2xl copper-bg text-on-accent">
+          <Castle size={22} />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[17px] font-semibold">Palais mental</span>
+          <span className="block text-[13.5px] leading-snug text-muted">Ta chambre en 3D : touche un objet pour t&apos;en approcher.</span>
+        </span>
+        <ArrowRight size={18} className="shrink-0 text-muted" />
+      </Link>
       <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
         <div>
           <h2 className="mb-3 text-[20px]">Tes leçons</h2>

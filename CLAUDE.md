@@ -764,6 +764,19 @@ fiches de révision ; le slider règle la longueur de la fiche.
     inverser : vocabulaire et définitions, langues (FR → EN/ES surtout), dates. Jamais : cartes-
     questions, méthodes, listes, formules. Carte inversée = progression FSRS à part, jamais le même
     jour que sa sœur, mots de la réponse cachés dans la définition. Marquée par Claude à la rédaction.
+  - **Palais mental** (2026-12-26, demandé : « une représentation 3D de ma maison » pour la méthode des lieux) : page
+    `/palais` (carte en haut de Leçons), `components/palais/Visite3D.tsx` (Three.js, `OrbitControls`, rendu à la
+    demande, murs et plafond entre la caméra et la pièce effacés en maison de poupée, toucher un objet = surbrillance
+    cuivrée, petite pulsation et caméra qui zoome dessus, fiche de l'objet, « Toute la chambre ») et
+    `components/palais/scene-chambre.ts` (sa chambre refaite à la main d'après une vidéo de 6 s et 8 photos : bureau
+    sur tréteaux devant la fenêtre aux rideaux bleu nuit, bibliothèque en escalier avec 9 boîtes Pokémon et plante,
+    caisse de cahiers, tour aux ventilateurs violets, armoire à miroir, lit, porte, poster, haltères ; 21 objets
+    numérotés dans `OBJETS`, dans l'ordre du parcours depuis la porte ; mesures estimées). **Jamais ses photos dans
+    le dépôt** (public) : textures dessinées par le code. Choix expliqué : il n'a pas de LiDAR, la session n'a pas de
+    carte graphique, et un scan photoréaliste forme un seul bloc où l'on ne peut pas toucher un objet. À faire :
+    accrocher une notion, une date ou une citation à chaque objet (puis la revoir en parcourant), les autres pièces
+    (une vidéo par pièce, lente, lumières allumées). Une vidéo jointe au chat passe ; un lien Drive ou Dropbox
+    demanderait d'autoriser ce site dans l'environnement.
   - `ZoneAction` (`components/ui.tsx`) : entoure le bouton principal d'un écran ; s'il
     apparaît sous la barre du bas, la page défile pour le montrer. À utiliser pour tout
     nouveau bouton d'action qui apparaît après une réponse.
