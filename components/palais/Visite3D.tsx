@@ -121,6 +121,11 @@ export function Visite3D() {
     scene.add(ciel);
 
     const { murs, sol, dehorsLoin, dehorsPres, suspension } = construireChambre(scene, telephone);
+    // La chaise, au milieu du chemin de la lumière, projetait sur le parquet une longue ombre nette de
+    // soleil ; par temps couvert (les photos), il ne reste que l'ombre de contact sous ses pieds (cuite).
+    scene.getObjectByName("chaise")?.traverse((o) => {
+      if ((o as THREE.Mesh).isMesh) o.castShadow = false;
+    });
     for (const id of ["rideaux", "fenetre", "suspension"])
       for (const g of scene.children) if (g.userData.id === id) g.traverse((o) => (o.castShadow = false));
 
