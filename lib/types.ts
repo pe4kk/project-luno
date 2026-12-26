@@ -573,7 +573,11 @@ export type TypeQuestion = { id: string; titre: string; rappel?: string; /** Nom
  * les espèces dans l'ordre de l'équation, réactifs puis produits (évaluation exigeante, tour 3).
  */
 export type TableauAvancement = {
-  especes: { nom: string; coef: number; reactif: boolean; n0: number }[];
+  /** Toutes les espèces de l'équation, dans l'ordre. Une espèce avec `mention` (« excès »,
+   *  « solvant ») a sa colonne, comme sur la copie, mais n'est ni remplie ni corrigée. */
+  especes: { nom: string; coef: number; reactif: boolean; n0: number; mention?: string }[];
+  /** Équation affichée dans la première ligne, comme le prof l'écrit (états compris). Sinon, faite des espèces. */
+  equation?: string;
   /** Unité des quantités : « mol » ou « mmol ». */
   unite: string;
   /** Avancement final mesuré ; absent : transformation totale (x_f = x_max). */

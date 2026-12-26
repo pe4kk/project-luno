@@ -12,15 +12,26 @@ export const cleInitial = (k: number) => `i-${k}`;
 export const cleEnCours = (k: number) => `c-${k}`;
 export const cleFinal = (k: number) => `f-${k}`;
 
-/** x_max : la plus petite des hypothèses « n₀ − a·x = 0 » sur les réactifs. */
+/** Les espèces suivies (sans celles en excès ou solvant) : les clés des cases (i-0, c-1…)
+ *  se comptent parmi elles, pour que les copies déjà gardées restent à leur place. */
+export const suivies = (t: TableauAvancement) => t.especes.filter((e) => !e.mention);
+
+/** Équation de la première ligne du tableau. */
+export function equationDe(t: TableauAvancement) {
+  if (t.equation) return t.equation;
+  const cote = (r: boolean) => t.especes.filter((e) => e.reactif === r).map((e) => `${e.coef > 1 ? `${e.coef} ` : ""}${e.nom}`).join(" + ");
+  return `${cote(true)} → ${cote(false)}`;
+}
+
+/** x_max : la plus petite des hypothèses « nᵢ − a·x_max = 0 » sur les réactifs. */
 export function xmaxDe(t: TableauAvancement) {
-  return Math.min(...t.especes.filter((e) => e.reactif).map((e) => e.n0 / e.coef));
+  return Math.min(...suivies(t).filter((e) => e.reactif).map((e) => e.n0 / e.coef));
 }
 
 /** Les réactifs limitants (deux s'ils sont en proportions stœchiométriques). */
 export function limitants(t: TableauAvancement) {
   const x = xmaxDe(t);
-  return t.especes.filter((e) => e.reactif && Math.abs(e.n0 / e.coef - x) <= 1e-9 * Math.max(1, x)).map((e) => e.nom);
+  return suivies(t).filter((e) => e.reactif && Math.abs(e.n0 / e.coef - x) <= 1e-9 * Math.max(1, x)).map((e) => e.nom);
 }
 
 const quantiteEnCours = (e: TableauAvancement["especes"][number], x: number) => (e.reactif ? e.n0 - e.coef * x : e.n0 + e.coef * x);
@@ -35,11 +46,11 @@ export function ecrire(n: number, cs = 2) {
   return ecrireAvecCs(n, cs);
 }
 
-/** Expression attendue de la ligne « en cours » : « 3,0 − 2x », « 2x ». */
+/** Expression attendue de la ligne « en cours » : « 3,0 − 2x », « +2x » (comme le prof). */
 export function expressionAttendue(e: TableauAvancement["especes"][number], cs = 2) {
   const ax = `${e.coef === 1 ? "" : e.coef}x`;
   if (e.reactif) return `${ecrire(e.n0, cs)} − ${ax}`;
-  return e.n0 ? `${ecrire(e.n0, cs)} + ${ax}` : ax;
+  return e.n0 ? `${ecrire(e.n0, cs)} + ${ax}` : `+${ax}`;
 }
 
 /** Une saisie d'élève rendue calculable : virgules, signes, ×10⁻², « 2x ». */
@@ -97,7 +108,7 @@ export type Verdicts = Record<string, boolean>;
 export function corriger(t: TableauAvancement, g: Grille): Verdicts {
   const x = t.xf ?? xmaxDe(t);
   const v: Verdicts = {};
-  t.especes.forEach((e, k) => {
+  suivies(t).forEach((e, k) => {
     v[cleInitial(k)] = nombreJuste(g[cleInitial(k)] ?? "", e.n0, t.cs);
     v[cleEnCours(k)] = expressionJuste(g[cleEnCours(k)] ?? "", e);
     // L'état final s'écrit en valeur (« 0,5 ») ou en x_f (« 3,0 − x_f »), comme la correction.
@@ -116,7 +127,7 @@ export function corriger(t: TableauAvancement, g: Grille): Verdicts {
 export function attendus(t: TableauAvancement): Record<string, string> {
   const x = t.xf ?? xmaxDe(t);
   const a: Record<string, string> = {};
-  t.especes.forEach((e, k) => {
+  suivies(t).forEach((e, k) => {
     a[cleInitial(k)] = ecrire(e.n0, t.cs);
     a[cleEnCours(k)] = expressionAttendue(e, t.cs);
     a[cleFinal(k)] = ecrire(quantiteEnCours(e, x), t.cs);
@@ -163,8 +174,10 @@ export function exerciceLimitant(exclus: string[] = [], hasard = Math.random): {
   const xmax = Math.min(xa, xb);
   const lim = xa <= xb ? a : b;
   const c = (k: number) => (k === 1 ? "" : `${k}`);
-  const hyp = (e: typeof a, n: number, x: number, i: number) =>
-    `Hypothèse ${i} : si ${e.nom} est limitant, ${f(n)} − ${c(e.coef)}x_max = 0, soit x_max = ${f(x)} mol.`;
+  // La phrase du prof (DM corrigé, 2026-12-13) : « Si … est le réactif limitant, alors d'après
+  // le tableau d'avancement, à l'état final : n_f(…) = 0 = nᵢ(…) − a x_max ».
+  const hyp = (e: typeof a, n: number, x: number) =>
+    `Si ${e.nom} est le réactif limitant, alors d'après le tableau d'avancement, à l'état final : n_f(${e.nom}) = 0 = ${f(n)} − ${c(e.coef)}x_max, donc x_max = ${e.coef === 1 ? "" : `${f(n)} / ${e.coef} = `}${f(x)} mol.`;
   const bilan = r.especes
     .map((e) => {
       const n0 = e === a ? na : e === b ? nb : 0;
@@ -178,7 +191,7 @@ export function exerciceLimitant(exclus: string[] = [], hasard = Math.random): {
     })
     .join(" ; ");
   return {
-    question: `${r.equation}, avec n₀(${a.nom}) = ${f(na)} mol et n₀(${b.nom}) = ${f(nb)} mol. Trouve le réactif limitant et fais le bilan de matière (transformation totale).`,
-    corrige: `${hyp(a, na, xa, 1)} ${hyp(b, nb, xb, 2)} Donc x_max = ${f(xmax)} mol : ${lim.nom} est le réactif limitant. Bilan : ${bilan}.`,
+    question: `${r.equation}, avec nᵢ(${a.nom}) = ${f(na)} mol et nᵢ(${b.nom}) = ${f(nb)} mol. Trouve le réactif limitant et fais le bilan de matière (transformation totale).`,
+    corrige: `${hyp(a, na, xa)} ${hyp(b, nb, xb)} Donc x_max = ${f(xmax)} mol : ${lim.nom} est le réactif limitant. Bilan : ${bilan}.`,
   };
 }

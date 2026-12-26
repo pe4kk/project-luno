@@ -164,18 +164,18 @@ export function ModeInterro({
           xf: undefined,
           sansBilan: undefined,
           cs: undefined,
-          especes: tableau.especes.map((e) => (e.reactif ? { ...e, n0: arrondi(e.n0 * (0.6 + Math.random())) } : e)),
+          especes: tableau.especes.map((e) => (e.reactif && !e.mention ? { ...e, n0: arrondi(e.n0 * (0.6 + Math.random())) } : e)),
         };
         const quantites = t.especes
-          .filter((e) => e.reactif)
-          .map((e) => `n₀(${e.nom}) = ${String(e.n0).replace(".", ",")} ${t.unite}`)
+          .filter((e) => e.reactif && !e.mention)
+          .map((e) => `nᵢ(${e.nom}) = ${String(e.n0).replace(".", ",")} ${t.unite}`)
           .join(" et ");
         return {
           type: "tableau",
           matiereId: c.matiereId,
           chapitre: c.titre,
           titre: exo.titre,
-          enonce: `${exo.enonce.split("\n").filter((l) => !/état initial|données|n₀|m =|V =/i.test(l)).join("\n")}\nÀ l'état initial : ${quantites}. La transformation est totale.`,
+          enonce: `${exo.enonce.split("\n").filter((l) => !/état initial|données|n₀|nᵢ|m =|V =/i.test(l)).join("\n")}\nÀ l'état initial : ${quantites}. La transformation est totale.`,
           tableau: t,
           points: 4,
         };
@@ -433,7 +433,7 @@ export function ModeInterro({
           matiereId: q.matiereId,
           e: {
             titre: `Tableau d'avancement : ${q.titre}`,
-            regle: "Réactif : n₀ − a·x ; produit : 0 + c·x ; x_max = la plus petite des hypothèses n₀ − a·x_max = 0.",
+            regle: "Réactif : nᵢ − a·x ; produit : +c·x ; x_max = la plus petite des hypothèses n_f = 0 = nᵢ − a·x_max.",
             theme: "Méthode",
             erreur: `${Object.values(v).filter((x) => !x).length} case(s) fausse(s) dans le tableau.`,
             correction: "Refaire le tableau dans les exos types du chapitre, case par case.",

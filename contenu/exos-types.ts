@@ -324,12 +324,12 @@ export const EXOS_TYPES: Record<string, ExosTypes> = {
   // ———————————————————————— Chap. 3 · Tableau d'avancement ————————————————————————
   "pc-1re-chap3-avancement": {
     types: [
-      { id: "tableau", court: "dresser le tableau", titre: "Dresser un tableau d'avancement", rappel: "Réactif : n₀ − a·x ; produit : 0 + c·x ; trois lignes : initial, en cours, final." },
+      { id: "tableau", court: "dresser le tableau", titre: "Dresser un tableau d'avancement", rappel: "Ligne de l'équation ; puis état initial (0), en cours (x), final (x_max). Réactif : nᵢ − a·x ; produit : +c·x ; espèce en excès : « excès »." },
       { id: "quantites", court: "quantités initiales", titre: "Calculer les quantités initiales (n = m/M, n = C·V)", rappel: "Convertir chaque unité avant le calcul (mL → L)." },
-      { id: "limitant", court: "réactif limitant", titre: "Déterminer le réactif limitant et x_max", rappel: "Une hypothèse par réactif ; la plus petite valeur de x_max." },
+      { id: "limitant", court: "réactif limitant", titre: "Déterminer le réactif limitant et x_max", rappel: "« Si A est le réactif limitant, alors à l'état final n_f(A) = 0 = nᵢ(A) − a·x_max » ; la plus petite valeur de x_max." },
       { id: "bilan", court: "bilan de matière", titre: "Faire le bilan de matière à l'état final", rappel: "Remplacer x par x_f (= x_max si la transformation est totale)." },
       { id: "nature", court: "totale ou limitée", titre: "Dire si une transformation est totale ou limitée", rappel: "x_f = x_max : totale ; x_f < x_max : limitée." },
-      { id: "stoechio", court: "mélange stœchiométrique", titre: "Reconnaître ou réaliser un mélange stœchiométrique", rappel: "n₀(A)/a = n₀(B)/b." },
+      { id: "stoechio", court: "mélange stœchiométrique", titre: "Reconnaître ou réaliser un mélange stœchiométrique", rappel: "nᵢ(A)/a = nᵢ(B)/b." },
     ],
     exos: [
       {
@@ -338,7 +338,7 @@ export const EXOS_TYPES: Record<string, ExosTypes> = {
         duree: "15 min",
         source: "Inspiré des exercices de manuels de Première",
         enonce:
-          "Le méthane CH₄(g), principal constituant du gaz naturel, brûle dans le dioxygène :\nCH₄(g) + 2 O₂(g) → CO₂(g) + 2 H₂O(g)\nÀ l'état initial, le système contient n₀(CH₄) = 3,0 mol et n₀(O₂) = 5,0 mol.",
+          "Le méthane CH₄(g), principal constituant du gaz naturel, brûle dans le dioxygène :\nCH₄(g) + 2 O₂(g) → CO₂(g) + 2 H₂O(g)\nÀ l'état initial, le système contient nᵢ(CH₄) = 3,0 mol et nᵢ(O₂) = 5,0 mol.",
         questions: [
           {
             texte: "Dresse le tableau d'avancement (état initial, en cours, état final).",
@@ -355,14 +355,14 @@ export const EXOS_TYPES: Record<string, ExosTypes> = {
               ],
             },
             correction:
-              "État initial (x = 0) : n(CH₄) = 3,0 ; n(O₂) = 5,0 ; n(CO₂) = 0 ; n(H₂O) = 0.\nEn cours (x) : 3,0 − x ; 5,0 − 2x ; x ; 2x.\nÉtat final (x_f) : 3,0 − x_f ; 5,0 − 2x_f ; x_f ; 2x_f.\n==Le coefficient devant x est le coefficient stœchiométrique==, avec « − » pour les réactifs et « + » pour les produits.",
+              "Première ligne : l'équation de la réaction. Puis :\nÉtat initial (avancement 0) : n(CH₄) = 3,0 ; n(O₂) = 5,0 ; n(CO₂) = 0 ; n(H₂O) = 0.\nÉtat en cours (x) : 3,0 − x ; 5,0 − 2x ; +x ; +2x.\nÉtat final (x_max) : 3,0 − x_max ; 5,0 − 2x_max ; +x_max ; +2x_max.\n==Le coefficient devant x est le coefficient stœchiométrique==, avec « − » pour les réactifs et « + » pour les produits.",
             points: 2,
           },
           {
             texte: "Détermine l'avancement maximal et le réactif limitant.",
             types: ["limitant"],
             correction:
-              "Hypothèse 1 : si CH₄ est limitant, 3,0 − x_max = 0, soit x_max = 3,0 mol.\nHypothèse 2 : si O₂ est limitant, 5,0 − 2x_max = 0, soit x_max = {{5,0 // 2}} = 2,5 mol.\nLa plus petite valeur : [[x_max = 2,5 mol]]. ==Le dioxygène est le réactif limitant==, alors qu'il y en a plus au départ : c'est le coefficient 2 qui compte.",
+              "• Si CH₄ est le réactif limitant, alors d'après le tableau d'avancement, à l'état final : n_f(CH₄) = 0 = nᵢ(CH₄) − x_max, donc x_max = nᵢ(CH₄) = 3,0 mol.\n• Si O₂ est le réactif limitant, alors d'après le tableau d'avancement, à l'état final : n_f(O₂) = 0 = nᵢ(O₂) − 2x_max, donc x_max = {{nᵢ(O₂) // 2}} = {{5,0 // 2}} = 2,5 mol.\nLa plus petite valeur : [[x_max = 2,5 mol]]. ==Le dioxygène est le réactif limitant==, alors qu'il y en a plus au départ : c'est le coefficient 2 qui compte.",
             points: 2,
           },
           {
@@ -376,7 +376,7 @@ export const EXOS_TYPES: Record<string, ExosTypes> = {
             texte: "Quelle quantité de dioxygène aurait-il fallu pour un mélange stœchiométrique ?",
             types: ["stoechio"],
             correction:
-              "Mélange stœchiométrique : {{n₀(CH₄) // 1}} = {{n₀(O₂) // 2}}, donc n₀(O₂) = 2 × 3,0 = __6,0 mol__. Les deux réactifs auraient alors été entièrement consommés.",
+              "Mélange stœchiométrique : {{nᵢ(CH₄) // 1}} = {{nᵢ(O₂) // 2}}, donc nᵢ(O₂) = 2 × 3,0 = __6,0 mol__. Les deux réactifs auraient alors été entièrement consommés.",
             points: 2,
           },
         ],
@@ -393,7 +393,7 @@ export const EXOS_TYPES: Record<string, ExosTypes> = {
             texte: "Calcule les quantités initiales de cuivre et d'ions argent.",
             types: ["quantites"],
             correction:
-              "Par définition, [[n = {{m // M}}]], avec m = 0,635 g et M(Cu) = 63,5 g·mol⁻¹.\nA.N. : n₀(Cu) = {{0,635 // 63,5}} = __1,00 × 10⁻² mol__\nPar définition, [[n = C × V]], avec C = 0,500 mol·L⁻¹ et V = 20,0 mL = 20,0 × 10⁻³ L.\nA.N. : n₀(Ag⁺) = 0,500 × 20,0 × 10⁻³ = __1,00 × 10⁻² mol__",
+              "Par définition, [[n = {{m // M}}]], avec m = 0,635 g et M(Cu) = 63,5 g·mol⁻¹.\nA.N. : nᵢ(Cu) = {{0,635 // 63,5}} = __1,00 × 10⁻² mol__\nPar définition, [[n = C × V]], avec C = 0,500 mol·L⁻¹ et V = 20,0 mL = 20,0 × 10⁻³ L.\nA.N. : nᵢ(Ag⁺) = 0,500 × 20,0 × 10⁻³ = __1,00 × 10⁻² mol__",
             points: 2,
           },
           {
@@ -410,7 +410,7 @@ export const EXOS_TYPES: Record<string, ExosTypes> = {
               ],
             },
             correction:
-              "État initial : 1,00 × 10⁻² ; 1,00 × 10⁻² ; 0 ; 0. En cours : 1,00 × 10⁻² − x ; 1,00 × 10⁻² − 2x ; x ; 2x.\nHypothèse 1 : si Cu est limitant, x_max = 1,00 × 10⁻² mol.\nHypothèse 2 : si Ag⁺ est limitant, 1,00 × 10⁻² − 2x_max = 0, soit x_max = 5,00 × 10⁻³ mol.\n[[x_max = 5,00 × 10⁻³ mol]] : ==les ions argent sont le réactif limitant==, à quantités initiales égales.",
+              "État initial (0) : 1,00 × 10⁻² ; 1,00 × 10⁻² ; 0 ; 0. État en cours (x) : 1,00 × 10⁻² − x ; 1,00 × 10⁻² − 2x ; +x ; +2x.\n• Si Cu est le réactif limitant, alors d'après le tableau d'avancement, à l'état final : n_f(Cu) = 0 = nᵢ(Cu) − x_max, donc x_max = nᵢ(Cu) = 1,00 × 10⁻² mol.\n• Si Ag⁺ est le réactif limitant, alors d'après le tableau d'avancement, à l'état final : n_f(Ag⁺) = 0 = nᵢ(Ag⁺) − 2x_max, donc x_max = {{nᵢ(Ag⁺) // 2}} = {{1,00 × 10⁻² // 2}} = 5,00 × 10⁻³ mol.\n[[x_max = 5,00 × 10⁻³ mol]] : ==les ions argent sont le réactif limitant==, à quantités initiales égales.",
             points: 3,
           },
           {
@@ -424,7 +424,7 @@ export const EXOS_TYPES: Record<string, ExosTypes> = {
             texte: "Quel volume de solution d'argent faudrait-il pour un mélange stœchiométrique ?",
             types: ["stoechio"],
             correction:
-              "{{n₀(Cu) // 1}} = {{n₀(Ag⁺) // 2}}, donc n₀(Ag⁺) = 2 × 1,00 × 10⁻² = 2,00 × 10⁻² mol.\nOr n = C × V, donc [[V = {{n // C}}]].\nA.N. : V = {{2,00 × 10⁻² // 0,500}} = 4,00 × 10⁻² L = __40,0 mL__",
+              "{{nᵢ(Cu) // 1}} = {{nᵢ(Ag⁺) // 2}}, donc nᵢ(Ag⁺) = 2 × 1,00 × 10⁻² = 2,00 × 10⁻² mol.\nOr n = C × V, donc [[V = {{n // C}}]].\nA.N. : V = {{2,00 × 10⁻² // 0,500}} = 4,00 × 10⁻² L = __40,0 mL__",
             points: 2,
           },
         ],
@@ -441,7 +441,7 @@ export const EXOS_TYPES: Record<string, ExosTypes> = {
       { id: "combiner", court: "équation-bilan", titre: "Combiner deux demi-équations en équation-bilan", rappel: "Multiplier pour que les électrons cédés égalent les électrons captés." },
       { id: "roles", court: "oxydé / réduit", titre: "Dire qui est oxydé, qui est réduit", rappel: "Le réducteur est oxydé ; l'oxydant est réduit." },
       { id: "verifier", court: "vérifier", titre: "Simplifier et vérifier une équation (éléments, charges)", rappel: "Pas d'électrons dans l'équation-bilan ; mêmes atomes et même charge de chaque côté." },
-      { id: "avancement", court: "tableau d'avancement", titre: "Quantités initiales et tableau d'avancement d'une oxydoréduction (avec le chap. 3)", rappel: "n = C × V (mL → L) ; H⁺ en excès et H₂O solvant ne se suivent pas dans le tableau." },
+      { id: "avancement", court: "tableau d'avancement", titre: "Quantités initiales et tableau d'avancement d'une oxydoréduction (avec le chap. 3)", rappel: "n = C × V (mL → L) ; H⁺ et H₂O en excès : on écrit « excès » dans leurs cases." },
       { id: "couleur", court: "couleur finale", titre: "Prévoir la couleur finale d'après le réactif limitant", rappel: "Une espèce colorée limitante disparaît entièrement : sa couleur aussi." },
       { id: "stoechio-ox", court: "mélange stœchiométrique", titre: "Volume pour un mélange stœchiométrique (début du titrage)", rappel: "n(Fe²⁺) / 5 = n(MnO₄⁻) / 1 : diviser par les coefficients de l'équation." },
     ],
@@ -545,24 +545,26 @@ export const EXOS_TYPES: Record<string, ExosTypes> = {
             texte: "Calcule les quantités initiales d'ions fer(II) et d'ions permanganate.",
             types: ["avancement"],
             correction:
-              "Par définition, [[n = C × V]].\nAvec C₁ = 5,00 × 10⁻² mol·L⁻¹ et V₁ = 20,0 mL = 20,0 × 10⁻³ L.\nA.N. : n₀(Fe²⁺) = 5,00 × 10⁻² × 20,0 × 10⁻³ = __1,00 × 10⁻³ mol__\nAvec C₂ = 1,00 × 10⁻² mol·L⁻¹ et V₂ = 10,0 mL = 10,0 × 10⁻³ L.\nA.N. : n₀(MnO₄⁻) = 1,00 × 10⁻² × 10,0 × 10⁻³ = __1,00 × 10⁻⁴ mol__",
+              "Par définition, [[n = C × V]].\nAvec C₁ = 5,00 × 10⁻² mol·L⁻¹ et V₁ = 20,0 mL = 20,0 × 10⁻³ L.\nA.N. : nᵢ(Fe²⁺) = 5,00 × 10⁻² × 20,0 × 10⁻³ = __1,00 × 10⁻³ mol__\nAvec C₂ = 1,00 × 10⁻² mol·L⁻¹ et V₂ = 10,0 mL = 10,0 × 10⁻³ L.\nA.N. : nᵢ(MnO₄⁻) = 1,00 × 10⁻² × 10,0 × 10⁻³ = __1,00 × 10⁻⁴ mol__",
             points: 2,
           },
           {
-            texte: "Dresse le tableau d'avancement (H⁺ est en excès et H₂O est le solvant : on ne les suit pas), puis détermine l'avancement maximal et le réactif limitant.",
+            texte: "Dresse le tableau d'avancement (H⁺ et H₂O sont en excès : écris « excès » dans leurs cases), puis détermine l'avancement maximal et le réactif limitant.",
             types: ["avancement"],
             tableau: {
               unite: "mol",
               cs: 3,
               especes: [
                 { nom: "MnO₄⁻", coef: 1, reactif: true, n0: 1.0e-4 },
+                { nom: "H⁺", coef: 8, reactif: true, n0: 0, mention: "excès" },
                 { nom: "Fe²⁺", coef: 5, reactif: true, n0: 1.0e-3 },
                 { nom: "Mn²⁺", coef: 1, reactif: false, n0: 0 },
+                { nom: "H₂O", coef: 4, reactif: false, n0: 0, mention: "excès" },
                 { nom: "Fe³⁺", coef: 5, reactif: false, n0: 0 },
               ],
             },
             correction:
-              "État initial : 1,00 × 10⁻⁴ ; 1,00 × 10⁻³ ; 0 ; 0.\nEn cours (x) : 1,00 × 10⁻⁴ − x ; 1,00 × 10⁻³ − 5x ; x ; 5x.\nHypothèse 1 : si MnO₄⁻ est limitant, 1,00 × 10⁻⁴ − x_max = 0, soit x_max = 1,00 × 10⁻⁴ mol.\nHypothèse 2 : si Fe²⁺ est limitant, 1,00 × 10⁻³ − 5x_max = 0, soit x_max = {{1,00 × 10⁻³ // 5}} = 2,00 × 10⁻⁴ mol.\nLa plus petite valeur : [[x_max = 1,00 × 10⁻⁴ mol]]. ==Les ions permanganate sont le réactif limitant.==\nPiège : il y a dix fois plus de Fe²⁺ que de MnO₄⁻, mais c'est le coefficient 5 qui compte, pas seulement les quantités.",
+              "Première ligne : MnO₄⁻(aq) + 8 H⁺(aq) + 5 Fe²⁺(aq) → Mn²⁺(aq) + 4 H₂O(l) + 5 Fe³⁺(aq). H⁺ et H₂O : « excès » dans leurs cases.\nÉtat initial (0) : n(MnO₄⁻) = 1,00 × 10⁻⁴ ; n(Fe²⁺) = 1,00 × 10⁻³ ; n(Mn²⁺) = 0 ; n(Fe³⁺) = 0.\nÉtat en cours (x) : 1,00 × 10⁻⁴ − x ; 1,00 × 10⁻³ − 5x ; +x ; +5x.\n• Si MnO₄⁻ est le réactif limitant, alors d'après le tableau d'avancement, à l'état final : n_f(MnO₄⁻) = 0 = nᵢ(MnO₄⁻) − x_max, donc x_max = nᵢ(MnO₄⁻) = 1,00 × 10⁻⁴ mol.\n• Si Fe²⁺ est le réactif limitant, alors d'après le tableau d'avancement, à l'état final : n_f(Fe²⁺) = 0 = nᵢ(Fe²⁺) − 5x_max, donc x_max = {{nᵢ(Fe²⁺) // 5}} = {{1,00 × 10⁻³ // 5}} = 2,00 × 10⁻⁴ mol.\nLa plus petite valeur : [[x_max = 1,00 × 10⁻⁴ mol]]. ==Les ions permanganate sont le réactif limitant.==\nPiège : il y a dix fois plus de Fe²⁺ que de MnO₄⁻, mais c'est le coefficient 5 qui compte, pas seulement les quantités.",
             points: 3,
           },
           {
@@ -576,7 +578,7 @@ export const EXOS_TYPES: Record<string, ExosTypes> = {
             texte: "Quel volume de solution de permanganate aurait-il fallu verser pour que tous les ions fer(II) réagissent exactement (mélange stœchiométrique) ? Comment le voit-on dans le bécher ?",
             types: ["stoechio-ox"],
             correction:
-              "Mélange stœchiométrique : {{n₀(MnO₄⁻) // 1}} = {{n₀(Fe²⁺) // 5}}, donc n(MnO₄⁻) = {{1,00 × 10⁻³ // 5}} = 2,00 × 10⁻⁴ mol.\nOr n = C × V, donc [[V = {{n // C₂}}]], avec n = 2,00 × 10⁻⁴ mol et C₂ = 1,00 × 10⁻² mol·L⁻¹.\nA.N. : V = {{2,00 × 10⁻⁴ // 1,00 × 10⁻²}} = 2,00 × 10⁻² L = __20,0 mL__\nDans le bécher : tant qu'il reste des ions Fe²⁺, le violet disparaît à chaque goutte ; ==la première goutte de trop laisse une teinte violette persistante==. C'est le principe du titrage (programme de Terminale, souvent donné en ouverture).",
+              "Mélange stœchiométrique : {{nᵢ(MnO₄⁻) // 1}} = {{nᵢ(Fe²⁺) // 5}}, donc n(MnO₄⁻) = {{1,00 × 10⁻³ // 5}} = 2,00 × 10⁻⁴ mol.\nOr n = C × V, donc [[V = {{n // C₂}}]], avec n = 2,00 × 10⁻⁴ mol et C₂ = 1,00 × 10⁻² mol·L⁻¹.\nA.N. : V = {{2,00 × 10⁻⁴ // 1,00 × 10⁻²}} = 2,00 × 10⁻² L = __20,0 mL__\nDans le bécher : tant qu'il reste des ions Fe²⁺, le violet disparaît à chaque goutte ; ==la première goutte de trop laisse une teinte violette persistante==. C'est le principe du titrage (programme de Terminale, souvent donné en ouverture).",
             points: 2,
           },
         ],
