@@ -62,6 +62,8 @@ export function Visite3D() {
   const [choisi, setChoisi] = useState<string | null>(null);
   const [mode, setMode] = useState<Mode>("ensemble");
   const [lumiere, setLumiere] = useState<number | null>(null);
+  // Préparation (fichiers, programmes de rendu, textures envoyées à la carte graphique) : pourcentage.
+  const [preparation, setPreparation] = useState<number | null>(0);
   const [pleinEcran, setPleinEcran] = useState(false);
   const cadre = useRef<HTMLDivElement>(null);
   const historiquePlein = useRef(false);
@@ -138,6 +140,11 @@ export function Visite3D() {
   /** Construit la scène dans `el` ; rend la fonction qui la défait. */
   function demarrer(el: HTMLDivElement, lumiereCuite: LumiereCuite | null) {
     const telephone = window.matchMedia("(pointer: coarse)").matches;
+    let arrete = false;
+    const jalon = (nom: string) => {
+      if (process.env.NODE_ENV !== "production") console.info("[palais]", nom, Math.round(performance.now()));
+    };
+    jalon("démarrage");
 
     const rendu = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
     rendu.setPixelRatio(Math.min(window.devicePixelRatio, telephone ? 2 : 1.75));
@@ -203,6 +210,7 @@ export function Visite3D() {
     scene.add(ciel);
 
     const { murs, sol, dehorsLoin, dehorsPres, suspension } = construireChambre(scene, telephone);
+    jalon("chambre construite");
     // La chaise, au milieu du chemin de la lumière, projetait sur le parquet une longue ombre nette de
     // soleil ; par temps couvert (les photos), il ne reste que l'ombre de contact sous ses pieds (cuite).
     // Même chose pour l'écran (triangle net sur le tapis de souris), la pile de boîtes (pans nets sur
@@ -347,9 +355,6 @@ export function Visite3D() {
     // Ombres : un seul calcul, tous les murs présents.
     for (const m of murs) for (const o of m.objets) o.visible = true;
     rendu.shadowMap.needsUpdate = true;
-    rendu.compile(scene, camera);
-    exposer();
-    rendu.render(scene, camera);
 
     // ——— Lumière qui rebondit : grille de sondes, quelques sondes par image ———
     // Chaque sonde photographie la pièce autour d'elle (soleil, ciel, murs éclairés) ; un
@@ -480,12 +485,122 @@ export function Visite3D() {
       demander();
     };
     if (dejaCuite) {
-      // État final d'emblée : comme à la fin d'une cuisson.
+      // État final d'emblée, avant de compiler : sinon chaque matériau serait compilé une première
+      // fois avec le ciel diffus, puis une seconde avec la grille (le nombre de lumières change).
       scene.remove(ambiance);
       scene.environmentIntensity = ENV_FINAL;
       grille.visible = true;
     }
-    refleter();
+
+    // ——— Préparation par petits morceaux ———
+    // Compiler les quelque 130 programmes de rendu et envoyer les textures d'un coup figeait le
+    // téléphone de longues secondes. On le fait par tranches de 40 ms, avec un pourcentage, pour
+    // l'écran puis pour les rendus dans une texture (miroir de l'armoire, reflets), avant la première image.
+    let pret = false;
+    let outilsDev: unknown = null;
+    const prochaineImage = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
+    const preparer = async () => {
+      type Programme = { isReady: () => boolean; getUniforms: () => unknown };
+      const parallele = rendu.extensions.has("KHR_parallel_shader_compile");
+      const maillages: THREE.Object3D[] = [];
+      scene.traverse((o) => {
+        const x = o as THREE.Mesh & { isLine?: boolean; isPoints?: boolean };
+        if (x.isMesh || x.isLine || x.isPoints) maillages.push(o);
+      });
+      const textures = new Set<THREE.Texture>();
+      const couleurs = new Set<THREE.Texture>();
+      for (const o of maillages) {
+        const m = (o as THREE.Mesh).material;
+        for (const x of Array.isArray(m) ? m : [m])
+          for (const [cle, v] of Object.entries(x))
+            if (v instanceof THREE.Texture && !(v as THREE.Texture & { isRenderTargetTexture?: boolean }).isRenderTargetTexture) {
+              textures.add(v);
+              if (cle === "map" || cle === "emissiveMap") couleurs.add(v);
+            }
+      }
+      // Sur téléphone, textures plus petites (environ 250 Mo de mémoire graphique sinon) : 1024 px au
+      // plus pour les images, moitié pour les cartes de relief et de rugosité de 1024 px et plus. Les
+      // atlas repeints plus tard par les photos gardent leur taille (coordonnées en pixels).
+      if (telephone)
+        for (const t of textures) {
+          const im = t.image as CanvasImageSource & { width?: number; height?: number };
+          if (!im?.width || !im.height || t.userData.cases) continue;
+          const dessinable =
+            im instanceof HTMLCanvasElement || im instanceof HTMLImageElement || (typeof ImageBitmap !== "undefined" && im instanceof ImageBitmap);
+          if (!dessinable) continue;
+          const max = Math.max(im.width, im.height);
+          const k = couleurs.has(t) ? Math.min(1, 1024 / max) : max >= 1024 ? 0.5 : 1;
+          if (k >= 1) continue;
+          const petite = document.createElement("canvas");
+          petite.width = Math.max(1, Math.round(im.width * k));
+          petite.height = Math.max(1, Math.round(im.height * k));
+          const g = petite.getContext("2d")!;
+          g.imageSmoothingQuality = "high";
+          g.drawImage(im, 0, 0, petite.width, petite.height);
+          t.image = petite;
+          t.needsUpdate = true;
+        }
+      jalon(`préparation : ${maillages.length} maillages, ${textures.size} textures, parallèle ${parallele}`);
+      const cible = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
+      const total = maillages.length * 2 + textures.size;
+      let fait = 0;
+      let debut = performance.now();
+      const enAttente: Programme[] = [];
+      const souffler = async () => {
+        if (performance.now() - debut < 40) return;
+        while (enAttente.some((p) => !p.isReady())) await prochaineImage();
+        enAttente.length = 0;
+        setPreparation(Math.round((fait / total) * 100));
+        await prochaineImage();
+        debut = performance.now();
+      };
+      for (const variante of [null, cible]) {
+        for (const o of maillages) {
+          if (arrete) return;
+          // Un objet qui porte une lumière serait compté deux fois par compile() : on passe par une copie sans enfants.
+          let aCompiler = o;
+          if (o.children.some((c) => c.getObjectsByProperty("isLight", true).length || (c as THREE.Light).isLight)) {
+            const m = o as THREE.Mesh;
+            aCompiler = new THREE.Mesh(m.geometry, m.material);
+          }
+          rendu.setRenderTarget(variante);
+          const materiaux = rendu.compile(aCompiler, camera, scene);
+          rendu.setRenderTarget(null);
+          for (const m of materiaux) {
+            const p = (rendu.properties.get(m) as { currentProgram?: Programme }).currentProgram;
+            if (!p) continue;
+            // Avec KHR_parallel_shader_compile, on attend sans bloquer ; sinon on attend ce programme-ci.
+            if (parallele) enAttente.push(p);
+            else p.getUniforms();
+          }
+          fait++;
+          await souffler();
+        }
+      }
+      while (enAttente.some((p) => !p.isReady())) await prochaineImage();
+      cible.dispose();
+      for (const t of textures) {
+        if (arrete) return;
+        rendu.initTexture(t);
+        fait++;
+        await souffler();
+      }
+    };
+    preparer()
+      .catch((e) => console.warn("Palais : préparation", e))
+      .finally(() => {
+        if (arrete) return;
+        pret = true;
+        setPreparation(null);
+        jalon("préparé");
+        exposer();
+        rendu.render(scene, camera);
+        jalon("première image");
+        refleter();
+        jalon("reflets");
+        demander();
+        if (outilsDev) (window as unknown as { __palais?: unknown }).__palais = outilsDev;
+      });
     const cuire = () => {
       if (!cuisson) return;
       const parImage = telephone ? 3 : 6;
@@ -690,8 +805,9 @@ export function Visite3D() {
 
     // Pour les captures de vérification (développement seulement).
     if (process.env.NODE_ENV !== "production") (window as unknown as { __palaisIds?: string[] }).__palaisIds = OBJETS.map((o) => o.id);
+    // (exposé une fois la préparation finie : les scripts de capture attendent `window.__palais`)
     if (process.env.NODE_ENV !== "production")
-      (window as unknown as { __palais?: unknown }).__palais = {
+      outilsDev = {
         voir: (c: number[], t: number[]) => {
           voyage = null;
           regardSur = null;
@@ -718,7 +834,8 @@ export function Visite3D() {
             const im = t.image as { width?: number; height?: number } | null;
             return { l: im?.width ?? 0, h: im?.height ?? 0, nom: t.name, mats: ms.length, type: ms[0] };
           });
-          return { programmes: rendu.info.programs?.length ?? 0, materiaux: materiaux.size, textures: liste, memoire: rendu.info.memory };
+          const cles = (rendu.info.programs ?? []).map((p) => (p as unknown as { cacheKey: string; name: string }).cacheKey);
+          return { programmes: rendu.info.programs?.length ?? 0, materiaux: materiaux.size, textures: liste, memoire: rendu.info.memory, cles };
         },
         exposition: () => ({ valeur: rendu.toneMappingExposure, vitre: partDeLaVitre() }),
         /** Lumière indirecte calculée, à enregistrer dans public/documents/palais/lumiere.json. */
@@ -869,6 +986,7 @@ export function Visite3D() {
           aRendre = true;
         }
       }
+      if (!pret) return;
       if (cuisson && !voyage && !depart) cuire();
       if (voyage) {
         const k = Math.min(1, (t - voyage.debut) / voyage.duree);
@@ -907,6 +1025,7 @@ export function Visite3D() {
     return () => {
       cancelAnimationFrame(anim);
       fini = true;
+      arrete = true;
       desabonner();
       window.removeEventListener("keydown", clavierBas);
       window.removeEventListener("keyup", clavierHaut);
@@ -965,6 +1084,13 @@ export function Visite3D() {
         >
           {pleinEcran ? <Shrink size={18} /> : <Expand size={18} />}
         </button>
+        {preparation !== null && (
+          <div className="pointer-events-none absolute inset-0 grid place-items-center">
+            <p className="rounded-full bg-surface/90 px-4 py-2 text-[13px] font-medium text-muted shadow-card" aria-live="polite">
+              Préparation de ta chambre · {preparation} %
+            </p>
+          </div>
+        )}
         {!choisi && mode === "ensemble" && (
           <p className={`pointer-events-none absolute left-3 rounded-full bg-surface/85 px-3 py-1.5 text-[12.5px] font-medium text-muted shadow-card ${haut}`}>
             <span className="sm:hidden">Glisse · pince · touche un objet</span>

@@ -69,22 +69,22 @@ type Livre = {
 function caseNette(atlas: Atlas, w: number, h: number, dessin: Dessin, pad = 3) {
   const L = Math.max(2, Math.round(w));
   const H = Math.max(2, Math.round(h));
+  // Dessin dans une petite toile, puis posé dans l'atlas avec ses bords prolongés. (Relire l'atlas
+  // pour prolonger les bords le recopiait en entier à chaque fois : 3 s de chargement sur téléphone.)
+  const petite = document.createElement("canvas");
+  petite.width = L;
+  petite.height = H;
+  dessin(petite.getContext("2d")!, L, H);
   const bord = atlas.case(L + 2 * pad, H + 2 * pad, (g) => {
-    const t = g.getTransform();
-    g.save();
-    g.translate(pad, pad);
-    g.beginPath();
-    g.rect(0, 0, L, H);
-    g.clip();
-    dessin(g, L, H);
-    g.restore();
-    const c = atlas.canvas;
-    const ox = t.e + pad;
-    const oy = t.f + pad;
-    g.drawImage(c, ox, oy, L, 1, pad, 0, L, pad);
-    g.drawImage(c, ox, oy + H - 1, L, 1, pad, pad + H, L, pad);
-    g.drawImage(c, ox, oy - pad, 1, H + 2 * pad, 0, 0, pad, H + 2 * pad);
-    g.drawImage(c, ox + L - 1, oy - pad, 1, H + 2 * pad, pad + L, 0, pad, H + 2 * pad);
+    g.drawImage(petite, pad, pad);
+    g.drawImage(petite, 0, 0, L, 1, pad, 0, L, pad);
+    g.drawImage(petite, 0, H - 1, L, 1, pad, pad + H, L, pad);
+    g.drawImage(petite, 0, 0, 1, H, 0, pad, pad, H);
+    g.drawImage(petite, L - 1, 0, 1, H, pad + L, pad, pad, H);
+    g.drawImage(petite, 0, 0, 1, 1, 0, 0, pad, pad);
+    g.drawImage(petite, L - 1, 0, 1, 1, pad + L, 0, pad, pad);
+    g.drawImage(petite, 0, H - 1, 1, 1, 0, pad + H, pad, pad);
+    g.drawImage(petite, L - 1, H - 1, 1, 1, pad + L, pad + H, pad, pad);
   });
   const du = pad / atlas.l;
   const dv = pad / atlas.h;
