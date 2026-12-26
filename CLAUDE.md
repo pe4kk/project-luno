@@ -774,17 +774,28 @@ fiches de révision ; le slider règle la longueur de la fiche.
   - **Palais mental** (2026-12-26, demandé : « une représentation 3D de ma maison » pour la méthode des lieux) : page
     `/palais` (carte en haut de Leçons), `components/palais/Visite3D.tsx` (Three.js, `OrbitControls`, rendu à la
     demande, murs et plafond entre la caméra et la pièce effacés en maison de poupée, toucher un objet = surbrillance
-    cuivrée, petite pulsation et caméra qui zoome dessus, fiche de l'objet, « Toute la chambre ») et
-    `components/palais/scene-chambre.ts` (sa chambre refaite à la main d'après une vidéo de 6 s et 8 photos : bureau
-    sur tréteaux devant la fenêtre aux rideaux bleu nuit, bibliothèque en escalier avec 9 boîtes Pokémon et plante,
-    caisse de cahiers, tour aux ventilateurs violets, armoire à miroir, lit, porte, poster, haltères ; détaillée le 2026-12-26 (« détaille plus ») : 52 objets
-    numérotés dans `OBJETS` (romans aux vrais titres, éventail, carte postale, sac Carrefour, gourde, prises…), miroir qui reflète
-    vraiment (`Reflector`), immeuble d'en face derrière la fenêtre, chaise à coque, poster de Porquerolles, dans l'ordre du parcours depuis la porte ; mesures estimées). **Jamais ses photos dans
-    le dépôt** (public) : textures dessinées par le code. Choix expliqué : il n'a pas de LiDAR, la session n'a pas de
-    carte graphique, et un scan photoréaliste forme un seul bloc où l'on ne peut pas toucher un objet. À faire :
-    accrocher une notion, une date ou une citation à chaque objet (puis la revoir en parcourant), les autres pièces
-    (une vidéo par pièce, lente, lumières allumées). Une vidéo jointe au chat passe ; un lien Drive ou Dropbox
-    demanderait d'autoriser ce site dans l'environnement.
+    cuivrée, petite pulsation et caméra qui zoome dessus, fiche de l'objet, « Toute la chambre »). Sa chambre, refaite
+    à la main d'après une vidéo de 6 s et 8 photos, **refaite au plus détaillé le 2026-12-26** (« fais vraiment quelque
+    chose d'aussi détaillé que tu peux ») : `scene-chambre.ts` (52 objets numérotés dans `OBJETS`, dans l'ordre du
+    parcours depuis la porte ; assemble le reste), `outils.ts` (matériaux mis en commun, formes, `Atlas` de textures,
+    `fusionner()` : un maillage par matériau et par objet, ~350 appels de dessin), `textures.ts` (parquet en relief,
+    bois du bureau, ville d'en face, affiche de Porquerolles, écran, couvercles des boîtes à emblèmes : étoile, éclair,
+    flamme…), `chambre-structure.ts` (murs, embrasure, fenêtre à deux battants et crémone, rideaux à œillets, radiateur,
+    porte, prises), `chambre-bureau.ts` (tréteaux, écran et sa barre, clavier touche par touche, chaise à coque, tour
+    vitrée, câbles, poubelle), `chambre-bibliotheque.ts` (livres en atlas aux vrais titres, boîtes, plante, caisse,
+    sac Carrefour, haltère, élastiques), `chambre-lit.ts` (armoire : miroir `Reflector`, tiroirs vitrés, penderie ;
+    lit et couette froissée, osier, vêtements), `chambre-ao.ts` (ombres de contact cuites dans des textures). Lumière :
+    ciel, soleil par la fenêtre (ombres calculées une seule fois, `shadowMap.autoUpdate = false` ; murs et plafond
+    doublés sur le calque 1 pour garder leur ombre quand ils sont effacés), lumière rectangulaire de la vitre,
+    `NeutralToneMapping`. Vue sur la ville au loin depuis l'intérieur, collée à la vitre en vue d'ensemble. Le toucher
+    ignore ce qui est caché. `window.__palais.voir(caméra, cible)` en développement pour les captures. Mesures
+    estimées ; **photos plus précises demandées le 2026-12-26** (4 coins, fenêtre rideaux ouverts, armoire, lit, osier,
+    dessous du bureau, tour, poster, deux mesures de la pièce). **Jamais ses photos dans le dépôt** (public) : textures
+    dessinées par le code. Choix expliqué : il n'a pas de LiDAR, la session n'a pas de carte graphique, et un scan
+    photoréaliste forme un seul bloc où l'on ne peut pas toucher un objet. À faire : accrocher une notion, une date ou
+    une citation à chaque objet (puis la revoir en parcourant), les autres pièces (une vidéo par pièce, lente, lumières
+    allumées). Une vidéo jointe au chat passe ; un lien Drive ou Dropbox demanderait d'autoriser ce site dans
+    l'environnement.
   - `ZoneAction` (`components/ui.tsx`) : entoure le bouton principal d'un écran ; s'il
     apparaît sous la barre du bas, la page défile pour le montrer. À utiliser pour tout
     nouveau bouton d'action qui apparaît après une réponse.

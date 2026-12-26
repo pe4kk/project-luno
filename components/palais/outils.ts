@@ -1,0 +1,358 @@
+// Outils de construction du palais mental : matériaux mis en commun, formes de base,
+// atlas de textures dessinées par le code, et fusion des maillages (pour rester fluide
+// sur téléphone : quelques centaines d'appels de dessin au lieu de plusieurs milliers).
+import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+
+/** Dimensions de la chambre (mètres). x le long du mur de la fenêtre (0 = mur de la
+ * bibliothèque), z vers la porte (0 = mur de la fenêtre), y vers le haut. */
+export const PIECE = { l: 3.0, p: 3.6, h: 2.6 };
+
+export type Bornes = [number, number];
+export type Trio = [number, number, number];
+/** Murs et plafond : ce qu'on efface quand la caméra passe derrière. */
+export type Murs = { objets: THREE.Object3D[]; normale: THREE.Vector3; point: THREE.Vector3 }[];
+
+// ——— Hasard reproductible : la chambre est la même à chaque visite ———
+let graine = 11;
+export const semer = (n: number) => {
+  graine = n;
+};
+export const alea = () => (graine = (graine * 9301 + 49297) % 233280) / 233280;
+export const entre = (a: number, b: number) => a + alea() * (b - a);
+export const choix = <T,>(liste: T[]) => liste[Math.floor(alea() * liste.length) % liste.length];
+
+// ——— Matériaux mis en commun (indispensable pour fusionner) ———
+const cache = new Map<string, THREE.Material>();
+export function viderCache() {
+  cache.clear();
+}
+
+export function mat(couleur: THREE.ColorRepresentation, options: THREE.MeshStandardMaterialParameters = {}) {
+  const avecTexture = Object.values(options).some((v) => v instanceof THREE.Texture);
+  const cle = avecTexture ? null : "s" + JSON.stringify([couleur, options]);
+  if (cle && cache.has(cle)) return cache.get(cle) as THREE.MeshStandardMaterial;
+  const m = new THREE.MeshStandardMaterial({ color: couleur, roughness: 0.75, ...options });
+  if (cle) cache.set(cle, m);
+  return m;
+}
+
+/** Tissu : reflet velouté sur les bords (rideaux, couette). */
+export function tissu(couleur: THREE.ColorRepresentation, options: THREE.MeshPhysicalMaterialParameters = {}) {
+  const avecTexture = Object.values(options).some((v) => v instanceof THREE.Texture);
+  const cle = avecTexture ? null : "t" + JSON.stringify([couleur, options]);
+  if (cle && cache.has(cle)) return cache.get(cle) as THREE.MeshPhysicalMaterial;
+  const m = new THREE.MeshPhysicalMaterial({
+    color: couleur,
+    roughness: 0.92,
+    sheen: 1,
+    sheenRoughness: 0.55,
+    sheenColor: new THREE.Color(couleur).lerp(new THREE.Color("#ffffff"), 0.35),
+    ...options,
+  });
+  if (cle) cache.set(cle, m);
+  return m;
+}
+
+// ——— Textures dessinées ———
+export function toile(l: number, h: number, dessin: (g: CanvasRenderingContext2D, l: number, h: number) => void) {
+  const c = document.createElement("canvas");
+  c.width = l;
+  c.height = h;
+  dessin(c.getContext("2d")!, l, h);
+  return c;
+}
+
+export function texture(
+  l: number,
+  h: number,
+  dessin: (g: CanvasRenderingContext2D, l: number, h: number) => void,
+  couleur = true,
+) {
+  const t = new THREE.CanvasTexture(toile(l, h, dessin));
+  if (couleur) t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+}
+
+/** Bruit fin (plâtre, carton, tissu), en niveaux de gris autour de `base`. */
+export function grain(g: CanvasRenderingContext2D, l: number, h: number, base: number, ampleur: number, taille = 1) {
+  const img = g.getImageData(0, 0, l, h);
+  for (let y = 0; y < h; y += taille)
+    for (let x = 0; x < l; x += taille) {
+      const v = base + (alea() - 0.5) * ampleur;
+      for (let dy = 0; dy < taille && y + dy < h; dy++)
+        for (let dx = 0; dx < taille && x + dx < l; dx++) {
+          const i = ((y + dy) * l + x + dx) * 4;
+          img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
+          img.data[i + 3] = 255;
+        }
+    }
+  g.putImageData(img, 0, 0);
+}
+
+/** Texte qui tient dans une largeur donnée. */
+export function ecrire(
+  g: CanvasRenderingContext2D,
+  texte: string,
+  x: number,
+  y: number,
+  largeur: number,
+  police: string,
+  taille: number,
+  couleur: string,
+  centre = false,
+) {
+  let t = taille;
+  g.font = `${police.replace("%", String(t))}`;
+  while (g.measureText(texte).width > largeur && t > 6) {
+    t -= 1;
+    g.font = `${police.replace("%", String(t))}`;
+  }
+  g.fillStyle = couleur;
+  g.textBaseline = "middle";
+  const w = g.measureText(texte).width;
+  g.fillText(texte, centre ? x + (largeur - w) / 2 : x, y);
+}
+
+// ——— Atlas : beaucoup de petites images dans une seule texture (un seul matériau) ———
+export type Rect = { u0: number; v0: number; u1: number; v1: number };
+
+export class Atlas {
+  readonly canvas: HTMLCanvasElement;
+  readonly g: CanvasRenderingContext2D;
+  readonly texture: THREE.CanvasTexture;
+  private x = 0;
+  private y = 0;
+  private ligne = 0;
+  constructor(
+    readonly l: number,
+    readonly h: number,
+  ) {
+    this.canvas = document.createElement("canvas");
+    this.canvas.width = l;
+    this.canvas.height = h;
+    this.g = this.canvas.getContext("2d")!;
+    this.texture = new THREE.CanvasTexture(this.canvas);
+    this.texture.colorSpace = THREE.SRGBColorSpace;
+    this.texture.anisotropy = 8;
+  }
+  /** Réserve une case de w × h pixels et la dessine. */
+  case(w: number, h: number, dessin: (g: CanvasRenderingContext2D, w: number, h: number) => void): Rect {
+    const marge = 4;
+    w = Math.max(2, Math.round(w));
+    h = Math.max(2, Math.round(h));
+    if (this.x + w + marge > this.l) {
+      this.x = 0;
+      this.y += this.ligne + marge;
+      this.ligne = 0;
+    }
+    const x = this.x;
+    const y = this.y;
+    const g = this.g;
+    g.save();
+    g.translate(x, y);
+    g.beginPath();
+    g.rect(0, 0, w, h);
+    g.clip();
+    dessin(g, w, h);
+    g.restore();
+    this.x += w + marge;
+    this.ligne = Math.max(this.ligne, h);
+    return { u0: (x + 0.5) / this.l, u1: (x + w - 0.5) / this.l, v0: 1 - (y + h - 0.5) / this.h, v1: 1 - (y + 0.5) / this.h };
+  }
+  couleur(c: string) {
+    return this.case(8, 8, (g, w, h) => {
+      g.fillStyle = c;
+      g.fillRect(0, 0, w, h);
+    });
+  }
+}
+
+// ——— Formes ———
+export function maille(parent: THREE.Object3D, geo: THREE.BufferGeometry, m: THREE.Material | THREE.Material[], pos: Trio, rot?: Trio, ombre = true) {
+  const mesh = new THREE.Mesh(geo, m);
+  mesh.position.set(...pos);
+  if (rot) mesh.rotation.set(...rot);
+  mesh.castShadow = ombre;
+  mesh.receiveShadow = true;
+  parent.add(mesh);
+  return mesh;
+}
+
+/** Pavé donné par ses bornes en x, y et z. */
+export function pave(parent: THREE.Object3D, x: Bornes, y: Bornes, z: Bornes, m: THREE.Material | THREE.Material[], ombre = true) {
+  return maille(parent, new THREE.BoxGeometry(x[1] - x[0], y[1] - y[0], z[1] - z[0]), m, [(x[0] + x[1]) / 2, (y[0] + y[1]) / 2, (z[0] + z[1]) / 2], undefined, ombre);
+}
+
+/** Pavé aux arêtes arrondies. */
+export function arrondi(parent: THREE.Object3D, x: Bornes, y: Bornes, z: Bornes, rayon: number, m: THREE.Material, ombre = true, segments = 2) {
+  const r = Math.min(rayon, (x[1] - x[0]) / 2.01, (y[1] - y[0]) / 2.01, (z[1] - z[0]) / 2.01);
+  return maille(parent, new RoundedBoxGeometry(x[1] - x[0], y[1] - y[0], z[1] - z[0], segments, r), m, [(x[0] + x[1]) / 2, (y[0] + y[1]) / 2, (z[0] + z[1]) / 2], undefined, ombre);
+}
+
+/** Pavé dont chaque face prend une case d'atlas (ordre : +x, −x, +y, −y, +z, −z). */
+export function paveAtlas(parent: THREE.Object3D, x: Bornes, y: Bornes, z: Bornes, m: THREE.Material, faces: (Rect | undefined)[], defaut: Rect, ombre = true) {
+  const geo = new THREE.BoxGeometry(x[1] - x[0], y[1] - y[0], z[1] - z[0]);
+  const uv = geo.attributes.uv as THREE.BufferAttribute;
+  for (let f = 0; f < 6; f++) {
+    const r = faces[f] ?? defaut;
+    for (let k = 0; k < 4; k++) {
+      const i = f * 4 + k;
+      uv.setXY(i, r.u0 + uv.getX(i) * (r.u1 - r.u0), r.v0 + uv.getY(i) * (r.v1 - r.v0));
+    }
+  }
+  return maille(parent, geo, m, [(x[0] + x[1]) / 2, (y[0] + y[1]) / 2, (z[0] + z[1]) / 2], undefined, ombre);
+}
+
+export function cylindre(parent: THREE.Object3D, r1: number, r2: number, h: number, m: THREE.Material, pos: Trio, segments = 24, rot?: Trio, ombre = true) {
+  return maille(parent, new THREE.CylinderGeometry(r1, r2, h, segments), m, pos, rot, ombre);
+}
+
+export function boule(parent: THREE.Object3D, r: number, m: THREE.Material, pos: Trio, echelle?: Trio, segments = 24) {
+  const mesh = maille(parent, new THREE.SphereGeometry(r, segments, Math.max(8, Math.round(segments * 0.6))), m, pos);
+  if (echelle) mesh.scale.set(...echelle);
+  return mesh;
+}
+
+/** Tube qui passe par des points (câbles, anses, bretelles). */
+export function tube(parent: THREE.Object3D, points: Trio[], r: number, m: THREE.Material, segments = 48, ombre = true) {
+  const courbe = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p)));
+  return maille(parent, new THREE.TubeGeometry(courbe, segments, r, 6, false), m, [0, 0, 0], undefined, ombre);
+}
+
+/** Anneau (tore), axe vertical par défaut. */
+export function anneau(parent: THREE.Object3D, r: number, epaisseur: number, m: THREE.Material, pos: Trio, rot: Trio = [Math.PI / 2, 0, 0], arc = Math.PI * 2) {
+  return maille(parent, new THREE.TorusGeometry(r, epaisseur, 8, 40, arc), m, pos, rot);
+}
+
+/** Forme plate extrudée (profil dessiné dans le plan x-y, épaisseur selon z). */
+export function extrusion(parent: THREE.Object3D, forme: THREE.Shape, epaisseur: number, m: THREE.Material, pos: Trio, rot?: Trio, biseau = 0) {
+  const geo = new THREE.ExtrudeGeometry(forme, {
+    depth: epaisseur,
+    bevelEnabled: biseau > 0,
+    bevelSize: biseau,
+    bevelThickness: biseau,
+    bevelSegments: 2,
+    curveSegments: 16,
+  });
+  return maille(parent, geo, m, pos, rot);
+}
+
+/** Rectangle aux coins arrondis, pour `extrusion`. */
+export function rectArrondi(l: number, h: number, r: number, rHaut = r, rBas = r) {
+  const s = new THREE.Shape();
+  s.moveTo(rBas, 0);
+  s.lineTo(l - rBas, 0);
+  s.quadraticCurveTo(l, 0, l, rBas);
+  s.lineTo(l, h - rHaut);
+  s.quadraticCurveTo(l, h, l - rHaut, h);
+  s.lineTo(rHaut, h);
+  s.quadraticCurveTo(0, h, 0, h - rHaut);
+  s.lineTo(0, rBas);
+  s.quadraticCurveTo(0, 0, rBas, 0);
+  return s;
+}
+
+/** Surface déformée : grille l × p, hauteur donnée par f(u, v) (u, v de 0 à 1). */
+export function nappe(parent: THREE.Object3D, l: number, p: number, nu: number, nv: number, f: (u: number, v: number) => Trio, m: THREE.Material) {
+  const geo = new THREE.PlaneGeometry(l, p, nu, nv);
+  const pos = geo.attributes.position as THREE.BufferAttribute;
+  const uv = geo.attributes.uv as THREE.BufferAttribute;
+  for (let i = 0; i < pos.count; i++) {
+    const [x, y, z] = f(uv.getX(i), 1 - uv.getY(i));
+    pos.setXYZ(i, x, y, z);
+  }
+  geo.computeVertexNormals();
+  return maille(parent, geo, m, [0, 0, 0]);
+}
+
+/** Groupe d'un objet du parcours (on le touche pour zoomer dessus). */
+export function objet(scene: THREE.Object3D, id: string) {
+  const g = new THREE.Group();
+  g.userData.id = id;
+  g.name = id;
+  scene.add(g);
+  return g;
+}
+
+// ——— Fusion ———
+const ATTRIBUTS = ["position", "normal", "uv"] as const;
+
+function tranche(g: THREE.BufferGeometry, debut: number, nombre: number) {
+  const r = new THREE.BufferGeometry();
+  for (const nom of ATTRIBUTS) {
+    const a = g.attributes[nom] as THREE.BufferAttribute;
+    r.setAttribute(nom, new THREE.BufferAttribute((a.array as Float32Array).slice(debut * a.itemSize, (debut + nombre) * a.itemSize), a.itemSize));
+  }
+  return r;
+}
+
+/** Réunit tous les maillages d'un groupe qui partagent un matériau en un seul maillage. */
+export function fusionner(groupe: THREE.Object3D) {
+  groupe.updateMatrixWorld(true);
+  const inverse = groupe.matrixWorld.clone().invert();
+  const lots = new Map<string, { m: THREE.Material; geos: THREE.BufferGeometry[]; ombre: boolean; recoit: boolean }>();
+  const retirer: THREE.Mesh[] = [];
+  groupe.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (!mesh.isMesh || mesh.userData.garder || (mesh as unknown as { isReflector?: boolean }).isReflector) return;
+    if (mesh.layers.mask !== 1) return;
+    const base = mesh.geometry;
+    const g = base.index ? base.toNonIndexed() : base.clone();
+    for (const nom of Object.keys(g.attributes)) if (!(ATTRIBUTS as readonly string[]).includes(nom)) g.deleteAttribute(nom);
+    g.morphAttributes = {};
+    if (!g.attributes.normal) g.computeVertexNormals();
+    if (!g.attributes.uv) g.setAttribute("uv", new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
+    const matrice = new THREE.Matrix4().multiplyMatrices(inverse, mesh.matrixWorld);
+    g.applyMatrix4(matrice);
+    // Une échelle négative retourne les triangles : on remet leur sens.
+    if (matrice.determinant() < 0)
+      for (const nom of ATTRIBUTS) {
+        const a = g.attributes[nom] as THREE.BufferAttribute;
+        const t = a.itemSize;
+        const arr = a.array as Float32Array;
+        for (let i = 0; i + 2 < a.count; i += 3)
+          for (let c = 0; c < t; c++) {
+            const x = arr[(i + 1) * t + c];
+            arr[(i + 1) * t + c] = arr[(i + 2) * t + c];
+            arr[(i + 2) * t + c] = x;
+          }
+      }
+    const ajouter = (m: THREE.Material, geo: THREE.BufferGeometry) => {
+      const cle = `${m.uuid}|${mesh.castShadow}|${mesh.receiveShadow}`;
+      const lot = lots.get(cle) ?? { m, geos: [], ombre: mesh.castShadow, recoit: mesh.receiveShadow };
+      lot.geos.push(geo);
+      lots.set(cle, lot);
+    };
+    if (Array.isArray(mesh.material)) {
+      const groupes = base.groups.length ? base.groups : [{ start: 0, count: g.attributes.position.count, materialIndex: 0 }];
+      for (const gr of groupes) {
+        const m = mesh.material[gr.materialIndex ?? 0];
+        if (m) ajouter(m, tranche(g, gr.start, Math.min(gr.count, g.attributes.position.count - gr.start)));
+      }
+      g.dispose();
+    } else ajouter(mesh.material, g);
+    retirer.push(mesh);
+  });
+  for (const mesh of retirer) {
+    mesh.parent?.remove(mesh);
+    mesh.geometry.dispose();
+  }
+  // Les sous-groupes vides disparaissent.
+  const vides: THREE.Object3D[] = [];
+  groupe.traverse((o) => {
+    if (o !== groupe && o.type === "Group" && o.children.length === 0) vides.push(o);
+  });
+  for (const v of vides) v.parent?.remove(v);
+  for (const lot of lots.values()) {
+    const geo = lot.geos.length === 1 ? lot.geos[0] : mergeGeometries(lot.geos, false);
+    if (!geo) continue;
+    if (lot.geos.length > 1) lot.geos.forEach((x) => x.dispose());
+    const mesh = new THREE.Mesh(geo, lot.m);
+    mesh.castShadow = lot.ombre;
+    mesh.receiveShadow = lot.recoit;
+    groupe.add(mesh);
+  }
+}

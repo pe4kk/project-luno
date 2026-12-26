@@ -6,7 +6,7 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { RectAreaLightUniformsLib } from "three/examples/jsm/lights/RectAreaLightUniformsLib.js";
 import { Maximize2, X } from "lucide-react";
-import { construireChambre, OBJETS, PIECE, type Murs } from "./scene-chambre";
+import { construireChambre, OBJETS, PIECE } from "./scene-chambre";
 
 type Vue = { camera: THREE.Vector3; cible: THREE.Vector3 };
 const VUE_ENSEMBLE: Vue = {
@@ -31,12 +31,14 @@ export function Visite3D() {
     if (!el) return;
     const telephone = window.matchMedia("(pointer: coarse)").matches;
 
-    const rendu = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    const rendu = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
     rendu.setPixelRatio(Math.min(window.devicePixelRatio, telephone ? 2 : 1.75));
     rendu.shadowMap.enabled = true;
-    rendu.shadowMap.type = THREE.PCFSoftShadowMap;
-    rendu.toneMapping = THREE.ACESFilmicToneMapping;
-    rendu.toneMappingExposure = 1.05;
+    rendu.shadowMap.type = THREE.PCFShadowMap;
+    // Rien ne bouge dans la chambre : les ombres sont calculées une seule fois.
+    rendu.shadowMap.autoUpdate = false;
+    rendu.toneMapping = THREE.NeutralToneMapping;
+    rendu.toneMappingExposure = 1.0;
     el.appendChild(rendu.domElement);
     rendu.domElement.style.touchAction = "none";
     rendu.domElement.style.display = "block";
@@ -45,29 +47,36 @@ export function Visite3D() {
     const scene = new THREE.Scene();
     const pmrem = new THREE.PMREMGenerator(rendu);
     scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    scene.environmentIntensity = 0.35;
+    scene.environmentIntensity = 0.42;
 
-    const camera = new THREE.PerspectiveCamera(50, 1, 0.05, 50);
+    const camera = new THREE.PerspectiveCamera(50, 1, 0.03, 60);
     camera.position.copy(VUE_ENSEMBLE.camera);
 
-    scene.add(new THREE.HemisphereLight("#fff8f0", "#8a6a4a", 0.9));
-    const soleil = new THREE.DirectionalLight("#fff3e2", 1.6);
-    soleil.position.set(0.9, 2.4, -1.2);
-    soleil.target.position.set(1.6, 0, 2.2);
+    // Lumière du jour : ciel diffus, soleil d'hiver qui entre par la fenêtre, reflet du ciel
+    // sur la vitre (lumière rectangulaire), plafonnier tamisé.
+    scene.add(new THREE.HemisphereLight("#fdf6ee", "#7a5f45", 0.8));
+    const soleil = new THREE.DirectionalLight("#ffeccc", 2.4);
+    soleil.position.set(0.35, 3.3, -2.4);
+    soleil.target.position.set(1.45, 0, 1.7);
     soleil.castShadow = true;
-    soleil.shadow.mapSize.set(telephone ? 1024 : 2048, telephone ? 1024 : 2048);
-    soleil.shadow.camera.left = -3;
-    soleil.shadow.camera.right = 3;
-    soleil.shadow.camera.top = 3;
-    soleil.shadow.camera.bottom = -3;
-    soleil.shadow.bias = -0.0005;
-    soleil.shadow.radius = 4;
+    const taille = telephone ? 2048 : 4096;
+    soleil.shadow.mapSize.set(taille, taille);
+    Object.assign(soleil.shadow.camera, { left: -2.6, right: 2.6, top: 2.6, bottom: -2.6, near: 0.5, far: 9 });
+    soleil.shadow.bias = -0.0004;
+    soleil.shadow.normalBias = 0.015;
+    soleil.shadow.radius = 3;
+    // Les murs et le plafond projettent leur ombre même quand on les efface (calque 1).
+    soleil.shadow.camera.layers.enable(1);
     scene.add(soleil, soleil.target);
-    const plafonnier = new THREE.PointLight("#ffe9cf", 1.2, 6, 1.5);
-    plafonnier.position.set(PIECE.l / 2, PIECE.h - 0.3, PIECE.p / 2);
+    const ciel = new THREE.RectAreaLight("#dfe9ff", 4.5, 0.8, 1.46);
+    ciel.position.set(0.9, 1.65, 0.02);
+    ciel.lookAt(0.9, 1.3, 2);
+    scene.add(ciel);
+    const plafonnier = new THREE.PointLight("#fff2e2", 0.35, 6, 1.6);
+    plafonnier.position.set(PIECE.l / 2, PIECE.h - 0.25, PIECE.p / 2);
     scene.add(plafonnier);
 
-    const murs: Murs = construireChambre(scene);
+    const { murs, dehorsLoin, dehorsPres } = construireChambre(scene, telephone);
 
     const controles = new OrbitControls(camera, rendu.domElement);
     controles.target.copy(VUE_ENSEMBLE.cible);
@@ -84,7 +93,7 @@ export function Visite3D() {
     const demander = () => (aRendre = true);
     controles.addEventListener("change", demander);
 
-    const taille = () => {
+    const redimensionner = () => {
       const { clientWidth: w, clientHeight: h } = el;
       rendu.setSize(w, h);
       camera.aspect = w / h;
@@ -92,20 +101,35 @@ export function Visite3D() {
       camera.updateProjectionMatrix();
       demander();
     };
-    const observateur = new ResizeObserver(taille);
+    const observateur = new ResizeObserver(redimensionner);
     observateur.observe(el);
-    taille();
+    redimensionner();
 
-    // Murs entre la caméra et la pièce : effacés (maison de poupée).
+    // Murs entre la caméra et la pièce : effacés (maison de poupée). Depuis l'intérieur,
+    // on voit la ville au loin par la fenêtre ; de l'extérieur, une vue collée à la vitre
+    // (sinon la ville dépasserait au-dessus des murs).
     const vers = new THREE.Vector3();
     const majMurs = () => {
       for (const m of murs) {
         vers.copy(camera.position).sub(m.point);
         const devant = vers.dot(m.normale) > 0;
-        m.mesh.visible = devant;
-        if (m.mesh.userData.plinthe) m.mesh.userData.plinthe.visible = devant;
+        for (const o of m.objets) o.visible = devant;
       }
+      const c = camera.position;
+      const dedans = c.x > 0 && c.x < PIECE.l && c.z > 0 && c.z < PIECE.p && c.y < PIECE.h;
+      dehorsLoin.visible = dedans;
+      dehorsPres.visible = !dedans && c.z > 0;
     };
+    const visibleVraiment = (o: THREE.Object3D | null) => {
+      for (; o; o = o.parent) if (!o.visible) return false;
+      return true;
+    };
+
+    // Ombres : un seul calcul, tous les murs présents.
+    for (const m of murs) for (const o of m.objets) o.visible = true;
+    rendu.shadowMap.needsUpdate = true;
+    rendu.compile(scene, camera);
+    rendu.render(scene, camera);
 
     // ——— Mise en valeur d'un objet ———
     const groupes = (id: string) => scene.children.filter((o) => o.userData.id === id);
@@ -131,12 +155,12 @@ export function Visite3D() {
           if (!(o instanceof THREE.Mesh)) return;
           const m = o.material;
           originaux.set(o, m);
+          // Seuls les matériaux standard s'allument (le miroir garde le sien).
           const copie = (x: THREE.Material) => {
+            if (!(x instanceof THREE.MeshStandardMaterial)) return x;
             const c = x.clone();
-            if (c instanceof THREE.MeshStandardMaterial) {
-              c.emissive = new THREE.Color("#e08a5c");
-              c.emissiveIntensity = 0.32;
-            }
+            c.emissive = new THREE.Color("#e08a5c");
+            c.emissiveIntensity = 0.3;
             return c;
           };
           o.material = Array.isArray(m) ? m.map(copie) : copie(m);
@@ -185,6 +209,19 @@ export function Visite3D() {
       },
     };
 
+    // Pour les captures de vérification (développement seulement).
+    if (process.env.NODE_ENV !== "production")
+      (window as unknown as { __palais?: unknown }).__palais = {
+        voir: (c: number[], t: number[]) => {
+          voyage = null;
+          camera.position.set(c[0], c[1], c[2]);
+          controles.target.set(t[0], t[1], t[2]);
+          controles.update();
+          demander();
+        },
+        infos: () => rendu.info.render,
+      };
+
     // ——— Toucher un objet ———
     const rayon = new THREE.Raycaster();
     const souris = new THREE.Vector2();
@@ -201,7 +238,7 @@ export function Visite3D() {
       const r = rendu.domElement.getBoundingClientRect();
       souris.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
       rayon.setFromCamera(souris, camera);
-      const touches = rayon.intersectObjects(scene.children, true).filter((t) => t.object.visible);
+      const touches = rayon.intersectObjects(scene.children, true).filter((t) => t.object.layers.test(camera.layers) && visibleVraiment(t.object));
       for (const t of touches) {
         let o: THREE.Object3D | null = t.object;
         while (o && !o.userData.id) o = o.parent;
