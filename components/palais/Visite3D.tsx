@@ -64,6 +64,9 @@ export function Visite3D() {
     const rendu = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
     rendu.setPixelRatio(Math.min(window.devicePixelRatio, telephone ? 2 : 1.75));
     rendu.shadowMap.enabled = true;
+    // PCF à petit rayon : le filtre de three.js tourne 5 échantillons par un bruit différent à chaque
+    // pixel, et un grand rayon semait des pointillés dans les pénombres. (VSM essayé : il dessinait
+    // des ombres fantômes sur les murs, celle de la suspension et un grand pan d'ombre de l'armoire.)
     rendu.shadowMap.type = THREE.PCFShadowMap;
     // Rien ne bouge dans la chambre : les ombres sont calculées une seule fois.
     rendu.shadowMap.autoUpdate = false;
@@ -92,7 +95,7 @@ export function Visite3D() {
     // qui rebondit sur les murs, le parquet et les meubles est calculée après le premier
     // affichage (grille de sondes) ; en attendant, un ciel diffus la remplace.
     // Lumières légèrement chaudes : les blancs des photos tirent sur le crème (174, 168, 156).
-    const ambiance = new THREE.HemisphereLight("#f7f2ea", "#8a6a4a", 0.8);
+    const ambiance = new THREE.HemisphereLight("#f7f2ea", "#7d7366", 0.8);
     scene.add(ambiance);
     // Décroissance physique (carré de la distance) : le côté porte est nettement plus sombre que
     // le bureau, comme sur les photos (mur de 222 près de la fenêtre à 140 à deux mètres).
@@ -106,7 +109,7 @@ export function Visite3D() {
     jour.shadow.camera.far = 7;
     jour.shadow.bias = -0.0006;
     jour.shadow.normalBias = 0.02;
-    jour.shadow.radius = telephone ? 5 : 8;
+    jour.shadow.radius = telephone ? 2 : 3;
     scene.add(jour, jour.target);
     const ciel = new THREE.RectAreaLight("#f6f2ec", 5, 0.53, 1.52);
     ciel.position.set(0.685, 1.56, 0.02);
@@ -198,7 +201,7 @@ export function Visite3D() {
       camera.getWorldDirection(direction);
       versFenetre.set(0.685, 1.45, -0.1).sub(camera.position).normalize();
       const face = (direction.dot(versFenetre) + 1) / 2;
-      rendu.toneMappingExposure = THREE.MathUtils.lerp(1.15, 0.8, face ** 1.5);
+      rendu.toneMappingExposure = THREE.MathUtils.lerp(1.15, 0.95, face ** 1.5);
     };
 
     // Ombres : un seul calcul, tous les murs présents.
@@ -275,7 +278,9 @@ export function Visite3D() {
           const verni = m instanceof THREE.MeshPhysicalMaterial && m.clearcoat >= 0.15;
           if (!metal && !brillant && !verni) continue;
           m.envMap = refletsPiece;
-          m.envMapIntensity = metal || m.transparent ? 1 : verni && !brillant ? 0.35 : 0.3;
+          // Une laque épaisse (clearcoat ≥ 0,4 : plateau, seau) reflète franchement la pièce.
+          const laque = verni && (m as THREE.MeshPhysicalMaterial).clearcoat >= 0.4;
+          m.envMapIntensity = metal || m.transparent ? 1 : laque ? 0.6 : verni && !brillant ? 0.35 : 0.3;
           m.needsUpdate = true;
         }
       });
@@ -434,6 +439,13 @@ export function Visite3D() {
       pos.x = THREE.MathUtils.clamp(pos.x, 0.15, PIECE.l - 0.15);
       pos.z = THREE.MathUtils.clamp(pos.z, 0.15, PIECE.p - 0.15);
       pos.y = THREE.MathUtils.clamp(pos.y, 0.3, PIECE.h - 0.1);
+      // Jamais dans un autre meuble (la caméra du lit tombait dans la chaise) : on passe au-dessus.
+      for (const autre of OBJETS) {
+        if (autre.id === id || autre.id === "suspension") continue;
+        const b = new THREE.Box3();
+        for (const g of groupes(autre.id)) b.expandByObject(g);
+        if (!b.isEmpty() && b.expandByScalar(0.08).containsPoint(pos)) pos.y = Math.min(PIECE.h - 0.1, b.max.y + 0.1);
+      }
       return { camera: pos, cible: centre };
     };
 

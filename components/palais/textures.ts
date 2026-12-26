@@ -163,7 +163,7 @@ function lamelles(scan: HTMLImageElement) {
       // Ton de la lame : ambre-brun des photos, chaque lame un peu plus claire ou plus sombre.
       const k = entre(0.9, 1.08);
       g.globalCompositeOperation = "multiply";
-      g.fillStyle = `rgb(${Math.round(196 * k)},${Math.round(168 * k)},${Math.round(130 * k)})`;
+      g.fillStyle = `rgb(${Math.round(214 * k)},${Math.round(162 * k)},${Math.round(96 * k)})`;
       g.fillRect(0, y, L, b);
       g.globalCompositeOperation = "source-over";
       // Joint de colle entre deux lames, à peine visible

@@ -16,6 +16,7 @@ import {
   objet,
   pave,
   rectArrondi,
+  imageScannee,
   scannee,
   texture,
   tissu,
@@ -71,14 +72,13 @@ export function construireStructure(scene: THREE.Scene): Structure {
   platreTex.repeat.set(2, 2);
   const blanc = blancMur();
   const laque = mat("#f6f5f2", { roughness: 0.35 });
-  const metal = mat("#b8bbbf", { metalness: 0.9, roughness: 0.28 });
 
   // ——— Sol ———
   // Chêne verni satiné : reflet doux de la fenêtre. Matière scannée (vrai chêne, lames de
   // 17 cm, carreau de 1,2 m tourné pour que les lames aillent vers la fenêtre), sinon le
   // parquet dessiné par le code.
   const rep: [number, number] = [p / 1.2, l / 1.2];
-  const chene = scannee("parquet-chene-couleur", rep, true, Math.PI / 2);
+  const chene = cheneDesature(rep);
   let solMat: THREE.MeshPhysicalMaterial;
   if (chene) {
     solMat = new THREE.MeshPhysicalMaterial({
@@ -89,8 +89,9 @@ export function construireStructure(scene: THREE.Scene): Structure {
       // Vernis satiné : la fenêtre s'y reflète en rasant (depuis_porte).
       clearcoat: 0.3,
       clearcoatRoughness: 0.14,
-      // Un peu moins orangé que le scan : le parquet des photos tire sur le brun miel.
-      color: new THREE.Color(0.86, 0.9, 0.96),
+      // Scan désaturé d'un quart (cheneDesature) et un peu refroidi : le parquet des photos est
+      // un brun miel, pas un orange.
+      color: new THREE.Color(0.92, 0.93, 0.96),
     });
   } else {
     const { map, bump } = parquet();
@@ -255,8 +256,10 @@ export function construireStructure(scene: THREE.Scene): Structure {
   // Devant la façade dessinée, la vraie vue (tirée de ses photos s'il est connecté ; sinon le
   // même morceau de la façade dessinée).
   {
+    // Placée pour qu'à hauteur d'yeux la ligne des cheminées tombe vers le milieu de la vitre et
+    // que les toits en zinc occupent le bas (c2, depuis_lit), comme vu depuis la chambre.
     const [L, H] = [4.2, 6.4];
-    const [cx, cy, cz] = [0.62, 1.55, -3.98];
+    const [cx, cy, cz] = [0.62, 2.6, -3.98];
     const source = ville.image as HTMLCanvasElement;
     const u0 = (cx - L / 2 - (0.7 - 6)) / 12;
     const v0 = (2.0 + 4.5 - (cy + H / 2)) / 9;
@@ -266,6 +269,13 @@ export function construireStructure(scene: THREE.Scene): Structure {
     const vue = new THREE.Mesh(new THREE.PlaneGeometry(L, H), new THREE.MeshBasicMaterial({ map: avecPhoto(repli, "fenetre"), toneMapped: false, color: surexpose }));
     vue.position.set(cx, cy, cz);
     dehorsLoin.add(vue);
+    // Sous la photo, les toits en zinc continuent : la bande du bas de la même image, étirée.
+    const bas = avecPhoto(repli.clone(), "fenetre");
+    bas.repeat.set(1, 0.1);
+    bas.offset.set(0, 0);
+    const toits = new THREE.Mesh(new THREE.PlaneGeometry(L, 2.4), new THREE.MeshBasicMaterial({ map: bas, toneMapped: false, color: surexpose }));
+    toits.position.set(cx, cy - H / 2 - 1.2 + 0.001, cz + 0.001);
+    dehorsLoin.add(toits);
   }
   const ciel = new THREE.Mesh(
     new THREE.PlaneGeometry(40, 24),
@@ -288,7 +298,7 @@ export function construireStructure(scene: THREE.Scene): Structure {
   const voile = maille(
     fenetre,
     new THREE.PlaneGeometry(e.x1 - e.x0, e.y1 - e.y0),
-    new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.26, toneMapped: false, depthWrite: false }),
+    new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.14, toneMapped: false, depthWrite: false }),
     [(e.x0 + e.x1) / 2, (e.y0 + e.y1) / 2, -0.175],
     undefined,
     false,
@@ -302,15 +312,17 @@ export function construireStructure(scene: THREE.Scene): Structure {
   // ——— Rideaux bleu nuit (à œillets, du plafond au sol) ———
   const rideaux = objet(scene, "rideaux");
   const veloursNormale = scannee("velours-normale", [6, 8]);
-  const velours = tissu("#11141d", {
+  // Bleu nuit mesuré sur c1 et depuis_porte (15, 16, 22) : plus sombre, il sort noir et ses plis
+  // disparaissent.
+  const velours = tissu("#262b3a", {
     ...(veloursNormale
       ? { normalMap: veloursNormale, normalScale: new THREE.Vector2(0.6, 0.6), roughnessMap: scannee("velours-rugosite", [6, 8]) }
       : { bumpMap: trame(3), bumpScale: 0.35 }),
     // Occultant mat (c1) : presque pas de reflet satiné sur les crêtes.
     roughness: 0.93,
-    sheen: 0.12,
-    sheenColor: new THREE.Color("#283246"),
-    sheenRoughness: 0.9,
+    sheen: 0.3,
+    sheenColor: new THREE.Color("#3a4560"),
+    sheenRoughness: 0.8,
     side: THREE.DoubleSide,
   });
   const tringleY = 2.47;
@@ -322,7 +334,8 @@ export function construireStructure(scene: THREE.Scene): Structure {
    */
   const rideau = (x0: number, x1: number, plis: number, ampleur: number, graineRideau: number) => {
     const largeur = x1 - x0;
-    const haut = tringleY - 0.03;
+    // Rideau à œillets (c1) : la tringle passe dans les œillets, le tissu dépasse de 3 cm au-dessus.
+    const haut = tringleY + 0.03;
     let germe = Math.floor(graineRideau * 1000) + 7;
     const hasard = () => (germe = (germe * 9301 + 49297) % 233280) / 233280;
     const n = plis * 2;
@@ -339,13 +352,7 @@ export function construireStructure(scene: THREE.Scene): Structure {
     // Lignes resserrées vers le bas (la cassure de l'ourlet demande des lignes fines).
     const serre = (v: number) => 1 - (1 - v) ** 1.8;
     const { smoothstep, lerp } = THREE.MathUtils;
-    const m = nappe(
-      rideaux,
-      largeur,
-      haut,
-      Math.max(48, plis * 20),
-      70,
-      (u, vGrille) => {
+    const forme = (u: number, vGrille: number): [number, number, number] => {
         const v = serre(vGrille);
         const y = haut - v * (haut - 0.004);
         // Les plis glissent un peu sur la hauteur, et s'ouvrent vers le bas ; l'ourlet (4 cm) est raide.
@@ -358,22 +365,62 @@ export function construireStructure(scene: THREE.Scene): Structure {
         const sous = y < BUREAU.y ? (BUREAU.y - y) / BUREAU.y : 0;
         const centre = lerp(0.125, 0.036 + sous * 0.014, presse);
         const echelle = lerp(1, 0.25 + sous * 0.25, presse);
-        const amp = ampleur * (0.7 + vo * 0.6) * echelle;
+        const amp = ampleur * (0.95 + vo * 0.3) * echelle;
         const ondule = Math.sin(v * 4.2 + u * 6 + graineRideau) * 0.005 * echelle;
         const casse = v > 0.9385 ? ((v - 0.9385) / 0.0615) ** 2 * 0.03 * (1 - presse * 0.6) : 0;
         return [x, y, centre + pli(uu) * amp + ondule + casse];
-      },
-      velours,
-    );
+    };
+    const m = nappe(rideaux, largeur, haut, Math.max(48, plis * 20), 70, forme, velours);
     // Texture répartie sur la vraie hauteur (et non sur la grille resserrée)
     const uv = m.geometry.attributes.uv as THREE.BufferAttribute;
     for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - serre(1 - uv.getY(i)));
-    // Œillets métalliques, un par pli vers l'avant
-    for (let k = 0; k <= n; k += 2) {
-      const x = x0 + bords[k] * largeur;
-      anneau(rideaux, 0.018, 0.004, metal, [x, tringleY, 0.125], [0, 0, 0]);
+    // Gros œillets blanc argenté, un à chaque passage du tissu devant puis derrière la tringle, dans le
+    // plan du tissu (vus de biais, comme sur c1).
+    for (let k = 0; k <= n; k++) {
+      const u = bords[k];
+      const [x, , z] = forme(u, 0.012);
+      const [xa, , za] = forme(Math.max(0, u - 0.01), 0.012);
+      const [xb, , zb] = forme(Math.min(1, u + 0.01), 0.012);
+      const pente = (zb - za) / Math.max(1e-4, xb - xa);
+      anneau(rideaux, 0.02, 0.0045, oeillet, [x, tringleY, z], [0, -Math.atan(pente), 0]);
+    }
+    // Ombre de contact sous l'ourlet : une bande floue sur le parquet qui suit la ligne du bas.
+    {
+      const pas = 80;
+      const P: number[] = [];
+      const U: number[] = [];
+      const I: number[] = [];
+      for (let i = 0; i <= pas; i++) {
+        const [x, , z] = forme(i / pas, 1);
+        P.push(x, 0.0012, z - 0.05, x, 0.0012, z + 0.05);
+        U.push(i / pas, 0, i / pas, 1);
+        if (i < pas) I.push(2 * i, 2 * i + 1, 2 * i + 2, 2 * i + 1, 2 * i + 3, 2 * i + 2);
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3));
+      g.setAttribute("uv", new THREE.Float32BufferAttribute(U, 2));
+      g.setIndex(I);
+      const ombre = new THREE.Mesh(g, ombreOurlet);
+      ombre.renderOrder = 1;
+      ombre.userData.garder = true;
+      rideaux.add(ombre);
     }
   };
+  const oeillet = mat("#dcdcd7", { metalness: 0.55, roughness: 0.3 });
+  const ombreOurlet = new THREE.MeshBasicMaterial({
+    color: "#000000",
+    transparent: true,
+    opacity: 0.55,
+    depthWrite: false,
+    alphaMap: texture(4, 64, (g, l, h) => {
+      const d = g.createLinearGradient(0, 0, 0, h);
+      d.addColorStop(0, "#000");
+      d.addColorStop(0.5, "#fff");
+      d.addColorStop(1, "#000");
+      g.fillStyle = d;
+      g.fillRect(0, 0, l, h);
+    }),
+  });
   // Un pan repoussé à gauche de la fenêtre ; à droite, le grand rideau fermé en deux pans
   // jusqu'à l'armoire.
   rideau(0.04, 0.42, 3, 0.04, 0.3);
@@ -400,18 +447,21 @@ export function construireStructure(scene: THREE.Scene): Structure {
   pave(porte, [PORTE.x0, PORTE.x1], [PORTE.h - 0.003, PORTE.h], [p - 0.027, p - 0.002], jourPorte, false);
   // Chambranle
   const chambranle = mat("#f6f5f2", { roughness: 0.32 });
-  pave(porte, [PORTE.x0 - 0.045, PORTE.x0], [0, PORTE.h + 0.065], [p - 0.04, p], chambranle);
-  pave(porte, [PORTE.x1, PORTE.x1 + 0.045], [0, PORTE.h + 0.065], [p - 0.04, p], chambranle);
-  pave(porte, [PORTE.x0 - 0.045, PORTE.x1 + 0.045], [PORTE.h, PORTE.h + 0.065], [p - 0.04, p], chambranle);
+  // (sans ombre portée : sous un ciel couvert, elle ne ferait qu'un liseré sombre le long du cadre)
+  pave(porte, [PORTE.x0 - 0.045, PORTE.x0], [0, PORTE.h + 0.065], [p - 0.04, p], chambranle, false);
+  pave(porte, [PORTE.x1, PORTE.x1 + 0.045], [0, PORTE.h + 0.065], [p - 0.04, p], chambranle, false);
+  pave(porte, [PORTE.x0 - 0.045, PORTE.x1 + 0.045], [PORTE.h, PORTE.h + 0.065], [p - 0.04, p], chambranle, false);
   // Rainure du chambranle
   pave(porte, [PORTE.x0 - 0.028, PORTE.x0 - 0.023], [0, PORTE.h + 0.035], [p - 0.0415, p - 0.04], mat("#dcdad5"), false);
   pave(porte, [PORTE.x1 + 0.023, PORTE.x1 + 0.028], [0, PORTE.h + 0.035], [p - 0.0415, p - 0.04], mat("#dcdad5"), false);
   pave(porte, [PORTE.x0 - 0.028, PORTE.x1 + 0.028], [PORTE.h + 0.03, PORTE.h + 0.035], [p - 0.0415, p - 0.04], mat("#dcdad5"), false);
-  // Paumelles côté bibliothèque
-  const inox = mat("#d9dbde", { metalness: 0.6, roughness: 0.3 });
+  // Paumelles côté bibliothèque : trois cylindres gris bien visibles sur vers_porte, entre le
+  // chambranle et le vantail.
+  const inox = mat("#b5b7ba", { metalness: 0.6, roughness: 0.35 });
   for (const y of [0.22, 1.02, 1.82]) {
-    cylindre(porte, 0.0085, 0.0085, 0.11, inox, [PORTE.x0 + 0.002, y, p - 0.034], 14);
-    cylindre(porte, 0.0095, 0.0095, 0.004, inox, [PORTE.x0 + 0.002, y + 0.057, p - 0.034], 14);
+    cylindre(porte, 0.0075, 0.0075, 0.11, inox, [PORTE.x0 - 0.002, y, p - 0.036], 14);
+    cylindre(porte, 0.0085, 0.0085, 0.004, inox, [PORTE.x0 - 0.002, y + 0.057, p - 0.036], 14);
+    cylindre(porte, 0.004, 0.003, 0.008, inox, [PORTE.x0 - 0.002, y + 0.063, p - 0.036], 10);
   }
   // Béquille courbe en nickel satiné (vers_porte, c3) : rosace cerclée d'une bague noire, col,
   // levier qui monte un peu puis redescend vers le bout ; entrée de clé couleur bronze.
@@ -450,12 +500,14 @@ export function construireStructure(scene: THREE.Scene): Structure {
   const interrupteur = objet(scene, "interrupteur");
   {
     const ix = PORTE.x1 + 0.1;
-    const blancFranc = mat("#f4f3ef", { roughness: 0.32 });
-    arrondi(interrupteur, [ix - 0.04, ix + 0.04], [1.01, 1.09], [p - 0.009, p], 0.004, blancFranc);
+    const blancFranc = mat("#f8f7f3", { roughness: 0.32 });
+    // Joint d'ombre de 0,5 mm entre la plaque et le mur
+    pave(interrupteur, [ix - 0.0405, ix + 0.0405], [1.0095, 1.0905], [p - 0.0012, p - 0.0002], mat("#8c8a85", { roughness: 0.9 }), false);
+    arrondi(interrupteur, [ix - 0.04, ix + 0.04], [1.01, 1.09], [p - 0.009, p - 0.0006], 0.004, blancFranc);
     // Joint d'ombre autour du bouton, puis le bouton et son dôme
     cylindre(interrupteur, 0.0262, 0.0262, 0.0008, mat("#c9c8c3", { roughness: 0.6 }), [ix, 1.05, p - 0.0093], 40, [Math.PI / 2, 0, 0]);
-    cylindre(interrupteur, 0.0248, 0.0252, 0.005, mat("#efeee9", { roughness: 0.36 }), [ix, 1.05, p - 0.0115], 40, [Math.PI / 2, 0, 0]);
-    boule(interrupteur, 0.0248, mat("#efeee9", { roughness: 0.36 }), [ix, 1.05, p - 0.0139], [1, 1, 0.09], 32);
+    cylindre(interrupteur, 0.0248, 0.0252, 0.005, mat("#f5f4f0", { roughness: 0.36 }), [ix, 1.05, p - 0.0115], 40, [Math.PI / 2, 0, 0]);
+    boule(interrupteur, 0.0248, mat("#f5f4f0", { roughness: 0.36 }), [ix, 1.05, p - 0.0139], [1, 1, 0.09], 32);
   }
   murPorte.avec.push(interrupteur);
 
@@ -549,13 +601,17 @@ export function construireStructure(scene: THREE.Scene): Structure {
         g.fillRect(u * L, 0, 4, H);
       }
     });
+    // Grandes fronces du papier (la carte de plis des tissus, à plus grande échelle)
+    const plisPapier = froisse().clone();
+    plisPapier.wrapS = plisPapier.wrapT = THREE.RepeatWrapping;
+    plisPapier.repeat.set(1.5, 0.6);
     const pasT = 150;
     const profil: THREE.Vector2[] = [];
     for (let i = 0; i <= pasT; i++) {
       const t = t1 - (i / pasT) * (t1 - t0);
       profil.push(new THREE.Vector2(r * Math.sin(t), r * 0.9 * Math.cos(t)));
     }
-    const secteurs = 64;
+    const secteurs = 128;
     const geo = new THREE.LatheGeometry(profil, secteurs);
     const pos = geo.attributes.position as THREE.BufferAttribute;
     const plis = [0.7, 2.1, 2.9, 4.6, 5.5];
@@ -566,17 +622,18 @@ export function construireStructure(scene: THREE.Scene): Structure {
       const u = i / secteurs;
       const phi = u * Math.PI * 2;
       const f = helice(jn, u);
-      // Le fil marque le papier d'une ligne fine ; entre deux tours, le papier tendu bombe un peu,
-      // plus ou moins selon le côté.
+      // Le fil d'acier tient le papier : c'est lui qui dépasse. Entre deux tours, le papier se creuse
+      // nettement (3 à 5 mm, plus ou moins selon le côté) : de loin, des bandes d'ombre douces.
       const fr = f - Math.floor(f);
       const dFil = Math.min(fr, 1 - fr);
-      let k = 1 - 0.008 * Math.exp(-((dFil / 0.06) ** 2)) + (0.003 + 0.002 * Math.sin(phi * 3 + jn * 5)) * Math.sin(fr * Math.PI);
+      const creux = 0.015 + 0.006 * Math.sin(phi * 3 + jn * 5) + 0.004 * Math.sin(phi * 7 - jn * 11);
+      let k = 1 + 0.002 * Math.exp(-((dFil / 0.04) ** 2)) - creux * Math.sin(fr * Math.PI) ** 0.7;
       for (const p0 of plis) {
         const d = Math.atan2(Math.sin(phi - p0), Math.cos(phi - p0));
-        k -= 0.012 * Math.exp(-((d / 0.05) ** 2)) * (0.5 + 0.5 * Math.sin(jn * 6 + p0));
+        k -= 0.03 * Math.exp(-((d / 0.06) ** 2)) * (0.4 + 0.6 * Math.sin(jn * 6 + p0) ** 2) * Math.sin(fr * Math.PI);
       }
-      // Fronces fines
-      k -= 0.003 * Math.sin(phi * 41 + jn * 30) * Math.sin(jn * 17 + phi * 5);
+      // Fronces fines, plus marquées au milieu de chaque bande de papier
+      k -= 0.004 * Math.sin(phi * 41 + jn * 30) * Math.sin(jn * 17 + phi * 5) * Math.sin(fr * Math.PI);
       pos.setX(idx, pos.getX(idx) * k);
       pos.setZ(idx, pos.getZ(idx) * k);
     }
@@ -586,16 +643,16 @@ export function construireStructure(scene: THREE.Scene): Structure {
       // Fronces du papier de riz : la carte de plis des tissus, en plus fin.
       new THREE.MeshStandardMaterial({
         map: papier,
-        normalMap: froisse(),
-        normalScale: new THREE.Vector2(0.35, 0.35),
+        normalMap: plisPapier,
+        normalScale: new THREE.Vector2(0.5, 0.5),
         roughness: 0.95,
+        // Papier translucide : le jour de la fenêtre passe à travers (il ne sort jamais gris).
         emissive: "#fff4e0",
-        emissiveIntensity: 0.05,
+        emissiveIntensity: 0.15,
         side: THREE.DoubleSide,
       }),
     );
     lanterne.position.set(sx, sy, sz);
-    lanterne.castShadow = true;
     suspension.add(lanterne);
     // Anneau de fil blanc de l'ouverture du bas, ampoule éteinte, douille, cordon souple, cache-piton
     anneau(suspension, 0.075, 0.0015, mat("#eeeeea", { roughness: 0.4 }), [sx, sy - r * 0.9 * Math.cos(Math.asin(0.075 / r)), sz]);
@@ -616,9 +673,38 @@ export function construireStructure(scene: THREE.Scene): Structure {
       mat("#f3f2ee", { roughness: 0.5 }),
       20,
     );
-    // Cache-fil en plastique blanc mat
-    cylindre(suspension, 0.035, 0.04, 0.025, mat("#f2f1ee", { roughness: 0.55 }), [sx, h - 0.0125, sz], 24);
+    // Cache-fil en plastique blanc mat (un peu émissif : vu de dessous, il ne doit pas sortir gris)
+    cylindre(suspension, 0.035, 0.04, 0.025, mat("#f2f1ee", { roughness: 0.55, emissive: "#f2f1ee", emissiveIntensity: 0.12 }), [sx, h - 0.0125, sz], 24);
+    // Sous un ciel couvert, la boule ne porte pas d'ombre visible sur les murs.
+    suspension.traverse((o) => (o.castShadow = false));
   }
 
   return { sol, plafond, murs, dehorsLoin, dehorsPres, suspension };
+}
+
+/** Le chêne scanné, désaturé d'un quart (ses bruns sortaient orange sous la lumière de la pièce). */
+function cheneDesature(rep: [number, number]) {
+  const img = imageScannee("parquet-chene-couleur");
+  if (!img) return null;
+  const toile = document.createElement("canvas");
+  toile.width = img.naturalWidth || img.width;
+  toile.height = img.naturalHeight || img.height;
+  const g = toile.getContext("2d")!;
+  g.drawImage(img, 0, 0);
+  const d = g.getImageData(0, 0, toile.width, toile.height);
+  const px = d.data;
+  for (let i = 0; i < px.length; i += 4) {
+    const gris = 0.3 * px[i] + 0.59 * px[i + 1] + 0.11 * px[i + 2];
+    px[i] = gris + (px[i] - gris) * 0.75;
+    px[i + 1] = gris + (px[i + 1] - gris) * 0.75;
+    px[i + 2] = gris + (px[i + 2] - gris) * 0.75;
+  }
+  g.putImageData(d, 0, 0);
+  const t = new THREE.CanvasTexture(toile);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(...rep);
+  t.rotation = Math.PI / 2;
+  t.anisotropy = 8;
+  return t;
 }

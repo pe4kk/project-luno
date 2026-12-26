@@ -115,6 +115,37 @@ export function cuireOmbres(scene: THREE.Scene, sol: THREE.Mesh, plafond: THREE.
     m.needsUpdate = true;
   }
 
+  // Dessous des planches de la bibliothèque (elle est fondue en un seul maillage par matière :
+  // on retrouve chaque planche par ses faces tournées vers le bas, regroupées par hauteur).
+  const dessous: THREE.Box3[] = [];
+  for (const groupe of scene.children) {
+    if (groupe.userData.id !== "bibliotheque") continue;
+    const parHauteur = new Map<number, THREE.Box3>();
+    const a = new THREE.Vector3(), bq = new THREE.Vector3(), cq = new THREE.Vector3(), nf = new THREE.Vector3();
+    groupe.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh) return;
+      const pos = m.geometry.getAttribute("position");
+      const idx = m.geometry.getIndex();
+      const nb = idx ? idx.count : pos.count;
+      for (let i = 0; i < nb; i += 3) {
+        const [i0, i1, i2] = idx ? [idx.getX(i), idx.getX(i + 1), idx.getX(i + 2)] : [i, i + 1, i + 2];
+        a.fromBufferAttribute(pos, i0).applyMatrix4(m.matrixWorld);
+        bq.fromBufferAttribute(pos, i1).applyMatrix4(m.matrixWorld);
+        cq.fromBufferAttribute(pos, i2).applyMatrix4(m.matrixWorld);
+        nf.subVectors(cq, bq).cross(a.clone().sub(bq)).normalize();
+        if (Math.abs(nf.y) < 0.97 || a.y < 0.2) continue;
+        // Face horizontale : vers le bas si la normale (sens trigonométrique) descend
+        if (nf.y > 0) continue;
+        const cle = Math.round(a.y * 100);
+        const boite = parHauteur.get(cle) ?? new THREE.Box3();
+        boite.expandByPoint(a).expandByPoint(bq).expandByPoint(cq);
+        parHauteur.set(cle, boite);
+      }
+    });
+    dessous.push(...parHauteur.values());
+  }
+
   // ——— Murs ———
   for (const mur of murs) {
     const w = mur.largeur;
@@ -144,6 +175,35 @@ export function cuireOmbres(scene: THREE.Scene, sol: THREE.Mesh, plafond: THREE.
       const flou = 0.05 + Math.max(0, proche);
       tache(g, s0, h - b.max.y, s1 - s0, haut, flou, force);
       tache(g, s0, h - b.min.y - haut * 0.4, s1 - s0, haut * 0.4, flou, force);
+    }
+    // Ombre portée douce sur le mur, vers la porte (la lumière vient de la fenêtre, en haut) :
+    // sous chaque planche de la bibliothèque, et derrière la plante (depuis_lit, biblio_gone).
+    const versPorte = (q: THREE.Vector3) => mur.abscisse(q.clone().setZ(q.z + 0.08)) - mur.abscisse(q);
+    for (const b of dessous) {
+      const lx = b.max.x - b.min.x;
+      const lz = b.max.z - b.min.z;
+      if (Math.min(lx, lz) < 0.12) continue;
+      const proche = n.x !== 0 ? (n.x > 0 ? b.min.x : l - b.max.x) : n.z > 0 ? b.min.z : p - b.max.z;
+      if (proche > 0.35 || proche < -0.01) continue;
+      const coins = [new THREE.Vector3(b.min.x, 0, b.min.z), new THREE.Vector3(b.max.x, 0, b.max.z)].map((q) => mur.abscisse(q));
+      const s0 = Math.min(...coins) + versPorte(b.min);
+      const s1 = Math.max(...coins) + versPorte(b.min);
+      tache(g, s0, h - b.min.y, s1 - s0, 0.12, 0.08, 0.5 * (1 - proche / 0.35) + 0.25);
+    }
+    {
+      const plante = objets.find((o) => o.id === "plante");
+      if (plante) {
+        const b = plante.b;
+        const proche = n.x !== 0 ? (n.x > 0 ? b.min.x : l - b.max.x) : n.z > 0 ? b.min.z : p - b.max.z;
+        if (proche < 0.3 && proche > -0.01) {
+          const coins = [new THREE.Vector3(b.min.x, 0, b.min.z), new THREE.Vector3(b.max.x, 0, b.max.z)].map((q) => mur.abscisse(q));
+          const s0 = Math.min(...coins) + versPorte(b.min) * 1.5;
+          const s1 = Math.max(...coins) + versPorte(b.min) * 1.5;
+          // Feuillage : tache ronde et floue de 25 cm ; pot : plus nette, en bas
+          tache(g, s0, h - b.max.y + 0.02, s1 - s0, (b.max.y - b.min.y) * 0.6, 0.12, 0.3);
+          tache(g, s0 + (s1 - s0) * 0.2, h - b.min.y - 0.14, (s1 - s0) * 0.6, 0.14, 0.05, 0.25);
+        }
+      }
     }
     const m = mur.mesh.material as THREE.MeshStandardMaterial;
     const ao = enTexture(c);
