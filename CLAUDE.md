@@ -784,7 +784,10 @@ fiches de révision ; le slider règle la longueur de la fiche.
     en papier à nervures), `chambre-bureau.ts`, `chambre-bibliotheque.ts`, `chambre-lit.ts` (armoire à miroir
     `Reflector`, lit, table de chevet en bois et osier), `chambre-ao.ts` (ombres de contact cuites : sol, murs,
     plafond, et voile d'ombre sous chaque objet posé sur un plateau ou une étagère). Les affaires de passage (sacs,
-    vêtements par terre) sont retirées exprès (demandé). **Lumière de ciel couvert** (comme ses photos) : projecteur
+    vêtements par terre) sont retirées exprès (demandé). **Chambre rangée et propre** (demandé le 2026-12-26 : « faut
+    que ça donne envie de réviser ») : lit fait, oreiller entier dans sa taie, piles nettes, livres droits, plante saine,
+    câbles rangés, ni poussière ni usure ; on garde tous les objets (ce sont les lieux), rangés comme après un rangement,
+    pas en catalogue. Les juges prennent les photos pour la forme et la matière, pas pour l'état. **Lumière de ciel couvert** (comme ses photos) : projecteur
     doux placé dehors au-dessus de la fenêtre (ombres des objets seulement, calculées une fois ; les murs et rideaux
     n'en portent pas, sinon la fenêtre fait une tache nette de soleil), lumière rectangulaire de la vitre, puis
     **lumière indirecte** par une grille de sondes `LightProbeGridWebGL` cuite quelques sondes par image (2 passages,

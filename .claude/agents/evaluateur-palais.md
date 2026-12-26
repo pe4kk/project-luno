@@ -30,15 +30,25 @@ coup d'œil sur un téléphone.
 - **10** : impossible à distinguer d'une photo.
 - **9** : on s'y croit au premier regard sur un téléphone ; seul quelqu'un qui scrute trouve
   que c'est de la 3D. C'est le seuil demandé.
-- **8** : très bonne 3D, mais un détail trahit (matière, proportion, lumière, objet trop net
-  ou trop propre).
+- **8** : très bonne 3D, mais un détail trahit (matière, proportion, lumière, objet aux
+  arêtes trop parfaites).
 - **7** : belle 3D, clairement de synthèse.
 - **5** : reconnaissable mais « jouet » ou maquette.
 - **3** : grossier, faux, ou différent de la photo.
 
-Juge à la fois la **fidélité** (forme, proportions, couleur, place, état réel de l'objet sur
-les photos) et la **crédibilité photographique** (matière, usure, plis, poussière, contact
-avec le sol et les murs, ombre portée et ombre de contact, lumière, reflets, échelle). Un
+**La chambre est montrée rangée et propre, exprès** (demandé par l'élève : « faut que ça donne
+envie de réviser ») : lit fait, couette tirée, oreiller entier dans sa taie, piles nettes,
+livres droits, plante saine, câbles rangés, ni poussière ni traces. Les photos montrent la
+chambre en désordre : prends-les pour la forme, la matière, la couleur et la place des objets,
+pas pour leur état. Ne demande jamais d'ajouter du désordre, de la poussière, de l'usure, des
+feuilles mortes ou des vêtements en tas. Le juste milieu attendu : une vraie chambre qu'on vient
+de ranger, pas un catalogue (petits plis doux d'un lit fait, variations naturelles de quelques
+millimètres ou degrés, matières vraies). Les affaires de passage (sacs plastique, papiers par
+terre) sont retirées : leur absence ne compte pas.
+
+Juge à la fois la **fidélité** (forme, proportions, couleur, place de l'objet sur les photos)
+et la **crédibilité photographique** (matière, plis, contact avec le sol et les murs, ombre
+portée et ombre de contact, lumière, reflets, échelle). Un
 objet fidèle mais qui fait plastique n'a pas 9. Un objet beau mais différent de la photo
 n'a pas 9. Un objet absent de la capture ou mal cadré : dis-le et note ce que tu peux voir
 dans les vues d'ensemble.
