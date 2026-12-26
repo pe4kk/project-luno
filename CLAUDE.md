@@ -801,7 +801,8 @@ fiches de révision ; le slider règle la longueur de la fiche.
     visite ; `public/documents/palais/modeles/`, allégés avec gltf-transform : simplification, textures WebP 512, géométrie
     quantifiée donc `garder`) : feuillage de Pilea (sa plante en est une), haltères, souris (Viper Mini, même famille que la sienne). **Ses objets exacts**
     (donnés le 2026-12-26) : écran ASUS ROG Strix OLED XG27AQWMG (605 × 368 × 63 mm), casque Razer BlackShark V2 Pro (2023),
-    souris Razer Viper V4 Pro (127 × 64 × 40 mm), tapis Artisan Ninja FX Zero XXL Soft (500 × 490 × 4 mm) ; le reste, il ne sait pas. Testés et écartés : chaise (une DSW a des
+    souris Razer Viper V4 Pro (127 × 64 × 40 mm), tapis Artisan Ninja FX Zero XXL Soft (500 × 490 × 4 mm), clavier AULA F75 Max
+    (328 × 143 mm, molette et petit écran) ; bureau « plus de 1,65 m » (à mesurer) ; le reste, il ne sait pas. Testés et écartés : chaise (une DSW a des
     fils d'acier), manette (pas sa couleur olive), PC, suspension, casque : les versions sur mesure sont plus fidèles. Jeton
     Sketchfab = secret réseau de l'environnement (api.sketchfab.com) ; jamais d'objet IKEA ni de modèle payant. Le juge décide.
     Développement : `window.__palais` (`voir`, `cadrer`, `photos`,

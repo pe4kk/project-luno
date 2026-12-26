@@ -700,13 +700,16 @@ export function construireBureau(scene: THREE.Scene) {
   lueurEcran.position.set(1.2, yDalle, 0.5);
   ecran.add(lueurEcran);
 
-  // ——— Clavier 75 % : boîtier anthracite au chant poli, touches gris foncé aux légendes blanches
-  // imprimées sur le devant (pc_caisse en gros plan), rétroéclairage bleuté ———
+  // ——— Clavier AULA F75 Max (donné par l'élève) : 75 %, 328 × 143 mm, 20 mm devant, molette
+  // en métal et petit écran TFT en haut à droite. Boîtier anthracite au chant poli, touches gris
+  // foncé aux légendes blanches imprimées sur le devant (pc_caisse), rétroéclairage bleuté ———
   const clavier = objet(scene, "clavier");
-  const k0x = 1.06;
-  const k0z = 0.338;
-  const kL = 0.322;
-  const kP = 0.135;
+  const k0x = 1.054;
+  const k0z = 0.334;
+  const kL = 0.328;
+  const kP = 0.143;
+  const margeX = (kL - 16 * 0.0192) / 2;
+  const margeZ = (kP - (6 * 0.0192 * 1.02 + 0.004)) / 2;
   arrondi(clavier, [k0x, k0x + kL], [Y, Y + 0.02], [k0z, k0z + kP], 0.005, mat("#232428", { roughness: 0.42, metalness: 0.55 }), true, 3);
   // Chanfrein poli du haut du boîtier : il accroche la lumière (liseré gris clair sur pc_caisse)
   {
@@ -719,7 +722,6 @@ export function construireBureau(scene: THREE.Scene) {
     pave(clavier, [k0x + kL - 0.0015 - e, k0x + kL - 0.0015], [yb, yb + 0.0008], [k0z + 0.003, k0z + kP - 0.003], poli, false);
   }
   // Plaque lumineuse : on la voit entre les touches
-  pave(clavier, [k0x + 0.007, k0x + kL - 0.007], [Y + 0.0199, Y + 0.0202], [k0z + 0.006, k0z + kP - 0.006], new THREE.MeshBasicMaterial({ color: "#6fb4f2", toneMapped: false }), false);
   {
     const u = 0.0192;
     const ecartT = 0.0024;
@@ -752,8 +754,8 @@ export function construireBureau(scene: THREE.Scene) {
     type Touche = { x0: number; x1: number; z0: number; z1: number; hAr: number; hAv: number; nom: string };
     const touches: Touche[] = [];
     rangs.forEach((rang, r) => {
-      let x = k0x + 0.008;
-      const z = k0z + 0.009 + r * u * 1.02 + (r > 0 ? 0.004 : 0);
+      let x = k0x + margeX;
+      const z = k0z + margeZ + r * u * 1.02 + (r > 0 ? 0.004 : 0);
       let n = 0;
       rang.forEach((largeur, i) => {
         if (largeur === 0.25) {
@@ -767,6 +769,44 @@ export function construireBureau(scene: THREE.Scene) {
         x += largeur * u;
       });
     });
+    // Rétroéclairage : pas une plaque bleue unie, mais la lumière qui fuit autour de chaque touche
+    // (vive au ras des touches, sombre dans les grands espaces).
+    {
+      const ax0 = k0x + 0.007;
+      const az0 = k0z + 0.006;
+      const aL = kL - 0.014;
+      const aP = kP - 0.012;
+      const W = 640;
+      const H = Math.round((W * aP) / aL);
+      const lueur = texture(W, H, (g) => {
+        g.fillStyle = "#0c1219";
+        g.fillRect(0, 0, W, H);
+        g.globalCompositeOperation = "lighter";
+        for (const t of touches) {
+          const cx = (((t.x0 + t.x1) / 2 - ax0) / aL) * W;
+          const cy = (((t.z0 + t.z1) / 2 - az0) / aP) * H;
+          const rx = ((t.x1 - t.x0) / aL) * W;
+          const ry = ((t.z1 - t.z0) / aP) * H;
+          const r = Math.max(rx, ry) * 0.62;
+          const d = g.createRadialGradient(cx, cy, 0, cx, cy, r);
+          d.addColorStop(0, "rgba(70,140,215,0.85)");
+          d.addColorStop(0.75, "rgba(55,115,190,0.55)");
+          d.addColorStop(1, "rgba(30,60,110,0)");
+          g.fillStyle = d;
+          g.save();
+          g.translate(cx, cy);
+          g.scale(rx / Math.max(rx, ry), ry / Math.max(rx, ry));
+          g.translate(-cx, -cy);
+          g.beginPath();
+          g.arc(cx, cy, r, 0, Math.PI * 2);
+          g.fill();
+          g.restore();
+        }
+      });
+      const plaque = new THREE.PlaneGeometry(aL, aP);
+      plaque.rotateX(-Math.PI / 2);
+      maille(clavier, plaque, new THREE.MeshBasicMaterial({ map: lueur, toneMapped: false }), [ax0 + aL / 2, Y + 0.0201, az0 + aP / 2], undefined, false);
+    }
     const y0 = Y + 0.0205;
     const retrait = 0.0019;
     const chanfrein = 0.0008;
@@ -803,7 +843,7 @@ export function construireBureau(scene: THREE.Scene) {
       const I = anneauDe(retrait + chanfrein, 0.00001);
       const cx = (t.x0 + t.x1) / 2;
       const cz = (t.z0 + t.z1) / 2;
-      const C = V(cx, hauteur(t, cz) - 0.0003, cz);
+      const C = V(cx, hauteur(t, cz), cz);
       const centre = V(cx, y0 + 0.004, cz);
       for (let k = 0; k < 4; k++) {
         const k2 = (k + 1) % 4;
@@ -871,7 +911,29 @@ export function construireBureau(scene: THREE.Scene) {
       }
     }
     molette.computeVertexNormals();
-    maille(clavier, molette, mat("#c9ccd0", { metalness: 0.85, roughness: 0.3 }), [k0x + 0.305, Y + 0.0285, k0z + 0.0185]);
+    maille(clavier, molette, mat("#c9ccd0", { metalness: 0.85, roughness: 0.3 }), [k0x + margeX + 15.5 * 0.0192, Y + 0.0285, k0z + margeZ + 0.0096]);
+    // Petit écran TFT à gauche de la molette (batterie et mode de connexion), dans un cadre noir
+    {
+      const ex = k0x + margeX + 14.5 * 0.0192;
+      const ez = k0z + margeZ + 0.0096;
+      const ecranTft = texture(96, 64, (g, W, H) => {
+        g.fillStyle = "#05070a";
+        g.fillRect(0, 0, W, H);
+        g.strokeStyle = "#7fd3ff";
+        g.lineWidth = 3;
+        g.strokeRect(22, 20, 44, 22);
+        g.fillStyle = "#7fd3ff";
+        g.fillRect(66, 26, 5, 10);
+        g.fillRect(26, 24, 36, 14);
+        g.font = "bold 13px sans-serif";
+        g.textAlign = "center";
+        g.fillText("100%", W / 2, 58);
+      });
+      arrondi(clavier, [ex - 0.0098, ex + 0.0098], [Y + 0.0205, Y + 0.0245], [ez - 0.0082, ez + 0.0082], 0.0015, mat("#0d0e10", { roughness: 0.25 }), false, 2);
+      const vitre = new THREE.PlaneGeometry(0.0166, 0.0124);
+      vitre.rotateX(-Math.PI / 2);
+      maille(clavier, vitre, new THREE.MeshStandardMaterial({ color: "#0b0c0e", emissive: "#ffffff", emissiveMap: ecranTft, emissiveIntensity: 0.55, roughness: 0.12 }), [ex, Y + 0.0247, ez]);
+    }
     // Câble USB-C qui part derrière le bureau
     tube(clavier, [
       [k0x + 0.05, Y + 0.012, k0z - 0.002],
