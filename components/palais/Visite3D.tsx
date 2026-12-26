@@ -8,6 +8,7 @@ import { RectAreaLightUniformsLib } from "three/examples/jsm/lights/RectAreaLigh
 import { LightProbeGridWebGL } from "three/examples/jsm/lighting/LightProbeGridWebGL.js";
 import { Expand, Footprints, Maximize2, Rotate3d, Shrink, X } from "lucide-react";
 import { useSynchro } from "@/lib/synchro";
+import { lienFichier } from "@/lib/liens";
 import { construireChambre, OBJETS, PIECE } from "./scene-chambre";
 import { FENETRE } from "./chambre-structure";
 import { appliquerPhotos, chargerPhotos } from "./photos";
@@ -27,6 +28,27 @@ const ENTREE: Vue = {
   cible: new THREE.Vector3(0.62, YEUX, PIECE.p - 0.38).add(new THREE.Vector3(0.6, -0.48, -2.7).normalize().multiplyScalar(0.05)),
 };
 type Mode = "ensemble" | "dedans";
+
+/** Lumière indirecte calculée d'avance (grille de sondes : harmoniques sphériques, demi-flottants). */
+type LumiereCuite = { res: [number, number, number]; profondeur: number; donnees: Uint16Array };
+
+/** Lit `lumiere.json` (refait par `__palais.exporterLumiere()` après un changement de la pièce). */
+async function chargerLumiere(): Promise<LumiereCuite | null> {
+  try {
+    const r = await fetch(lienFichier("documents/palais/lumiere.json"));
+    if (!r.ok) return null;
+    const j = (await r.json()) as { v: number; res: [number, number, number]; profondeur: number; donnees: string };
+    if (j.v !== 1) return null;
+    const binaire = atob(j.donnees);
+    const octets = new Uint8Array(binaire.length);
+    for (let i = 0; i < binaire.length; i++) octets[i] = binaire.charCodeAt(i);
+    const donnees = new Uint16Array(octets.buffer);
+    if (donnees.length !== j.res[0] * j.res[1] * j.profondeur * 4) return null;
+    return { res: j.res, profondeur: j.profondeur, donnees };
+  } catch {
+    return null;
+  }
+}
 
 const lisse = (t: number) => 1 - Math.pow(1 - t, 3);
 
@@ -52,8 +74,15 @@ export function Visite3D() {
     // indirecte est calculée une fois, sur les vraies couleurs.
     let annule = false;
     let nettoyer: (() => void) | undefined;
-    Promise.all([prechargerMatieres(), prechargerModeles()]).finally(() => {
-      if (!annule) nettoyer = demarrer(el);
+    let lumiere: LumiereCuite | null = null;
+    Promise.all([
+      prechargerMatieres(),
+      prechargerModeles(),
+      chargerLumiere().then((l) => {
+        lumiere = l;
+      }),
+    ]).finally(() => {
+      if (!annule) nettoyer = demarrer(el, lumiere);
     });
     return () => {
       annule = true;
@@ -107,7 +136,7 @@ export function Visite3D() {
   }, [pleinEcran]);
 
   /** Construit la scène dans `el` ; rend la fonction qui la défait. */
-  function demarrer(el: HTMLDivElement) {
+  function demarrer(el: HTMLDivElement, lumiereCuite: LumiereCuite | null) {
     const telephone = window.matchMedia("(pointer: coarse)").matches;
 
     const rendu = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
@@ -337,13 +366,16 @@ export function Visite3D() {
     // dans la grille (une marge positive laissait des bandes grises de 12 cm dans les angles).
     // Les sondes, au centre de leur case, restent loin des murs.
     const marge = -0.02;
+    // `?cuisson=refaire` (développement) : on recalcule au lieu de lire le fichier, pour le refaire.
+    const refaire = process.env.NODE_ENV !== "production" && location.search.includes("cuisson=refaire");
+    const cuite = refaire ? null : lumiereCuite;
     const grille = new LightProbeGridWebGL(
       PIECE.l - 2 * marge,
       PIECE.h - 2 * marge,
       PIECE.p - 2 * marge,
-      telephone ? 4 : 5,
-      telephone ? 3 : 4,
-      telephone ? 5 : 7,
+      cuite ? cuite.res[0] : telephone ? 4 : 5,
+      cuite ? cuite.res[1] : telephone ? 3 : 4,
+      cuite ? cuite.res[2] : telephone ? 5 : 7,
     );
     grille.position.set(PIECE.l / 2, PIECE.h / 2, PIECE.p / 2);
     // Lumière rebondie plus faible que la directe : le fond de la pièce reste sombre, comme sur les photos.
@@ -354,7 +386,21 @@ export function Visite3D() {
     let cuisson: { passe: number; sonde: number } | null = null;
     // `?cuisson=0` (développement) : pas de lumière indirecte, pour des captures rapides.
     const sansCuisson = process.env.NODE_ENV !== "production" && location.search.includes("cuisson=0");
-    if (peutCuire && !sansCuisson) {
+    // Lumière déjà calculée (fichier livré avec le site) : rien à cuire sur le téléphone. La cuisson
+    // redessinait la pièce des centaines de fois et figeait l'iPhone pendant environ une minute.
+    let dejaCuite = false;
+    if (cuite && peutCuire && !sansCuisson) {
+      const atlas = new THREE.Data3DTexture(cuite.donnees, cuite.res[0], cuite.res[1], cuite.profondeur);
+      atlas.format = THREE.RGBAFormat;
+      atlas.type = THREE.HalfFloatType;
+      atlas.minFilter = atlas.magFilter = THREE.LinearFilter;
+      atlas.generateMipmaps = false;
+      atlas.unpackAlignment = 1;
+      atlas.needsUpdate = true;
+      grille.texture = atlas;
+      scene.add(grille);
+      dejaCuite = true;
+    } else if (peutCuire && !sansCuisson) {
       scene.add(grille);
       cuisson = { passe: 0, sonde: 0 };
       setLumiere(0);
@@ -433,6 +479,12 @@ export function Visite3D() {
       refleterLocalement();
       demander();
     };
+    if (dejaCuite) {
+      // État final d'emblée : comme à la fin d'une cuisson.
+      scene.remove(ambiance);
+      scene.environmentIntensity = ENV_FINAL;
+      grille.visible = true;
+    }
     refleter();
     const cuire = () => {
       if (!cuisson) return;
@@ -650,7 +702,45 @@ export function Visite3D() {
           demander();
         },
         infos: () => rendu.info.render,
+        /** Programmes compilés et textures (taille, matériaux) : ce qui coûte au chargement. */
+        stats: () => {
+          const textures = new Map<THREE.Texture, string[]>();
+          const materiaux = new Set<THREE.Material>();
+          scene.traverse((o) => {
+            const m = (o as THREE.Mesh).material;
+            if (!m) return;
+            for (const x of Array.isArray(m) ? m : [m]) {
+              materiaux.add(x);
+              for (const v of Object.values(x)) if (v instanceof THREE.Texture) textures.set(v, [...(textures.get(v) ?? []), x.type]);
+            }
+          });
+          const liste = [...textures].map(([t, ms]) => {
+            const im = t.image as { width?: number; height?: number } | null;
+            return { l: im?.width ?? 0, h: im?.height ?? 0, nom: t.name, mats: ms.length, type: ms[0] };
+          });
+          return { programmes: rendu.info.programs?.length ?? 0, materiaux: materiaux.size, textures: liste, memoire: rendu.info.memory };
+        },
         exposition: () => ({ valeur: rendu.toneMappingExposure, vitre: partDeLaVitre() }),
+        /** Lumière indirecte calculée, à enregistrer dans public/documents/palais/lumiere.json. */
+        exporterLumiere: () => {
+          if (cuisson || dejaCuite) return null;
+          const rt = (grille as unknown as { _renderTarget: THREE.WebGL3DRenderTarget | null })._renderTarget;
+          if (!rt) return null;
+          const [nx, ny, nz] = [rt.width, rt.height, rt.depth];
+          const tout = new Uint16Array(nx * ny * nz * 4);
+          const couche = new Uint16Array(nx * ny * 4);
+          for (let z = 0; z < nz; z++) {
+            rendu.setRenderTarget(rt, z);
+            rendu.readRenderTargetPixels(rt, 0, 0, nx, ny, couche);
+            tout.set(couche, z * nx * ny * 4);
+          }
+          rendu.setRenderTarget(null);
+          let binaire = "";
+          const octets = new Uint8Array(tout.buffer);
+          for (let i = 0; i < octets.length; i++) binaire += String.fromCharCode(octets[i]);
+          const r = grille.resolution;
+          return { v: 1, res: [r.x, r.y, r.z], profondeur: nz, donnees: btoa(binaire) };
+        },
         /** Boîte englobante de chaque objet, en mètres (vérification des places). */
         boites: () => {
           const r: Record<string, number[]> = {};
