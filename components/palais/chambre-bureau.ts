@@ -19,8 +19,9 @@ import {
   type Trio,
 } from "./outils";
 import { boisMiel, ecranJeu } from "./textures";
+import { avecPhoto } from "./photos";
 
-export const BUREAU = { x0: 0.5, x1: 2.3, z0: 0.06, z1: 0.68, y: 0.752 };
+export const BUREAU = { x0: 0.3, x1: 1.97, z0: 0.06, z1: 0.68, y: 0.752 };
 const Y = BUREAU.y;
 
 /** Boule de papier ou de plastique froissé. */
@@ -76,8 +77,8 @@ export function construireBureau(scene: THREE.Scene) {
       for (const s of [-1, 1]) cylindre(bureau, 0.006, 0.006, 0.012, metal, [c + s * 0.1, 0.406, z], 10, [Math.PI / 2, 0, 0]);
     }
   };
-  treteau(0.78);
-  treteau(2.02);
+  treteau(0.5);
+  treteau(1.62);
 
   // ——— Écran et lampe d'écran ———
   const ecran = objet(scene, "ecran");
@@ -87,7 +88,7 @@ export function construireBureau(scene: THREE.Scene) {
   const dalle = maille(
     ecran,
     new THREE.PlaneGeometry(0.533, 0.3),
-    new THREE.MeshBasicMaterial({ map: ecranJeu(), toneMapped: false, color: "#d8d8d8" }),
+    new THREE.MeshBasicMaterial({ map: avecPhoto(ecranJeu(), "ecran"), toneMapped: false, color: "#d8d8d8" }),
     [1.2, 1.115, 0.2425],
     undefined,
     false,
@@ -173,12 +174,12 @@ export function construireBureau(scene: THREE.Scene) {
     g.font = "italic bold 18px Arial";
     g.fillText("— glide", L - 90, H - 18);
   });
-  arrondi(souris, [1.43, 1.95], [Y, Y + 0.003], [0.19, 0.63], 0.002, new THREE.MeshStandardMaterial({ map: tapisTex, roughness: 0.95 }), false);
-  const corpsSouris = maille(souris, new THREE.SphereGeometry(1, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), mat("#121214", { roughness: 0.35 }), [1.73, Y + 0.003, 0.445]);
+  arrondi(souris, [1.42, 1.78], [Y, Y + 0.003], [0.19, 0.63], 0.002, new THREE.MeshStandardMaterial({ map: tapisTex, roughness: 0.95 }), false);
+  const corpsSouris = maille(souris, new THREE.SphereGeometry(1, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), mat("#121214", { roughness: 0.35 }), [1.62, Y + 0.003, 0.445]);
   corpsSouris.scale.set(0.032, 0.036, 0.061);
   corpsSouris.rotation.y = 0.12;
-  pave(souris, [1.7295, 1.7305], [Y + 0.02, Y + 0.04], [0.39, 0.43], mat("#000000"), false).rotation.y = 0.12;
-  cylindre(souris, 0.008, 0.008, 0.006, mat("#3a3a3e", { roughness: 0.6 }), [1.727, Y + 0.034, 0.41], 16, [0, 0, Math.PI / 2]);
+  pave(souris, [1.6195, 1.6205], [Y + 0.02, Y + 0.04], [0.39, 0.43], mat("#000000"), false).rotation.y = 0.12;
+  cylindre(souris, 0.008, 0.008, 0.006, mat("#3a3a3e", { roughness: 0.6 }), [1.617, Y + 0.034, 0.41], 16, [0, 0, Math.PI / 2]);
 
   // ——— Classeurs, trousse, manette (bout gauche du bureau) ———
   const classeurs = objet(scene, "classeurs");
@@ -190,22 +191,22 @@ export function construireBureau(scene: THREE.Scene) {
     return y0 + ep;
   };
   let y = Y;
-  y = posePlat([0.53, 0.86], [0.1, 0.4], 0.012, y, mat("#5b9be0", { roughness: 0.5 }), 0.05);
-  y = posePlat([0.55, 0.85], [0.11, 0.41], 0.004, y, feuille, -0.08);
-  y = posePlat([0.54, 0.87], [0.12, 0.42], 0.01, y, mat("#3f7fd0", { roughness: 0.5 }), 0.1);
-  y = posePlat([0.56, 0.84], [0.11, 0.39], 0.003, y, feuille, 0.18);
-  posePlat([0.55, 0.9], [0.1, 0.36], 0.008, y, mat("#f3c11f", { roughness: 0.45 }), 0.16);
+  y = posePlat([0.32, 0.65], [0.1, 0.4], 0.012, y, mat("#5b9be0", { roughness: 0.5 }), 0.05);
+  y = posePlat([0.34, 0.64], [0.11, 0.41], 0.004, y, feuille, -0.08);
+  y = posePlat([0.33, 0.66], [0.12, 0.42], 0.01, y, mat("#3f7fd0", { roughness: 0.5 }), 0.1);
+  y = posePlat([0.35, 0.63], [0.11, 0.39], 0.003, y, feuille, 0.18);
+  posePlat([0.34, 0.69], [0.1, 0.36], 0.008, y, mat("#f3c11f", { roughness: 0.45 }), 0.16);
   // Élastique du classeur jaune
-  pave(classeurs, [0.555, 0.9], [y + 0.0081, y + 0.0095], [0.33, 0.335], mat("#1e1e1e"), false).rotation.y = 0.16;
+  pave(classeurs, [0.345, 0.69], [y + 0.0081, y + 0.0095], [0.33, 0.335], mat("#1e1e1e"), false).rotation.y = 0.16;
 
   const trousse = objet(scene, "trousse");
   const rougeTissu = tissu("#c5222f", { roughness: 0.85 });
-  const corpsTrousse = maille(trousse, new THREE.CapsuleGeometry(0.036, 0.15, 8, 20), rougeTissu, [0.84, Y + 0.034, 0.52], [0, 0, Math.PI / 2]);
+  const corpsTrousse = maille(trousse, new THREE.CapsuleGeometry(0.036, 0.15, 8, 20), rougeTissu, [0.7, Y + 0.034, 0.53], [0, 0, Math.PI / 2]);
   corpsTrousse.rotation.y = 0.5;
   corpsTrousse.scale.set(1, 1, 0.85);
   // Fermeture éclair ouverte, stylos qui dépassent
   const fermeture = pave(trousse, [-0.09, 0.09], [0, 0.003], [-0.004, 0.004], mat("#8a8a8a", { metalness: 0.7 }), false);
-  fermeture.position.set(0.84, Y + 0.066, 0.52);
+  fermeture.position.set(0.7, Y + 0.066, 0.53);
   fermeture.rotation.y = 0.5;
   for (const [dx, c] of [
     [0, "#f4f4f4"],
@@ -213,14 +214,15 @@ export function construireBureau(scene: THREE.Scene) {
     [-0.02, "#2f62c9"],
   ] as const) {
     const stylo = cylindre(trousse, 0.0045, 0.0045, 0.06, mat(c, { roughness: 0.4 }), [0, 0, 0], 8);
-    stylo.position.set(0.765 + dx * 0.3, Y + 0.068, 0.565 + dx * 0.5);
+    stylo.position.set(0.625 + dx * 0.3, Y + 0.068, 0.575 + dx * 0.5);
     stylo.rotation.set(0, 0.5, Math.PI / 2 - 0.35);
   }
 
   const manette = objet(scene, "manette");
-  const grisManette = mat("#8f918e", { roughness: 0.5 });
-  const mx = 0.63;
-  const mz = 0.6;
+  // Manette Xbox vert olive (photos du 2026-12-26)
+  const grisManette = mat("#5d6142", { roughness: 0.55 });
+  const mx = 0.9;
+  const mz = 0.57;
   const groupeManette = new THREE.Group();
   groupeManette.position.set(mx, Y, mz);
   groupeManette.rotation.y = -0.35;
@@ -247,15 +249,15 @@ export function construireBureau(scene: THREE.Scene) {
   // ——— Bout droit : carnet, clés, sac plastique, tissu noir, livre ———
   const papiers = objet(scene, "papiers");
   const carnet = pave(papiers, [-0.08, 0.08], [0, 0.009], [-0.05, 0.05], feuille);
-  carnet.position.set(2.0, Y, 0.52);
+  carnet.position.set(1.86, Y, 0.6);
   carnet.rotation.y = -0.1;
   for (let k = 0; k < 5; k++) {
     const trait = pave(papiers, [-0.065, 0.065], [0, 0.0005], [-0.0006, 0.0006], mat("#b9c7dc"), false);
-    trait.position.set(2.0, Y + 0.0095, 0.495 + k * 0.012);
+    trait.position.set(1.86, Y + 0.0095, 0.575 + k * 0.012);
     trait.rotation.y = -0.1;
   }
   const trousseau = new THREE.Group();
-  trousseau.position.set(2.11, Y + 0.002, 0.45);
+  trousseau.position.set(1.71, Y + 0.002, 0.63);
   anneau(trousseau, 0.014, 0.0018, metal, [0, 0, 0]);
   for (let k = 0; k < 4; k++) {
     const cle = new THREE.Group();
@@ -266,11 +268,8 @@ export function construireBureau(scene: THREE.Scene) {
   }
   arrondi(trousseau, [-0.05, -0.016], [0, 0.009], [-0.012, 0.012], 0.005, mat("#2c3d6a", { roughness: 0.6 }));
   papiers.add(trousseau);
-  froisse(papiers, 0.11, mat("#f4f4f2", { roughness: 0.45, transparent: true, opacity: 0.95 }), [2.07, Y + 0.08, 0.17], [1.15, 0.75, 0.9], 0.3);
-  froisse(papiers, 0.07, mat("#ececea", { roughness: 0.45 }), [2.18, Y + 0.12, 0.2], [1, 0.8, 1], 0.3);
-  froisse(papiers, 0.08, noirMat, [1.93, Y + 0.035, 0.22], [1.4, 0.4, 1.1], 0.2);
-  pave(papiers, [1.97, 2.13], [Y, Y + 0.026], [0.27, 0.39], [noir, noir, mat("#3d3a36", { roughness: 0.6 }), noir, feuille, noir]);
-  arrondi(papiers, [2.05, 2.12], [Y, Y + 0.03], [0.6, 0.65], 0.006, mat("#5aa2d8", { roughness: 0.6 }));
+  froisse(papiers, 0.1, mat("#f4f4f2", { roughness: 0.45, transparent: true, opacity: 0.95 }), [1.85, Y + 0.075, 0.41], [1.15, 0.75, 0.9], 0.3);
+  froisse(papiers, 0.08, noirMat, [1.6, Y + 0.035, 0.15], [1.4, 0.4, 1.1], 0.2);
 
   // ——— Lampe boule en papier ———
   const lampe = objet(scene, "lampe");
@@ -286,16 +285,16 @@ export function construireBureau(scene: THREE.Scene) {
       g.fillRect(alea() * L, alea() * H, 2, 1);
     }
   });
-  boule(lampe, 0.135, mat("#ffffff", { map: papier, roughness: 0.95, emissive: "#fff3dc", emissiveIntensity: 0.12 }), [2.18, Y + 0.155, 0.3], undefined, 40);
-  cylindre(lampe, 0.05, 0.06, 0.02, blancLaque, [2.18, Y + 0.01, 0.3], 24);
-  cylindre(lampe, 0.006, 0.006, 0.05, metal, [2.18, Y + 0.035, 0.3], 8);
-  tube(lampe, [[2.2, Y + 0.004, 0.33], [2.25, Y + 0.002, 0.45], [2.29, Y - 0.1, 0.5], [2.27, 0.3, 0.55], [2.2, 0.004, 0.7]], 0.0025, mat("#f2f2f0"));
+  boule(lampe, 0.125, mat("#ffffff", { map: papier, roughness: 0.95, emissive: "#fff3dc", emissiveIntensity: 0.12 }), [1.865, Y + 0.14, 0.2], undefined, 40);
+  cylindre(lampe, 0.05, 0.06, 0.02, blancLaque, [1.865, Y + 0.01, 0.2], 24);
+  cylindre(lampe, 0.006, 0.006, 0.05, metal, [1.865, Y + 0.035, 0.2], 8);
+  tube(lampe, [[1.88, Y + 0.004, 0.23], [1.93, Y + 0.002, 0.3], [1.965, Y - 0.1, 0.34], [1.95, 0.3, 0.45], [1.9, 0.004, 0.62]], 0.0025, mat("#f2f2f0"));
 
   // ——— Chaise : coque rembourrée blanche, pieds en bois ———
   const chaise = objet(scene, "chaise");
   const cuir = mat("#f3f1ec", { roughness: 0.55 });
   const chaiseG = new THREE.Group();
-  chaiseG.position.set(1.47, 0, 1.0);
+  chaiseG.position.set(1.2, 0, 1.0);
   chaiseG.rotation.y = 0.06;
   arrondi(chaiseG, [-0.22, 0.22], [0.43, 0.49], [-0.2, 0.22], 0.03, cuir, true, 4);
   // Dossier courbe : arc vu de dessus, extrudé vers le haut puis incliné
@@ -344,46 +343,74 @@ export function construireBureau(scene: THREE.Scene) {
     return g;
   };
   prise(1.42, 0.8, 0.18, [0, 1, 3]);
-  prise(2.12, 1.04, -0.3, [1]);
+  prise(1.74, 1.02, -0.3, [1]);
   const cableBlanc = mat("#f2f2f0", { roughness: 0.5 });
   const cableNoir = mat("#141416", { roughness: 0.6 });
-  tube(multiprise, [[1.6, 0.02, 0.83], [1.85, 0.012, 0.75], [2.1, 0.01, 0.82], [2.15, 0.01, 1.0]], 0.0035, cableBlanc);
-  tube(multiprise, [[2.28, 0.02, 0.98], [2.33, 0.012, 0.7], [2.33, 0.012, 0.2], [2.3, 0.2, 0.015], [2.29, 0.28, 0.014]], 0.0035, cableBlanc);
+  tube(multiprise, [[1.59, 0.02, 0.84], [1.63, 0.012, 0.94], [1.6, 0.01, 1.01]], 0.0035, cableBlanc);
+  tube(multiprise, [[1.25, 0.02, 0.82], [0.95, 0.012, 0.62], [0.5, 0.012, 0.3], [0.36, 0.2, 0.016], [0.34, 0.28, 0.015]], 0.0035, cableBlanc);
   tube(multiprise, [[1.3, 0.06, 0.79], [1.15, 0.01, 0.65], [0.9, 0.01, 0.55], [0.4, 0.01, 0.55], [0.26, 0.15, 0.4]], 0.004, cableNoir);
   tube(multiprise, [[1.36, 0.06, 0.81], [1.3, 0.02, 0.6], [1.22, 0.2, 0.2], [1.2, Y - 0.04, 0.09], [1.2, Y + 0.02, 0.15]], 0.004, cableNoir);
   tube(multiprise, [[1.46, 0.07, 0.83], [1.55, 0.3, 0.5], [1.4, Y - 0.04, 0.12], [1.3, Y + 0.01, 0.16]], 0.003, cableNoir);
   // Chargeurs bleus par terre
-  arrondi(multiprise, [2.02, 2.09], [0, 0.03], [0.85, 0.89], 0.008, mat("#3b6fd0", { roughness: 0.4 }));
-  arrondi(multiprise, [2.08, 2.13], [0, 0.025], [0.93, 0.97], 0.008, mat("#5a8ee0", { roughness: 0.4 }));
+  arrondi(multiprise, [1.82, 1.89], [0, 0.03], [0.93, 0.97], 0.008, mat("#3b6fd0", { roughness: 0.4 }));
+  arrondi(multiprise, [1.88, 1.93], [0, 0.025], [1.02, 1.06], 0.008, mat("#5a8ee0", { roughness: 0.4 }));
 
   // ——— Poubelle en métal blanc ———
   const poubelle = objet(scene, "poubelle");
   const email = new THREE.MeshStandardMaterial({ color: "#efece6", roughness: 0.3, metalness: 0.25, side: THREE.DoubleSide });
-  maille(poubelle, new THREE.CylinderGeometry(0.13, 0.11, 0.31, 40, 1, true), email, [2.16, 0.155, 0.56]);
-  cylindre(poubelle, 0.11, 0.11, 0.004, email, [2.16, 0.004, 0.56], 40);
-  anneau(poubelle, 0.13, 0.004, email, [2.16, 0.31, 0.56]);
-  froisse(poubelle, 0.07, feuille, [2.13, 0.3, 0.54], [1, 0.8, 1]);
-  froisse(poubelle, 0.06, feuille, [2.2, 0.29, 0.6], [1, 0.9, 1]);
+  maille(poubelle, new THREE.CylinderGeometry(0.13, 0.11, 0.31, 40, 1, true), email, [1.83, 0.155, 0.5]);
+  cylindre(poubelle, 0.11, 0.11, 0.004, email, [1.83, 0.004, 0.5], 40);
+  anneau(poubelle, 0.13, 0.004, email, [1.83, 0.31, 0.5]);
+  froisse(poubelle, 0.07, feuille, [1.8, 0.3, 0.48], [1, 0.8, 1]);
+  froisse(poubelle, 0.06, feuille, [1.87, 0.29, 0.54], [1, 0.9, 1]);
   const feuilleDebout = pave(poubelle, [-0.07, 0.07], [0, 0.18], [-0.001, 0.001], feuille);
-  feuilleDebout.position.set(2.16, 0.24, 0.52);
+  feuilleDebout.position.set(1.83, 0.24, 0.46);
   feuilleDebout.rotation.set(0.25, 0.4, 0.1);
 
-  // ——— Sac à dos noir, couché par terre ———
+  // ——— Sac à dos noir, debout par terre entre la caisse et la chaise ———
   const sac = objet(scene, "sac");
   const nylon = tissu("#16171b", { roughness: 0.75, sheen: 0.4 });
+  const pose = new THREE.Group();
+  pose.position.set(0.62, 0, 1.12);
+  pose.rotation.y = 1.25;
   const sacG = new THREE.Group();
-  sacG.position.set(0.92, 0, 1.26);
-  sacG.rotation.y = 0.55;
+  // Modelé couché (dos en bas, haut vers -z), puis redressé et un peu penché en arrière.
+  sacG.rotation.x = -Math.PI / 2 + 0.14;
+  sacG.position.y = 0.215;
   arrondi(sacG, [-0.16, 0.16], [0, 0.13], [-0.22, 0.22], 0.055, nylon, true, 3);
   arrondi(sacG, [-0.12, 0.12], [0.1, 0.165], [-0.04, 0.17], 0.03, nylon, true, 3);
   pave(sacG, [-0.11, 0.11], [0.166, 0.168], [0.12, 0.124], mat("#7a7c80", { metalness: 0.5 }), false);
   pave(sacG, [-0.15, 0.15], [0.131, 0.133], [-0.2, -0.196], mat("#7a7c80", { metalness: 0.5 }), false);
   // Poignée et bretelles
-  tube(sacG, [[-0.03, 0.06, -0.22], [0, 0.09, -0.26], [0.03, 0.06, -0.22]], 0.008, nylon);
-  for (const s of [-1, 1]) tube(sacG, [[s * 0.07, 0.01, -0.2], [s * 0.12, 0.01, -0.3], [s * 0.15, 0.008, -0.05], [s * 0.1, 0.01, 0.18]], 0.014, nylon);
-  tube(sacG, [[0.1, 0.01, 0.2], [0.2, 0.005, 0.35], [0.45, 0.004, 0.42], [0.55, 0.004, 0.36]], 0.005, noirMat);
+  tube(sacG, [[-0.03, 0.06, 0.22], [0, 0.08, 0.26], [0.03, 0.06, 0.22]], 0.008, nylon);
+  for (const s of [-1, 1]) tube(sacG, [[s * 0.07, -0.005, 0.18], [s * 0.12, -0.03, 0.05], [s * 0.13, -0.035, -0.1], [s * 0.1, -0.01, -0.2]], 0.014, nylon);
   pave(sacG, [-0.04, 0.04], [0.131, 0.1325], [0.0, 0.05], mat("#bfbfbf", { roughness: 0.6 }), false);
-  sac.add(sacG);
+  pose.add(sacG);
+  sac.add(pose);
+
+  // ——— Casque à micro et boîtier d'écouteurs ———
+  const casque = objet(scene, "casque");
+  {
+    const noirCasque = mat("#151517", { roughness: 0.45 });
+    const coussin = tissu("#1d1d20", { roughness: 0.95 });
+    const g = new THREE.Group();
+    g.position.set(0.82, Y, 0.32);
+    g.rotation.y = 0.5;
+    // Posé à plat : deux oreillettes, l'arceau entre elles
+    for (const s of [-1, 1]) {
+      cylindre(g, 0.048, 0.05, 0.03, noirCasque, [s * 0.085, 0.015, 0], 28);
+      cylindre(g, 0.04, 0.042, 0.012, coussin, [s * 0.085, 0.036, 0], 28);
+    }
+    tube(g, [[-0.085, 0.03, -0.045], [-0.05, 0.06, -0.09], [0, 0.07, -0.1], [0.05, 0.06, -0.09], [0.085, 0.03, -0.045]], 0.009, noirCasque, 24);
+    // Micro sur tige
+    tube(g, [[-0.11, 0.02, 0.02], [-0.15, 0.025, 0.08], [-0.13, 0.03, 0.14]], 0.0035, noirCasque, 16);
+    boule(g, 0.011, mat("#222225", { roughness: 0.9 }), [-0.13, 0.03, 0.145]);
+    casque.add(g);
+    // Boîtier blanc des écouteurs
+    const boitier = arrondi(casque, [-0.025, 0.025], [0, 0.021], [-0.031, 0.031], 0.01, mat("#f7f7f5", { roughness: 0.25 }));
+    boitier.position.set(1.0, Y, 0.6);
+    boitier.rotation.y = 0.3;
+  }
 
   // ——— Tour de l'ordinateur (ventilateurs violets vers la porte) ———
   const pc = objet(scene, "pc");

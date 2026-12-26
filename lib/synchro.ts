@@ -269,5 +269,7 @@ export async function seConnecter(email: string, motDePasse: string, nouveau: bo
 /** Déconnecte ce navigateur ; ses données restent sur l'appareil. */
 export async function seDeconnecter() {
   await supabase().auth.signOut();
+  // Les photos de la chambre (palais mental) gardées dans ce navigateur sont personnelles.
+  if (typeof caches !== "undefined") await caches.delete("luno-palais").catch(() => false);
   ecrireRepere(null);
 }

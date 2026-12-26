@@ -1,8 +1,10 @@
 // Chambre de l'élève reconstruite à partir de sa vidéo et de ses photos (2026-12-26).
-// Aucune photo n'est utilisée : le dépôt est public, tout est dessiné par le code.
+// Aucune photo n'est dans le dépôt (il est public) : tout est dessiné par le code. Quand
+// l'élève est connecté, des images tirées de ses photos (poster, boîtes…) sont lues dans
+// son stockage privé et remplacent les dessins (photos.ts).
 // Repère : x le long du mur de la fenêtre (0 = mur de la bibliothèque), z vers la porte
 // (0 = mur de la fenêtre), y vers le haut. Mesures en mètres, estimées d'après les meubles
-// standard (lit 90 × 200, armoire de 150 cm, bureau sur tréteaux de 180 cm).
+// standard (lit 90 × 200, armoire de 150 cm) : la pièce fait environ 2,65 × 3,6 m.
 // Chaque coin a son fichier : chambre-structure, chambre-bureau, chambre-bibliotheque,
 // chambre-lit ; outils.ts et textures.ts sont communs.
 import * as THREE from "three";
@@ -20,9 +22,8 @@ export type ObjetPalais = { id: string; nom: string; detail: string };
 
 /** Les lieux du parcours, dans l'ordre : on part de la porte et on fait le tour de la chambre. */
 export const OBJETS: ObjetPalais[] = [
-  { id: "porte", nom: "La porte", detail: "Blanche, charnières côté bibliothèque, butée ronde au sol." },
-  { id: "feuille", nom: "La feuille quadrillée", detail: "Par terre, au pied du meuble en osier." },
-  { id: "halteres", nom: "L'haltère", detail: "Couché le long du mur, deux disques noirs." },
+  { id: "porte", nom: "La porte", detail: "Blanche, dans le coin : charnières côté bibliothèque, poignée et serrure de l'autre côté." },
+  { id: "halteres", nom: "Les haltères", detail: "Deux haltères à disques noirs, par terre contre le mur, près de la porte." },
   { id: "elastiques", nom: "Les élastiques", detail: "Vert, rose, violet, emmêlés sur le tapis noir." },
   { id: "poster", nom: "Le poster de Porquerolles", detail: "Une affiche de voyage bleue, cadre blanc." },
   { id: "bibliotheque", nom: "La bibliothèque en escalier", detail: "Blanche, trois rangées en décalé, plus large en haut." },
@@ -42,40 +43,41 @@ export const OBJETS: ObjetPalais[] = [
   { id: "bd", nom: "La BD Résistance", detail: "En bas, avec un tissu turquoise." },
   { id: "cherub", nom: "La série Cherub", detail: "En bas à droite, avec La Voie lactée." },
   { id: "boite-plastique", nom: "La boîte en plastique", detail: "Tout en bas, au bout de la bibliothèque." },
-  { id: "classeur", nom: "La pochette bleu marine", detail: "Appuyée contre la bibliothèque, au-dessus du sac Carrefour." },
-  { id: "sac-courses", nom: "Le sac Carrefour", detail: "Par terre, entre la bibliothèque et la caisse." },
+  { id: "classeur", nom: "La pochette bleu marine", detail: "Appuyée contre le bas de la bibliothèque, côté fenêtre." },
   { id: "caisse", nom: "La caisse de cahiers", detail: "Une caisse en bois dans le coin, pleine de cahiers." },
+  { id: "sac", nom: "Le sac à dos", detail: "Noir, debout par terre entre la caisse et la chaise." },
   { id: "pc", nom: "L'ordinateur", detail: "La tour aux trois ventilateurs violets, la vitre côté bureau." },
-  { id: "fenetre", nom: "La fenêtre", detail: "Deux battants ; en face, les toits en zinc, les lucarnes et les cheminées." },
-  { id: "rideaux", nom: "Les rideaux bleu nuit", detail: "Ils couvrent tout le mur, du plafond au sol." },
-  { id: "radiateur", nom: "Le radiateur", detail: "Sous la fenêtre, derrière le bureau." },
+  { id: "fenetre", nom: "La fenêtre", detail: "Un seul battant, poignée à droite, un panneau fixe en bas ; dehors, les toits en zinc et les cheminées orange." },
+  { id: "rideaux", nom: "Les rideaux bleu nuit", detail: "À œillets : un pan à gauche de la fenêtre, le grand rideau fermé jusqu'à l'armoire." },
   { id: "bureau", nom: "Le bureau", detail: "Un plateau en bois sur deux tréteaux blancs." },
   { id: "classeurs", nom: "Les classeurs jaune et bleus", detail: "Empilés au bout gauche du bureau." },
   { id: "trousse", nom: "La trousse rouge", detail: "À côté des classeurs." },
-  { id: "manette", nom: "La manette", detail: "Grise, au bord du bureau." },
-  { id: "ecran", nom: "L'écran", detail: "Avec sa barre lumineuse, devant la fenêtre." },
+  { id: "casque", nom: "Le casque et les écouteurs", detail: "Un casque noir à micro, posé à plat ; le boîtier blanc des écouteurs devant." },
+  { id: "manette", nom: "La manette", detail: "Une manette Xbox vert olive, au bord du bureau." },
+  { id: "ecran", nom: "L'écran", detail: "Un fond d'écran manga en noir et blanc, la barre lumineuse au-dessus." },
   { id: "clavier", nom: "Le clavier", detail: "Touches claires, rétroéclairé." },
   { id: "souris", nom: "Le tapis et la souris", detail: "Un grand tapis noir à droite du clavier." },
-  { id: "papiers", nom: "Les papiers et les clés", detail: "Un carnet blanc et un trousseau de clés." },
-  { id: "lampe", nom: "La lampe boule", detail: "Une boule en papier, au bout droit du bureau." },
+  { id: "papiers", nom: "Les papiers et les clés", detail: "Un carnet blanc et un trousseau de clés, au bout droit." },
+  { id: "lampe", nom: "La lampe boule", detail: "Une petite boule en papier au bout du bureau, contre l'armoire." },
   { id: "chaise", nom: "La chaise blanche", detail: "Coque blanche, pieds en bois." },
+  { id: "suspension", nom: "La suspension", detail: "Une grosse boule en papier blanc, au milieu du plafond." },
   { id: "multiprise", nom: "La multiprise", detail: "Par terre sous le bureau, interrupteur rouge." },
-  { id: "sac", nom: "Le sac à dos", detail: "Noir, posé par terre à côté de la chaise." },
-  { id: "poubelle", nom: "La poubelle", detail: "Un seau blanc sous le bout du bureau." },
+  { id: "poubelle", nom: "La poubelle", detail: "Un seau blanc sous le bout droit du bureau." },
   { id: "armoire", nom: "L'armoire à miroir", detail: "La porte coulissante reflète toute la chambre." },
   { id: "tiroirs", nom: "Les tiroirs", detail: "Quatre tiroirs à façade vitrée, dans l'armoire." },
-  { id: "penderie", nom: "La penderie", detail: "Les vêtements noirs sur la tringle, la boîte Les Tropéziennes, un cintre par terre." },
-  { id: "lit", nom: "Le lit", detail: "Couette bleu nuit, tête de lit blanche arrondie." },
-  { id: "oreiller", nom: "L'oreiller", detail: "Taie bleu nuit sur un oreiller blanc." },
-  { id: "prises", nom: "Les prises", detail: "Deux prises au mur, à côté de la tête de lit." },
-  { id: "gourde", nom: "La gourde rouge", detail: "Par terre près des prises, un mouchoir froissé à côté." },
-  { id: "vetements", nom: "Les vêtements par terre", detail: "Un tas noir près du lit, et un sac en papier blanc." },
-  { id: "tote-bag", nom: "Le tote bag", detail: "Blanc, gribouillé de rouge, au pied du lit." },
-  { id: "panier", nom: "Le meuble en osier", detail: "Entre le lit et la porte, deux tiroirs tressés." },
+  { id: "penderie", nom: "La penderie", detail: "Pulls noirs et un pull crème sur des cintres blancs, la boîte Les Tropéziennes dessous." },
+  { id: "lit", nom: "Le lit", detail: "Couette bleu nuit, tête et pied de lit blancs arrondis, deux grands tiroirs dessous." },
+  { id: "oreiller", nom: "L'oreiller", detail: "Taie bleu nuit sur un oreiller crème." },
+  { id: "prises", nom: "Les prises", detail: "Deux prises au mur, entre la table de chevet et le lit." },
+  { id: "gourde", nom: "La gourde rouge", detail: "Bouchon noir à anse, par terre à côté des prises." },
+  { id: "chevet", nom: "La table de chevet", detail: "En bois aux coins arrondis, deux tiroirs tressés ; une pile de livres dessus, la tablette dedans." },
+  { id: "interrupteur", nom: "L'interrupteur", detail: "Rond et blanc, entre la porte et la table de chevet." },
 ];
 
 export type Chambre = {
   murs: Murs;
+  /** Le parquet : le toucher, à l'intérieur, fait marcher jusque-là. */
+  sol: THREE.Mesh;
   /** La ville vue de l'intérieur (loin) et, pour la vue d'ensemble, collée à la vitre. */
   dehorsLoin: THREE.Object3D;
   dehorsPres: THREE.Object3D;
@@ -98,8 +100,8 @@ export function construireChambre(scene: THREE.Scene, telephone = false): Chambr
   for (const o of [...scene.children]) if (o.type === "Group") fusionner(o);
 
   const murs: Murs = [
-    { objets: [structure.plafond], normale: new THREE.Vector3(0, -1, 0), point: new THREE.Vector3(0, PIECE.h, 0) },
+    { objets: [structure.plafond, structure.suspension], normale: new THREE.Vector3(0, -1, 0), point: new THREE.Vector3(0, PIECE.h, 0) },
     ...structure.murs.map((m) => ({ objets: [m.groupe, ...m.avec], normale: m.normale, point: m.point })),
   ];
-  return { murs, dehorsLoin: structure.dehorsLoin, dehorsPres: structure.dehorsPres };
+  return { murs, sol: structure.sol, dehorsLoin: structure.dehorsLoin, dehorsPres: structure.dehorsPres };
 }

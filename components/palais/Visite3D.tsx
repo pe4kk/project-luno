@@ -5,14 +5,25 @@ import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { RectAreaLightUniformsLib } from "three/examples/jsm/lights/RectAreaLightUniformsLib.js";
-import { Maximize2, X } from "lucide-react";
+import { LightProbeGridWebGL } from "three/examples/jsm/lighting/LightProbeGridWebGL.js";
+import { Footprints, Maximize2, Rotate3d, X } from "lucide-react";
+import { useSynchro } from "@/lib/synchro";
 import { construireChambre, OBJETS, PIECE } from "./scene-chambre";
+import { appliquerPhotos, chargerPhotos } from "./photos";
 
 type Vue = { camera: THREE.Vector3; cible: THREE.Vector3 };
 const VUE_ENSEMBLE: Vue = {
   camera: new THREE.Vector3(PIECE.l * 0.5, 4.6, PIECE.p + 2.4),
   cible: new THREE.Vector3(PIECE.l * 0.5, 0.3, PIECE.p * 0.48),
 };
+
+/** Debout dans l'embrasure de la porte, on regarde le bureau et la fenêtre. */
+const YEUX = 1.58;
+const ENTREE: Vue = {
+  camera: new THREE.Vector3(0.62, YEUX, 3.22),
+  cible: new THREE.Vector3(0.62, YEUX, 3.22).add(new THREE.Vector3(0.6, -0.48, -2.7).normalize().multiplyScalar(0.05)),
+};
+type Mode = "ensemble" | "dedans";
 
 const lisse = (t: number) => 1 - Math.pow(1 - t, 3);
 
@@ -24,7 +35,9 @@ const lisse = (t: number) => 1 - Math.pow(1 - t, 3);
 export function Visite3D() {
   const hote = useRef<HTMLDivElement>(null);
   const [choisi, setChoisi] = useState<string | null>(null);
-  const api = useRef<{ choisir: (id: string | null) => void } | null>(null);
+  const [mode, setMode] = useState<Mode>("ensemble");
+  const [lumiere, setLumiere] = useState<number | null>(null);
+  const api = useRef<{ choisir: (id: string | null) => void; changerMode: (m: Mode) => void } | null>(null);
 
   useEffect(() => {
     const el = hote.current;
@@ -52,12 +65,15 @@ export function Visite3D() {
     const camera = new THREE.PerspectiveCamera(50, 1, 0.03, 60);
     camera.position.copy(VUE_ENSEMBLE.camera);
 
-    // Lumière du jour : ciel diffus, soleil d'hiver qui entre par la fenêtre, reflet du ciel
-    // sur la vitre (lumière rectangulaire), plafonnier tamisé.
-    scene.add(new THREE.HemisphereLight("#fdf6ee", "#7a5f45", 0.8));
+    // Lumière du jour : soleil d'hiver qui entre par la fenêtre, reflet du ciel sur la vitre
+    // (lumière rectangulaire), plafonnier tamisé. La lumière qui rebondit sur les murs, le
+    // parquet et les meubles est calculée après le premier affichage (grille de sondes) ;
+    // en attendant, un ciel diffus la remplace.
+    const ambiance = new THREE.HemisphereLight("#fdf6ee", "#7a5f45", 0.8);
+    scene.add(ambiance);
     const soleil = new THREE.DirectionalLight("#ffeccc", 2.4);
-    soleil.position.set(0.35, 3.3, -2.4);
-    soleil.target.position.set(1.45, 0, 1.7);
+    soleil.position.set(0.04, 3.3, -2.4);
+    soleil.target.position.set(1.14, 0, 1.7);
     soleil.castShadow = true;
     const taille = telephone ? 2048 : 4096;
     soleil.shadow.mapSize.set(taille, taille);
@@ -68,15 +84,15 @@ export function Visite3D() {
     // Les murs et le plafond projettent leur ombre même quand on les efface (calque 1).
     soleil.shadow.camera.layers.enable(1);
     scene.add(soleil, soleil.target);
-    const ciel = new THREE.RectAreaLight("#dfe9ff", 4.5, 0.8, 1.46);
-    ciel.position.set(0.9, 1.65, 0.02);
-    ciel.lookAt(0.9, 1.3, 2);
+    const ciel = new THREE.RectAreaLight("#dfe9ff", 5.5, 0.46, 1.48);
+    ciel.position.set(0.685, 1.56, 0.03);
+    ciel.lookAt(0.685, 1.25, 2);
     scene.add(ciel);
     const plafonnier = new THREE.PointLight("#fff2e2", 0.35, 6, 1.6);
     plafonnier.position.set(PIECE.l / 2, PIECE.h - 0.25, PIECE.p / 2);
     scene.add(plafonnier);
 
-    const { murs, dehorsLoin, dehorsPres } = construireChambre(scene, telephone);
+    const { murs, sol, dehorsLoin, dehorsPres } = construireChambre(scene, telephone);
 
     const controles = new OrbitControls(camera, rendu.domElement);
     controles.target.copy(VUE_ENSEMBLE.cible);
@@ -87,6 +103,18 @@ export function Visite3D() {
     controles.maxPolarAngle = Math.PI * 0.62;
     controles.screenSpacePanning = true;
     controles.update();
+    let modeActuel: Mode = "ensemble";
+    const regler = (m: Mode) => {
+      const dedans = m === "dedans";
+      controles.enableZoom = !dedans;
+      controles.enablePan = !dedans;
+      controles.minDistance = dedans ? 0.01 : 0.35;
+      controles.maxDistance = dedans ? 0.2 : 8;
+      controles.minPolarAngle = dedans ? Math.PI * 0.12 : 0;
+      controles.maxPolarAngle = dedans ? Math.PI * 0.88 : Math.PI * 0.62;
+      // Une distance d'un écran de haut ferait un tour complet : à l'intérieur, on tourne la tête.
+      controles.rotateSpeed = dedans ? 0.42 : 1;
+    };
 
     // ——— Rendu à la demande ———
     let aRendre = true;
@@ -97,7 +125,7 @@ export function Visite3D() {
       const { clientWidth: w, clientHeight: h } = el;
       rendu.setSize(w, h);
       camera.aspect = w / h;
-      camera.fov = w < h ? 62 : 50;
+      camera.fov = modeActuel === "dedans" ? (w < h ? 78 : 64) : w < h ? 62 : 50;
       camera.updateProjectionMatrix();
       demander();
     };
@@ -130,6 +158,102 @@ export function Visite3D() {
     rendu.shadowMap.needsUpdate = true;
     rendu.compile(scene, camera);
     rendu.render(scene, camera);
+
+    // ——— Lumière qui rebondit : grille de sondes, quelques sondes par image ———
+    // Chaque sonde photographie la pièce autour d'elle (soleil, ciel, murs éclairés) ; un
+    // second passage ajoute un rebond. Résultat : coins et dessous des meubles plus sombres,
+    // reflets chauds du parquet, bleu des rideaux. Sans les extensions nécessaires (vieux
+    // téléphones), on garde le ciel diffus.
+    const gl = rendu.getContext();
+    const peutCuire = Boolean(gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float"));
+    const miroirs: THREE.Object3D[] = [];
+    scene.traverse((o) => {
+      if ((o as unknown as { isReflector?: boolean }).isReflector) miroirs.push(o);
+    });
+    const marge = 0.12;
+    const grille = new LightProbeGridWebGL(
+      PIECE.l - 2 * marge,
+      PIECE.h - 2 * marge,
+      PIECE.p - 2 * marge,
+      telephone ? 4 : 5,
+      telephone ? 3 : 4,
+      telephone ? 5 : 7,
+    );
+    grille.position.set(PIECE.l / 2, PIECE.h / 2, PIECE.p / 2);
+    grille.intensity = 1.0;
+    grille.visible = false;
+    const totalSondes = grille.resolution.x * grille.resolution.y * grille.resolution.z;
+    const PASSES = 2;
+    let cuisson: { passe: number; sonde: number } | null = null;
+    if (peutCuire) {
+      scene.add(grille);
+      cuisson = { passe: 0, sonde: 0 };
+      setLumiere(0);
+    }
+    const ENV_FINAL = 0.16;
+    const cuire = () => {
+      if (!cuisson) return;
+      const parImage = telephone ? 3 : 6;
+      const visibles = scene.children.map((o) => o.visible);
+      ambiance.visible = false;
+      scene.environmentIntensity = ENV_FINAL;
+      for (const m of miroirs) m.visible = false;
+      for (const m of murs) for (const o of m.objets) o.visible = true;
+      dehorsLoin.visible = true;
+      dehorsPres.visible = false;
+      try {
+        const n = Math.min(parImage, totalSondes - cuisson.sonde);
+        grille.bake(rendu, scene, { cubemapSize: 16, near: 0.02, far: 12, bounces: 0, start: cuisson.sonde, count: n, pass: cuisson.passe });
+        cuisson.sonde += n;
+        if (cuisson.sonde >= totalSondes) {
+          cuisson.passe++;
+          cuisson.sonde = 0;
+        }
+      } catch (e) {
+        console.warn("Palais : lumière indirecte impossible", e);
+        cuisson = null;
+        scene.remove(grille);
+        setLumiere(null);
+      }
+      scene.children.forEach((o, i) => (o.visible = visibles[i]));
+      for (const m of miroirs) m.visible = true;
+      if (!cuisson) {
+        ambiance.visible = true;
+        scene.environmentIntensity = 0.42;
+        return;
+      }
+      if (cuisson.passe >= PASSES) {
+        cuisson = null;
+        scene.remove(ambiance);
+        scene.environmentIntensity = ENV_FINAL;
+        grille.visible = true;
+        setLumiere(null);
+      } else {
+        ambiance.visible = true;
+        scene.environmentIntensity = 0.42;
+        setLumiere(Math.round(((cuisson.passe * totalSondes + cuisson.sonde) / (PASSES * totalSondes)) * 100));
+      }
+      // Les ombres ont été recalculées pendant la cuisson, tous les murs présents : c'est la bonne.
+      demander();
+    };
+
+    // ——— Photos de la chambre (stockage privé du compte) ———
+    let photosChargees = false;
+    let fini = false;
+    const essayerPhotos = () => {
+      const session = useSynchro.getState().session;
+      if (photosChargees || !session) return;
+      photosChargees = true;
+      chargerPhotos(session.user.id)
+        .then((image) => {
+          if (!image || fini) return;
+          appliquerPhotos(scene, image);
+          demander();
+        })
+        .catch(() => (photosChargees = false));
+    };
+    essayerPhotos();
+    const desabonner = useSynchro.subscribe(essayerPhotos);
 
     // ——— Mise en valeur d'un objet ———
     const groupes = (id: string) => scene.children.filter((o) => o.userData.id === id);
@@ -175,10 +299,26 @@ export function Visite3D() {
       voyage = { de: { camera: camera.position.clone(), cible: controles.target.clone() }, a, debut: performance.now(), duree };
       demander();
     };
+    /** À l'intérieur : on garde le regard (la cible, tout près devant les yeux). */
+    const regard = (pos: THREE.Vector3, versCible: THREE.Vector3) => pos.clone().add(versCible.clone().normalize().multiplyScalar(0.05));
+    const dansLaPiece = (v: THREE.Vector3, m = 0.28) => {
+      v.x = THREE.MathUtils.clamp(v.x, m, PIECE.l - m);
+      v.z = THREE.MathUtils.clamp(v.z, m, PIECE.p - m);
+      return v;
+    };
     const vueSur = (id: string): Vue => {
       const boite = new THREE.Box3();
       for (const g of groupes(id)) boite.expandByObject(g);
       const centre = boite.getCenter(new THREE.Vector3());
+      if (modeActuel === "dedans") {
+        // On s'avance vers l'objet s'il est loin, sans quitter la hauteur des yeux.
+        const pos = camera.position.clone();
+        const plat = centre.clone().sub(pos).setY(0);
+        const d = plat.length();
+        if (d > 1.4) pos.add(plat.multiplyScalar((d - 1.1) / d));
+        dansLaPiece(pos).setY(YEUX);
+        return { camera: pos, cible: regard(pos, centre.clone().sub(pos)) };
+      }
       const rayon = Math.max(0.18, boite.getSize(new THREE.Vector3()).length() / 2);
       // On regarde l'objet depuis l'intérieur de la pièce, du côté de la caméra actuelle.
       const milieu = new THREE.Vector3(PIECE.l / 2, centre.y, PIECE.p / 2);
@@ -196,6 +336,16 @@ export function Visite3D() {
       return { camera: pos, cible: centre };
     };
 
+    const changerMode = (m: Mode) => {
+      if (m === modeActuel) return;
+      modeActuel = m;
+      eteindre();
+      setChoisi(null);
+      regler(m);
+      redimensionner();
+      partirVers(m === "dedans" ? ENTREE : VUE_ENSEMBLE, 1100);
+      setMode(m);
+    };
     api.current = {
       choisir: (id) => {
         if (id) {
@@ -203,13 +353,15 @@ export function Visite3D() {
           partirVers(vueSur(id));
         } else {
           eteindre();
-          partirVers(VUE_ENSEMBLE);
+          if (modeActuel === "ensemble") partirVers(VUE_ENSEMBLE);
         }
         setChoisi(id);
       },
+      changerMode,
     };
 
     // Pour les captures de vérification (développement seulement).
+    if (process.env.NODE_ENV !== "production") (window as unknown as { __palaisIds?: string[] }).__palaisIds = OBJETS.map((o) => o.id);
     if (process.env.NODE_ENV !== "production")
       (window as unknown as { __palais?: unknown }).__palais = {
         voir: (c: number[], t: number[]) => {
@@ -220,6 +372,23 @@ export function Visite3D() {
           demander();
         },
         infos: () => rendu.info.render,
+        lumiere: () => (cuisson ? cuisson.passe * totalSondes + cuisson.sonde : -1),
+        /** Cadre un objet comme au toucher, sans le mettre en valeur (captures d'évaluation). */
+        cadrer: (id: string) => {
+          voyage = null;
+          const v = vueSur(id);
+          camera.position.copy(v.camera);
+          controles.target.copy(v.cible);
+          controles.update();
+          demander();
+        },
+        mode: (m: Mode) => changerMode(m),
+        photos: async (url: string) => {
+          const image = await createImageBitmap(await (await fetch(url)).blob());
+          const n = appliquerPhotos(scene, image);
+          demander();
+          return n;
+        },
       };
 
     // ——— Toucher un objet ———
@@ -240,6 +409,12 @@ export function Visite3D() {
       rayon.setFromCamera(souris, camera);
       const touches = rayon.intersectObjects(scene.children, true).filter((t) => t.object.layers.test(camera.layers) && visibleVraiment(t.object));
       for (const t of touches) {
+        if (modeActuel === "dedans" && t.object === sol) {
+          // Toucher le sol : on y marche, le regard garde sa direction.
+          const pos = dansLaPiece(t.point.clone()).setY(YEUX);
+          partirVers({ camera: pos, cible: pos.clone().add(controles.target.clone().sub(camera.position)) }, 700);
+          return;
+        }
         let o: THREE.Object3D | null = t.object;
         while (o && !o.userData.id) o = o.parent;
         if (o?.userData.id) {
@@ -253,10 +428,56 @@ export function Visite3D() {
     rendu.domElement.addEventListener("pointerdown", bas);
     rendu.domElement.addEventListener("pointerup", haut);
 
+    // ——— Marcher au clavier (flèches, ZQSD ou WASD), à l'intérieur ———
+    const touchesTenues = new Set<string>();
+    const AVANT = ["ArrowUp", "z", "w"];
+    const ARRIERE = ["ArrowDown", "s"];
+    const GAUCHE = ["ArrowLeft", "q", "a"];
+    const DROITE = ["ArrowRight", "d"];
+    const toutes = [...AVANT, ...ARRIERE, ...GAUCHE, ...DROITE];
+    const clavierBas = (e: KeyboardEvent) => {
+      if (modeActuel !== "dedans" || e.metaKey || e.ctrlKey || e.altKey) return;
+      const cible = e.target as HTMLElement | null;
+      if (cible?.closest("input, textarea, [contenteditable]")) return;
+      const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+      if (!toutes.includes(k)) return;
+      e.preventDefault();
+      touchesTenues.add(k);
+      voyage = null;
+    };
+    const clavierHaut = (e: KeyboardEvent) => touchesTenues.delete(e.key.length === 1 ? e.key.toLowerCase() : e.key);
+    window.addEventListener("keydown", clavierBas);
+    window.addEventListener("keyup", clavierHaut);
+    window.addEventListener("blur", () => touchesTenues.clear());
+    const devant = new THREE.Vector3();
+    const cote = new THREE.Vector3();
+    let derniere = 0;
+
     // ——— Boucle ———
     let anim = 0;
     const boucle = (t: number) => {
       anim = requestAnimationFrame(boucle);
+      const dt = Math.min(0.05, (t - (derniere || t)) / 1000);
+      derniere = t;
+      if (touchesTenues.size && modeActuel === "dedans") {
+        devant.copy(controles.target).sub(camera.position).setY(0).normalize();
+        cote.set(-devant.z, 0, devant.x);
+        const pas = new THREE.Vector3();
+        for (const k of touchesTenues) {
+          if (AVANT.includes(k)) pas.add(devant);
+          if (ARRIERE.includes(k)) pas.sub(devant);
+          if (GAUCHE.includes(k)) pas.sub(cote);
+          if (DROITE.includes(k)) pas.add(cote);
+        }
+        if (pas.lengthSq() > 0) {
+          const avant = camera.position.clone();
+          camera.position.add(pas.normalize().multiplyScalar(1.3 * dt));
+          dansLaPiece(camera.position);
+          controles.target.add(camera.position.clone().sub(avant));
+          aRendre = true;
+        }
+      }
+      if (cuisson && !voyage && !depart) cuire();
       if (voyage) {
         const k = Math.min(1, (t - voyage.debut) / voyage.duree);
         const e = lisse(k);
@@ -292,6 +513,11 @@ export function Visite3D() {
 
     return () => {
       cancelAnimationFrame(anim);
+      fini = true;
+      desabonner();
+      window.removeEventListener("keydown", clavierBas);
+      window.removeEventListener("keyup", clavierHaut);
+      grille.dispose();
       observateur.disconnect();
       controles.dispose();
       rendu.domElement.removeEventListener("pointerdown", bas);
@@ -319,13 +545,46 @@ export function Visite3D() {
     <div className="grid gap-4">
       <div className="relative scroll-mt-20 overflow-hidden rounded-[22px] border border-line bg-blush shadow-card">
         <div ref={hote} className="h-[62dvh] min-h-[360px] w-full sm:h-[68dvh]" aria-label="Ta chambre en 3D" role="img" />
-        {!choisi && (
+        {!choisi && mode === "ensemble" && (
           <p className="pointer-events-none absolute left-3 top-3 rounded-full bg-surface/85 px-3 py-1.5 text-[12.5px] font-medium text-muted shadow-card">
             <span className="sm:hidden">Glisse · pince · touche un objet</span>
             <span className="hidden sm:inline">Glisse pour tourner · pince pour t&apos;approcher · touche un objet</span>
           </p>
         )}
-        {choisi && (
+        {!choisi && mode === "dedans" && (
+          <p className="pointer-events-none absolute left-3 top-3 rounded-full bg-surface/85 px-3 py-1.5 text-[12.5px] font-medium text-muted shadow-card">
+            <span className="sm:hidden">Glisse pour regarder · touche le sol pour avancer</span>
+            <span className="hidden sm:inline">Glisse pour regarder · touche le sol (ou flèches) pour avancer · touche un objet</span>
+          </p>
+        )}
+        {!choisi && (
+          <div className="absolute inset-x-3 bottom-3 flex items-end justify-between gap-2">
+            <p
+              className={`pointer-events-none rounded-full bg-surface/85 px-3 py-1.5 text-[12px] font-medium text-muted shadow-card transition-opacity duration-500 ${
+                lumiere === null ? "opacity-0" : "opacity-100"
+              }`}
+              aria-live="polite"
+            >
+              {lumiere !== null && <>Lumière en cours de calcul · {lumiere} %</>}
+            </p>
+            <button
+              type="button"
+              onClick={() => api.current?.changerMode(mode === "ensemble" ? "dedans" : "ensemble")}
+              className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-surface/95 px-4 text-[13.5px] font-semibold shadow-card hover:text-accent"
+            >
+              {mode === "ensemble" ? (
+                <>
+                  <Footprints size={16} /> Entrer dans la chambre
+                </>
+              ) : (
+                <>
+                  <Rotate3d size={16} /> Vue d&apos;ensemble
+                </>
+              )}
+            </button>
+          </div>
+        )}
+        {choisi && mode === "ensemble" && (
           <button
             type="button"
             onClick={() => api.current?.choisir(null)}

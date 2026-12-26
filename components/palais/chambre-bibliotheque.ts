@@ -1,5 +1,5 @@
 // Le mur de la bibliothèque : bibliothèque en escalier et tout ce qu'elle porte, caisse de
-// cahiers, sac Carrefour, pochette, poster, haltère et élastiques.
+// cahiers, pochette, poster, haltères et élastiques.
 import * as THREE from "three";
 import {
   Atlas,
@@ -23,6 +23,7 @@ import {
   type Rect,
 } from "./outils";
 import { affichePorquerolles, carton, dessinCouvercle } from "./textures";
+import { avecPhoto, caseAvecPhoto, type NomPhoto } from "./photos";
 
 type Livre = {
   ep: number;
@@ -191,7 +192,7 @@ export function construireBibliotheque(scene: THREE.Scene) {
       g.fillRect(14 + k * 9, H - 52 + Math.sin(k) * 4, 5, 14);
     }
   });
-  const carteNB = maille(cartePostale, new THREE.PlaneGeometry(0.15, 0.1), new THREE.MeshStandardMaterial({ map: photoNB, roughness: 0.5 }), [0.296, yRomans + 0.051, 1.87], [0, Math.PI / 2, 0], false);
+  const carteNB = maille(cartePostale, new THREE.PlaneGeometry(0.15, 0.1), new THREE.MeshStandardMaterial({ map: avecPhoto(photoNB, "carte-nb"), roughness: 0.5 }), [0.296, yRomans + 0.051, 1.87], [0, Math.PI / 2, 0], false);
   carteNB.rotateX(-0.12);
   const photoCouleur = texture(140, 200, (g, L, H) => {
     g.fillStyle = "#fbfaf6";
@@ -211,7 +212,7 @@ export function construireBibliotheque(scene: THREE.Scene) {
     g.fillStyle = "#e9d9a8";
     g.fillRect(8, H - 40, L - 16, 32);
   });
-  const carteC = maille(cartePostale, new THREE.PlaneGeometry(0.075, 0.105), new THREE.MeshStandardMaterial({ map: photoCouleur, roughness: 0.5 }), [0.296, yRomans + 0.054, 1.375], [0, Math.PI / 2 - 0.2, 0], false);
+  const carteC = maille(cartePostale, new THREE.PlaneGeometry(0.075, 0.105), new THREE.MeshStandardMaterial({ map: avecPhoto(photoCouleur, "carte-couleur"), roughness: 0.5 }), [0.296, yRomans + 0.054, 1.375], [0, Math.PI / 2 - 0.2, 0], false);
   carteC.rotateX(-0.1);
 
   const eventail = objet(scene, "eventail");
@@ -249,7 +250,7 @@ export function construireBibliotheque(scene: THREE.Scene) {
     g.font = "14px Arial";
     g.fillText("Good luck", 150, 225);
   });
-  const ev = maille(eventail, new THREE.PlaneGeometry(0.18, 0.18), new THREE.MeshStandardMaterial({ map: feuilleEv, transparent: true, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.6 }), [0.2, yRomans + 0.205, 1.4], [0, Math.PI / 2 - 0.3, 0.12], false);
+  const ev = maille(eventail, new THREE.PlaneGeometry(0.18, 0.18), new THREE.MeshStandardMaterial({ map: avecPhoto(feuilleEv, "eventail", "eventail-masque"), transparent: true, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.6 }), [0.2, yRomans + 0.205, 1.4], [0, Math.PI / 2 - 0.3, 0.12], false);
   ev.userData.garder = true;
   tube(eventail, [[0.24, yRomans + 0.13, 1.4], [0.29, yRomans + 0.12, 1.395], [0.297, yRomans + 0.07, 1.39]], 0.0025, mat("#c9232f"));
   cylindre(eventail, 0.002, 0.011, 0.06, tissu("#c9232f"), [0.297, yRomans + 0.035, 1.39], 10);
@@ -298,7 +299,7 @@ export function construireBibliotheque(scene: THREE.Scene) {
   ]);
 
   const petitesBoites = objet(scene, "petites-boites");
-  const atlasBoites = new Atlas(1024, 512);
+  const atlasBoites = new Atlas(1024, 1024);
   const boiteMat = new THREE.MeshStandardMaterial({ map: atlasBoites.texture, roughness: 0.42, metalness: 0.12 });
   const noirR = atlasBoites.couleur("#141518");
   const dessins: [string, string, string][] = [
@@ -314,7 +315,11 @@ export function construireBibliotheque(scene: THREE.Scene) {
     ["#f0eef5", "#b7c3e8", "#6f6aa8"],
     ["#4a4fb8", "#8b5fc9", "#e9e4ff"],
   ];
-  const faces = dessins.map(([a, b, t], i) => atlasBoites.case(250, 165, dessinCouvercle(a, b, t, i)));
+  const faces = dessins.map(([a, b, t], i) => {
+    const r = atlasBoites.case(320, 166, dessinCouvercle(a, b, t, i));
+    caseAvecPhoto(atlasBoites, r, `boite-${i}` as NomPhoto);
+    return r;
+  });
   const flancs = dessins.map(([a]) => atlasBoites.couleur(a));
   /** Boîte de cartes : couvercle illustré sur un fond noir. Face illustrée vers +x. */
   const boiteCartes = (parent: THREE.Object3D, i: number, x: Bornes, y: Bornes, z: Bornes, rotY = 0) => {
@@ -405,7 +410,7 @@ export function construireBibliotheque(scene: THREE.Scene) {
   const boites = objet(scene, "boites");
   const yh = N.haut + ep;
   const W = 0.25;
-  const Hb = 0.158;
+  const Hb = 0.13;
   const placement = [
     [2.47, 0.0, -0.01],
     [2.22, 0.01, 0.015],
@@ -531,48 +536,6 @@ export function construireBibliotheque(scene: THREE.Scene) {
   plaque.position.set(0.012, 0.21, 1.02);
   plaque.rotation.z = -0.06;
 
-  const sacCourses = objet(scene, "sac-courses");
-  const sacTex = texture(512, 256, (g, L, H) => {
-    g.fillStyle = "#f1f1ee";
-    g.fillRect(0, 0, L, H);
-    // Le sac est couché : on voit le logo sur une face et l'adresse sur l'autre.
-    for (const cx of [0.27, 0.77]) {
-      g.fillStyle = "#e0c43a";
-      g.beginPath();
-      g.arc(L * cx, H * 0.5, 30, 0, Math.PI * 2);
-      g.fill();
-      g.fillStyle = "#2f5aa8";
-      g.beginPath();
-      g.moveTo(L * cx - 14, H * 0.5);
-      g.lineTo(L * cx + 2, H * 0.5 - 16);
-      g.lineTo(L * cx + 2, H * 0.5 + 16);
-      g.closePath();
-      g.fill();
-    }
-    g.save();
-    g.translate(L * 0.52, H * 0.5);
-    ecrire(g, "carrefour.fr", -50, 0, 100, "bold %px Arial", 16, "#33445e");
-    g.restore();
-  });
-  const sacMesh = maille(sacCourses, new THREE.SphereGeometry(0.2, 48, 32), new THREE.MeshStandardMaterial({ map: sacTex, roughness: 0.45 }), [0.5, 0.075, 1.42]);
-  {
-    const pos = sacMesh.geometry.attributes.position as THREE.BufferAttribute;
-    const v = new THREE.Vector3();
-    for (let i = 0; i < pos.count; i++) {
-      v.fromBufferAttribute(pos, i);
-      // Plis du plastique : bosses fines et grandes ondulations
-      const n = Math.sin(v.x * 47 + v.z * 23) * Math.cos(v.y * 39 + v.x * 11) * 0.07 + Math.sin(v.y * 90 + v.z * 60) * 0.025 + Math.sin(v.z * 15) * 0.05;
-      v.multiplyScalar(1 + n);
-      if (v.y < -0.15) v.y = -0.15 - (v.y + 0.15) * 0.1;
-      pos.setXYZ(i, v.x, v.y, v.z);
-    }
-    sacMesh.geometry.computeVertexNormals();
-  }
-  sacMesh.scale.set(1.1, 0.42, 0.8);
-  sacMesh.rotation.y = 0.6;
-  // Anses
-  tube(sacCourses, [[0.38, 0.1, 1.33], [0.3, 0.13, 1.3], [0.27, 0.06, 1.42], [0.33, 0.1, 1.46]], 0.011, mat("#ecebe7", { roughness: 0.5 }));
-
   const classeur = objet(scene, "classeur");
   const pochette = pave(classeur, [-0.14, 0.14], [0, 0.29], [-0.016, 0.016], mat("#252b3d", { roughness: 0.75 }));
   pochette.position.set(0.2, 0.0, 1.27);
@@ -588,30 +551,32 @@ export function construireBibliotheque(scene: THREE.Scene) {
   const poster = objet(scene, "poster");
   pave(poster, [0.0, 0.028], [1.24, 1.98], [2.6, 3.13], mat("#fbfbf9", { roughness: 0.3 }));
   pave(poster, [0.028, 0.03], [1.27, 1.95], [2.63, 3.1], mat("#f6f6f3"), false);
-  maille(poster, new THREE.PlaneGeometry(0.44, 0.64), new THREE.MeshStandardMaterial({ map: affichePorquerolles(), roughness: 0.35 }), [0.031, 1.61, 2.865], [0, Math.PI / 2, 0], false);
+  maille(poster, new THREE.PlaneGeometry(0.44, 0.64), new THREE.MeshStandardMaterial({ map: avecPhoto(affichePorquerolles(), "poster"), roughness: 0.35 }), [0.031, 1.61, 2.865], [0, Math.PI / 2, 0], false);
   maille(poster, new THREE.PlaneGeometry(0.47, 0.68), new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.08, depthWrite: false }), [0.033, 1.61, 2.865], [0, Math.PI / 2, 0], false).userData.garder = true;
 
-  // ——— Haltère (barre et disques en fonte, écrous à ressort) ———
+  // ——— Deux haltères (barre et disques en fonte, écrous à ressort), près de la porte ———
   const halteres = objet(scene, "halteres");
   const chrome = mat("#cfd2d6", { metalness: 0.95, roughness: 0.18 });
   const fonte = mat("#1e1f22", { roughness: 0.55, metalness: 0.35 });
-  const hz = 3.06;
-  const hx = 0.13;
-  const halt = new THREE.Group();
-  halt.position.set(hx, 0.088, hz);
-  halt.rotation.y = 0.12;
-  cylindre(halt, 0.0125, 0.0125, 0.44, chrome, [0, 0, 0], 16, [Math.PI / 2, 0, 0]);
-  // Moletage de la poignée
-  for (let k = -4; k <= 4; k++) anneau(halt, 0.0128, 0.0012, mat("#9a9da2", { metalness: 0.9, roughness: 0.4 }), [0, 0, k * 0.008], [0, 0, 0]);
-  for (const s of [-1, 1]) {
-    cylindre(halt, 0.087, 0.087, 0.032, fonte, [0, 0, s * 0.105], 40, [Math.PI / 2, 0, 0]);
-    anneau(halt, 0.075, 0.004, fonte, [0, 0, s * 0.123], [0, 0, 0]);
-    cylindre(halt, 0.06, 0.06, 0.022, fonte, [0, 0, s * 0.133], 32, [Math.PI / 2, 0, 0]);
-    cylindre(halt, 0.024, 0.024, 0.05, chrome, [0, 0, s * 0.165], 16, [Math.PI / 2, 0, 0]);
-    // Filetage
-    for (let k = 0; k < 6; k++) anneau(halt, 0.0145, 0.002, chrome, [0, 0, s * (0.195 + k * 0.006)], [0, 0, 0]);
-  }
-  halteres.add(halt);
+  const haltere = (hx: number, hz: number, rot: number) => {
+    const halt = new THREE.Group();
+    halt.position.set(hx, 0.088, hz);
+    halt.rotation.y = rot;
+    cylindre(halt, 0.0125, 0.0125, 0.44, chrome, [0, 0, 0], 16, [Math.PI / 2, 0, 0]);
+    // Moletage de la poignée
+    for (let k = -4; k <= 4; k++) anneau(halt, 0.0128, 0.0012, mat("#9a9da2", { metalness: 0.9, roughness: 0.4 }), [0, 0, k * 0.008], [0, 0, 0]);
+    for (const s of [-1, 1]) {
+      cylindre(halt, 0.087, 0.087, 0.032, fonte, [0, 0, s * 0.105], 40, [Math.PI / 2, 0, 0]);
+      anneau(halt, 0.075, 0.004, fonte, [0, 0, s * 0.123], [0, 0, 0]);
+      cylindre(halt, 0.06, 0.06, 0.022, fonte, [0, 0, s * 0.133], 32, [Math.PI / 2, 0, 0]);
+      cylindre(halt, 0.024, 0.024, 0.05, chrome, [0, 0, s * 0.165], 16, [Math.PI / 2, 0, 0]);
+      // Filetage
+      for (let k = 0; k < 6; k++) anneau(halt, 0.0145, 0.002, chrome, [0, 0, s * (0.195 + k * 0.006)], [0, 0, 0]);
+    }
+    halteres.add(halt);
+  };
+  haltere(0.1, 3.14, 0.05);
+  haltere(0.255, 3.0, -0.05);
 
   // ——— Élastiques sur le sac noir et le tapis ———
   const elastiques = objet(scene, "elastiques");

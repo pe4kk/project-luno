@@ -7,7 +7,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 
 /** Dimensions de la chambre (mètres). x le long du mur de la fenêtre (0 = mur de la
  * bibliothèque), z vers la porte (0 = mur de la fenêtre), y vers le haut. */
-export const PIECE = { l: 3.0, p: 3.6, h: 2.6 };
+export const PIECE = { l: 2.65, p: 3.6, h: 2.6 };
 
 export type Bornes = [number, number];
 export type Trio = [number, number, number];
