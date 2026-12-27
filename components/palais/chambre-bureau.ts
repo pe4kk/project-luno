@@ -1217,23 +1217,27 @@ export function construireBureau(scene: THREE.Scene) {
       g.fillText("A R T I S A N", W - 136, H - 22);
     });
     tapisTex.repeat.set(1 / tl, 1 / tp);
+    // Tour 16 (juge A, n° 35) : la zone lustrée (rugosité 0,55 sous la souris) faisait un reflet doux en dégradé, comme
+    // une feuille de plastique. Le tapis est un tissu : rugosité 0,9 partout, à ± 0,05 selon la trame (fils de 1,25 mm,
+    // une case de 5 mm, deux familles en quinconce), et un reflet velouté plus discret qui grise la lumière rasante.
     const rugoTapis = texture(
-      128,
-      150,
-      (g, W, H) => {
-        g.fillStyle = "rgb(245,245,245)";
-        g.fillRect(0, 0, W, H);
-        const d = g.createRadialGradient(W * 0.55, H * 0.45, 0, W * 0.55, H * 0.45, W * 0.35);
-        d.addColorStop(0, "rgba(170,170,170,1)");
-        d.addColorStop(1, "rgba(170,170,170,0)");
-        g.fillStyle = d;
-        g.fillRect(0, 0, W, H);
+      16,
+      16,
+      (g, W) => {
+        for (let j = 0; j < W; j++)
+          for (let i = 0; i < W; i++) {
+            const dessus = (Math.floor(i / 4) + Math.floor(j / 4)) % 2 === 0;
+            const bord = Math.min(i % 4, 3 - (i % 4), j % 4, 3 - (j % 4)) === 0;
+            const v = Math.round((dessus ? (bord ? 0.9 : 0.85) : bord ? 0.95 : 0.91) * 255);
+            g.fillStyle = `rgb(${v},${v},${v})`;
+            g.fillRect(i, j, 1, 1);
+          }
       },
       false,
     );
-    rugoTapis.repeat.set(1 / tl, 1 / tp);
-    // Tissu lisse : reflet satiné de la fenêtre en rasant (sheen), plus lustré là où glisse la souris
-    const tapis = new THREE.MeshPhysicalMaterial({ map: tapisTex, roughness: 0.82, roughnessMap: rugoTapis, sheen: 0.4, sheenRoughness: 0.35, sheenColor: new THREE.Color("#4c4c4e") });
+    rugoTapis.wrapS = rugoTapis.wrapT = THREE.RepeatWrapping;
+    rugoTapis.repeat.set(200, 200);
+    const tapis = new THREE.MeshPhysicalMaterial({ map: tapisTex, roughness: 1, roughnessMap: rugoTapis, sheen: 0.2, sheenRoughness: 0.35, sheenColor: new THREE.Color("#3a3a3e") });
     // Bord à peine gondolé (1 mm) : le tapis souple ne colle pas parfaitement au plateau
     const geoTapis = new THREE.ExtrudeGeometry(rectArrondi(tl, tp, 0.006), { depth: 0.0034, bevelEnabled: true, bevelSize: 0.0003, bevelThickness: 0.0003, bevelSegments: 2, curveSegments: 16 });
     {
@@ -1668,6 +1672,22 @@ export function construireBureau(scene: THREE.Scene) {
         g.fillStyle = alea() > 0.5 ? `rgba(255,236,238,${entre(0.15, 0.4)})` : `rgba(120,110,110,${entre(0.1, 0.3)})`;
         g.fillRect(alea() * W, alea() * H, 1, entre(1, 2));
       }
+      // Tour 16 (juge A, n° 30) : sur pc_caisse, la suédine est mate et pelucheuse, semée de bouloches claires. 440
+      // petites boules de poil (1 à 2 mm de rayon sur la trousse de Blender, où une plaque couvre 20 cm), hasard local
+      // pour ne pas décaler `alea()` des objets suivants.
+      let germe = 4517;
+      const h = () => (germe = (germe * 9301 + 49297) % 233280) / 233280;
+      for (let k = 0; k < 440; k++) {
+        const x = h() * W;
+        const y = h() * H;
+        const r = 2.6 + h() * 2.6;
+        const d = g.createRadialGradient(x, y, 0, x, y, r);
+        d.addColorStop(0, `rgba(255,232,234,${0.35 + h() * 0.25})`);
+        d.addColorStop(0.55, "rgba(255,232,234,0.12)");
+        d.addColorStop(1, "rgba(255,232,234,0)");
+        g.fillStyle = d;
+        for (const ox of [-W, 0, W]) for (const oy of [-H, 0, H]) g.fillRect(x - r + ox, y - r + oy, 2 * r, 2 * r);
+      }
     });
     nuances.wrapS = nuances.wrapT = THREE.RepeatWrapping;
     // Les UV de la surface vont de 0 à 6 et de 0 à 5 (pour le grain) : la carte de couleur, elle, ne
@@ -1690,10 +1710,13 @@ export function construireBureau(scene: THREE.Scene) {
     // (#d2606e au tour 15, d'après le #d26064 conseillé : #c9566a était trop saturé et framboise, bleu 21 points
     // au-dessus du vert contre 9 sur pc_caisse ; avec #d26064, le bleu passait 4 points sous la cible (161, 51, 55
     // contre 160, 52, 63) ; reflet du poil moins fort et plus rasant, 0,5 et 0,22 : l'éclat va sur les bords)
-    const feutrine = tissu("#d2606e", {
+    // (#d46268 et reflet du poil à 0,35 au tour 16 : avec #d2606e, le bleu passait 13 points au-dessus du vert, nuance
+    // framboise, contre 4 à 9 sur pc_caisse, et de près le poil luisait comme un nylon satiné ; juge A, tour 15. Le
+    // #d4625f proposé passait à 5 points sous le vert, trop orangé : mesuré sur les captures, #d46268 donne + 5.)
+    const feutrine = tissu("#d46268", {
       map: nuances,
       roughness: 1,
-      sheen: 0.5,
+      sheen: 0.35,
       sheenRoughness: 0.22,
       sheenColor: new THREE.Color("#e3a0a6"),
       ...(veloursTrousse ? { normalMap: veloursTrousse, normalScale: new THREE.Vector2(1.5, 1.5) } : { bumpMap: fibres, bumpScale: 1.5 }),
@@ -3646,6 +3669,58 @@ export function construireBureau(scene: THREE.Scene) {
     const nylon = tissu("#1d1d20", { roughness: 1, roughnessMap: trameSac, sheen: 0.3, sheenRoughness: 0.55, sheenColor: new THREE.Color("#55575e"), normalMap: toile, normalScale: new THREE.Vector2(1, 1) });
     const sangle = mat("#101114", { roughness: 0.75 });
     const zip = mat("#2a2b2f", { roughness: 0.45, metalness: 0.2 });
+    // Tour 16 (juge A, n° 24 : vu de dos, le sac dessiné se lisait comme un galet) : le sac refait dans Blender, déjà
+    // à sa place. Face en rectangle de 30 × 41 cm (coins du bas de 4 cm, du haut de 8 cm, haut plat), soufflet tout
+    // autour, dos rembourré bombé de 5 mm ; vide, il est plus mince en haut (6 cm) qu'en bas (10 cm) et son haut penche
+    // vers le tréteau ; plis mous (éventail sous la poignée, plis couchés au bas des flancs, en travers du dessus).
+    // Bretelles rembourrées couchées sur le dos, boucle de réglage, sangle jusqu'au parquet puis couchée des deux
+    // côtés (longue à droite, plus courte à gauche, comme sur pc_caisse), poignée en sangle couchée vers le dos,
+    // fermeture éclair sur le soufflet. Ombre des plis et du contact cuite en couleur de sommet. Le sac dessiné
+    // ci-dessous reste en repli si le modèle manque. UV en mètres divisés par deux (une unité UV = 2 m).
+    const modeleSac = enPlace("sac");
+    if (modeleSac) {
+      const parUnite = (t: THREE.Texture, n: number) => {
+        const c = t.clone();
+        c.wrapS = c.wrapT = THREE.RepeatWrapping;
+        c.repeat.set(n, n);
+        c.needsUpdate = true;
+        return c;
+      };
+      // Même toile que le sac dessiné : une case de la carte de normales fait 25 cm, la trame 6 mm (8 fils)
+      const toileModele = tissu("#1d1d20", {
+        roughness: 1,
+        roughnessMap: parUnite(trameSac, 320),
+        sheen: 0.3,
+        sheenRoughness: 0.55,
+        sheenColor: new THREE.Color("#55575e"),
+        normalMap: parUnite(toile, 8),
+        normalScale: new THREE.Vector2(0.8, 0.8),
+        vertexColors: true,
+      });
+      const matieres: Record<string, THREE.Material> = {
+        toile: toileModele,
+        bretelle: toileModele,
+        sangle: tissu("#101114", { roughness: 0.75, sheen: 0.2, sheenRoughness: 0.5, sheenColor: new THREE.Color("#3a3b40"), normalMap: parUnite(trameSac, 160), normalScale: new THREE.Vector2(0.05, 0.05), vertexColors: true }),
+        plastique: mat("#121215", { roughness: 0.5 }),
+        zip: mat("#1c1d20", { roughness: 0.5, metalness: 0.15 }),
+        metal: mat("#4a4b50", { roughness: 0.32, metalness: 0.7 }),
+      };
+      modeleSac.traverse((x) => {
+        const m = x as THREE.Mesh;
+        if (!m.isMesh) return;
+        const nom = (m.material as THREE.Material).name;
+        if (matieres[nom]) m.material = matieres[nom];
+        // Jamais de couleur de sommet sans l'attribut (un attribut absent se lit en noir)
+        if ((m.material as THREE.MeshStandardMaterial).vertexColors && !m.geometry.attributes.color) m.material = mat("#1d1d20", { roughness: 0.9 });
+        m.castShadow = m.receiveShadow = true;
+        m.userData.garder = true;
+        // Sangles, boucles et curseurs posés au sol de part et d'autre : leur boîte ferait une grande ombre de contact
+        // rectangulaire sous le sac (le corps garde la sienne)
+        if (nom !== "toile") m.userData.sansContact = true;
+      });
+      sac.add(modeleSac);
+    }
+    if (!modeleSac) {
     const zb = -0.058; // dos plat
     // Plis verticaux : [x en haut, pente, profondeur (+ creux), demi-largeur, hauteur où ils s'effacent]
     // Ils partent tous de la poignée et s'écartent en descendant (pc_caisse : le haut vide est tiré par
@@ -3711,8 +3786,9 @@ export function construireBureau(scene: THREE.Scene) {
     const pose = new THREE.Group();
     // Tour 15 (juge A, n° 24) : vu de dos depuis la pièce, comme sur pc_caisse (les bretelles descendent sur la
     // face qu'on voit, la poche est contre le tréteau) : tourné d'un demi-tour. Le haut affaissé penche vers la
-    // barre d'écartement du tréteau de gauche et s'arrête à 4 mm d'elle.
-    pose.position.set(0.5, 0, 0.67);
+    // barre d'écartement du tréteau de gauche et s'arrête à 4 mm d'elle. Tour 16 : 4 cm plus près de la tour, comme le
+    // modèle de Blender (pc_caisse : le pied avant du tréteau se voit à droite du sac).
+    pose.position.set(0.46, 0, 0.67);
     pose.rotation.y = Math.PI + 0.015;
     maille(pose, geoSac, nylon, [0, 0, 0]);
     // Fermetures éclair : le tour du compartiment principal et le haut de la poche
@@ -3854,6 +3930,7 @@ export function construireBureau(scene: THREE.Scene) {
       barre(pose, [fin[0] - dF.x * 0.004, 0.0026, fin[2] - dF.z * 0.004], [fin[0] + dF.x * 0.01, 0.0026, fin[2] + dF.z * 0.01], 0.0024, 0.0024, mat("#0b0b0c", { roughness: 0.4 }), 8);
     }
     sac.add(pose);
+    }
   }
 
   // ——— Casque posé sur ses oreillettes, coques serrées l'une contre l'autre, arceau penché en
@@ -4184,7 +4261,9 @@ export function construireBureau(scene: THREE.Scene) {
         // (tour 15, juge A : un vernis léger, clearcoat 0,3, pour que l'arête en arc des coques accroche la lumière
         // comme sur pc_caisse ; roughness 0,4)
         coque: new THREE.MeshPhysicalMaterial({ color: "#252528", roughness: 0.4, clearcoat: 0.3, clearcoatRoughness: 0.3, bumpMap: auMetre(grainCoque, 60), bumpScale: 0.15 }),
-        coussin: tissu(new THREE.Color("#4a4a50").multiplyScalar(eclaircir), { map: auMetre(mailleCouleur, 20), roughness: 0.96, sheen: 0.6, sheenRoughness: 0.55, sheenColor: new THREE.Color("#6e6e76"), normalMap: auMetre(mailleNormale, 30), normalScale: new THREE.Vector2(0.85, 0.85) }),
+        // (tour 16, juge A : de profil, les coussinets sortaient gris lavande, éclaircis par le reflet velouté #6e6e76 à
+        // 0,6 ; sur pc_caisse, la maille est gris anthracite, presque noire hors de la lumière : #3c3c41, sheen 0,3)
+        coussin: tissu(new THREE.Color("#3c3c41").multiplyScalar(eclaircir), { map: auMetre(mailleCouleur, 20), roughness: 0.96, sheen: 0.3, sheenRoughness: 0.55, sheenColor: new THREE.Color("#4e4e55"), normalMap: auMetre(mailleNormale, 30), normalScale: new THREE.Vector2(0.85, 0.85) }),
         arceau: tissu("#1c1c1f", { roughness: 0.7, sheen: 0.35, sheenRoughness: 0.5, sheenColor: new THREE.Color("#3a3a40") }),
         // (acier sombre : la tige claire de 8a8c90 reflétait la pièce et sortait presque blanche, 203 contre
         // 44 à 77 sur pc_caisse)

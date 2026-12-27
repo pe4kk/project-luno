@@ -55,7 +55,8 @@ export const OBJETS: ObjetPalais[] = [
   { id: "boite-plastique", nom: "Les tupperwares de cartes", detail: "Deux boîtes empilées tout en bas de la bibliothèque, pleines de cartes Pokémon." },
   { id: "classeur", nom: "La pochette bleu marine", detail: "Appuyée contre le bas de la bibliothèque, côté fenêtre." },
   { id: "caisse", nom: "La caisse de cahiers", detail: "Une caisse en bois dans le coin, pleine de cahiers." },
-  { id: "sac", nom: "Le sac à dos", detail: "Noir, debout par terre entre la caisse et la chaise." },
+  // (vue plongeante à côté du dossier de la chaise, comme pc_caisse : de face, la chaise en cachait un tiers ; juge A, tour 15)
+  { id: "sac", nom: "Le sac à dos", detail: "Noir, debout par terre entre la caisse et la chaise.", vue: { camera: [0.76, 1.0, 1.2], cible: [0.45, 0.2, 0.68] } },
   // (la caisse est juste devant sa façade : vue d'en haut, côté sac, comme pc_caisse)
   { id: "pc", nom: "L'ordinateur", detail: "La tour aux trois ventilateurs violets, la vitre côté bureau.", vue: { camera: [0.9, 1.2, 1.5], cible: [0.15, 0.24, 0.6] } },
   { id: "fenetre", nom: "La fenêtre", detail: "Un seul battant, poignée à droite, un panneau fixe en bas ; dehors, les toits en zinc et les cheminées orange.", depuis: [0.75, 3.2], vue: { camera: [0.75, 1.45, 2.3], cible: [0.685, 1.5, 0.0] } },
@@ -71,7 +72,7 @@ export const OBJETS: ObjetPalais[] = [
   { id: "papiers", nom: "Les papiers et les clés", detail: "Un carnet blanc et un trousseau de clés, au bout droit." },
   { id: "lampe", nom: "La lampe boule", detail: "Une petite boule en papier au bout du bureau, contre l'armoire." },
   { id: "chaise", nom: "La chaise blanche", detail: "Coque blanche, pieds en bois." },
-  { id: "suspension", nom: "La suspension", detail: "Une grosse boule en papier blanc, au milieu du plafond." },
+  { id: "suspension", nom: "La suspension", detail: "Une grosse boule en papier blanc, au milieu du plafond.", vue: { camera: [1.0, 1.6, 2.9], cible: [1.32, 2.07, 1.75] } },
   // (sa boîte englobe tout le cordon, jusqu'à l'armoire : le cadrage calculé la montait au-dessus du bureau,
   // derrière la chaise, tour 6) : caméra à 0,75 m, devant le tréteau de droite, chaise hors champ.
   { id: "multiprise", nom: "La multiprise", detail: "Par terre sous le bureau, interrupteur rouge.", depuis: [1.45, 1.7], vue: { camera: [1.8, 0.7, 1.22], cible: [1.64, 0.03, 0.42] } },

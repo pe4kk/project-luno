@@ -31,6 +31,34 @@ function bruit(n: number, cellules: number, germe: number) {
 }
 
 /**
+ * Trame de percale (tour 16 : « trame du coton invisible, reflets doux et larges, plutôt microfibre », juge A) :
+ * une toile 1/1 calculée dans le programme, sans texture, ajoutée à la normale après la carte de relief. Période de
+ * 2,5 mm (400 au mètre), pente 0,15 au plus. Elle s'efface quand une période tient en moins de 5 pixels (plus de
+ * moiré) : on ne la voit que de près, comme une vraie trame. `echelle` : ce que vaut un mètre dans les UV de la
+ * carte de relief (`vNormalMapUv`), c'est-à-dire le `repeat` de cette carte quand les UV sont en mètres.
+ * À appeler dans `onBeforeCompile`, sur un matériau qui a une `normalMap` (sinon `tbn` n'existe pas).
+ */
+export function ajouterPercale(sh: { fragmentShader: string }, echelle: number, pente = 0.15) {
+  sh.fragmentShader = sh.fragmentShader.replace(
+    "#include <normal_fragment_maps>",
+    `#include <normal_fragment_maps>
+  {
+    // u, v en demi-périodes de la toile : un fil par unité, dessus puis dessous
+    vec2 fils = vNormalMapUv * ${(800 / echelle).toFixed(3)};
+    float empreinte = max( max( fwidth( fils.x ), fwidth( fils.y ) ), 1e-4 );
+    float voile = 1.0 - smoothstep( 0.2, 0.4, empreinte );
+    if ( voile > 0.0 ) {
+      vec2 s = sin( 3.14159265 * fils );
+      vec2 c = cos( 3.14159265 * fils );
+      // relief h = sin(πu)·sin(πv) (les fils passent l'un sur l'autre), plus un léger bombé de chaque fil
+      vec2 g = vec2( c.x * s.y, s.x * c.y ) + 0.35 * vec2( sin( 6.2831853 * fils.x ), sin( 6.2831853 * fils.y ) );
+      normal = normalize( normal - ${pente.toFixed(3)} * voile * ( g.x * normalize( tbn[ 0 ] ) + g.y * normalize( tbn[ 1 ] ) ) );
+    }
+  }`,
+  );
+}
+
+/**
  * Normal map d'un coton repassé, pour une texture répétée environ tous les 50 cm (UV en mètres,
  * `repeat` de 2) : ondulations d'environ 8 cm et grain de 2 cm, plus un léger bruit de fil.
  */

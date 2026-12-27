@@ -5,6 +5,7 @@
 // cintre, linge chiffonné) : ce qui fait « vrai », ce sont les plis, pas les textures.
 import * as THREE from "three";
 import { Reflector } from "three/examples/jsm/objects/Reflector.js";
+import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import {
   PIECE,
   arrondi,
@@ -29,7 +30,7 @@ import {
 } from "./outils";
 import { trame } from "./textures";
 import { enPlace } from "./modeles";
-import { cotonRepasse } from "./coton";
+import { ajouterPercale, cotonRepasse } from "./coton";
 
 export const ARMOIRE = { x0: 1.99, x1: 2.65, z0: 0.02, z1: 1.5, h: 2.36 };
 /** Lit de 1,88 m de long (mesuré par l'élève), tête contre le mur de la porte. */
@@ -537,7 +538,7 @@ function eteinte(c: string, k = 0.2) {
   return "#" + col.getHexString();
 }
 
-type OptionsLinge = { l: number; larg: number; ep: number; plis?: number; affaisse?: number };
+type OptionsLinge = { l: number; larg: number; ep: number; plis?: number; affaisse?: number; bombe?: number };
 /**
  * Vêtement plié (t-shirt, pull, jean) : le pli de devant est arrondi et net, fait d'un ou deux plis
  * superposés à peine décalés (on voit les couches) ; dessus presque plat, un peu affaissé, avec deux
@@ -646,6 +647,8 @@ function geoLinge(o: OptionsLinge) {
       // Épaisseur qui varie le long du pli, dessus affaissé au milieu, pli qui ondule à peine
       y *= 1 + 0.07 * Math.sin(zn * 2.2 + g) * (0.4 + 0.6 * xn);
       y -= affaisse * yn * Math.sin(Math.PI * xn) * Math.cos((Math.PI / 2) * zn);
+      // `bombe` : le dessus du haut d'une pile se bombe au lieu de s'affaisser (tiroirs, tour 16)
+      if (o.bombe) y += o.bombe * Math.pow(borne(yn, 0, 1), 3) * Math.sin(Math.PI * xn) * Math.cos((Math.PI / 2) * zn);
       // Rides du dessus : deux échelles (environ 6 et 2 cm)
       const haut = Math.pow(borne(yn, 0, 1), 6) * lisse(0.04, 0.2, xn);
       y += haut * (0.0011 * crete(z * 48 + x * 17 + g) + 0.0005 * Math.sin(x * 140 + z * 90 + 2 * g) - 0.0008);
@@ -810,6 +813,60 @@ function geoPlat(w: number, h: number, ep: number, r: number) {
   const uv = geo.attributes.uv as THREE.BufferAttribute;
   const pp = geo.attributes.position as THREE.BufferAttribute;
   for (let i = 0; i < uv.count; i++) uv.setXY(i, pp.getX(i) / w + 0.5, pp.getY(i) / h);
+  return geo;
+}
+
+/**
+ * Pochette de tissu rembourrée (tour 16, juge B : les pochettes des tiroirs se lisaient comme des boîtes aux arêtes
+ * vives) : pavé lx × ly × lz centré, arêtes arrondies de `r` (trois segments par quart de cercle), dessus bombé de
+ * `bombe` au centre, qui s'annule sur le pourtour. Normales lisses d'une face à l'autre.
+ */
+function geoCoussinet(lx: number, ly: number, lz: number, r: number, bombe: number) {
+  const N = 12; // segments par côté : les 3 du bord font l'arrondi, ceux du milieu portent le bombé
+  const geo = new THREE.BoxGeometry(1, 1, 1, N, N, N);
+  const pp = geo.attributes.position as THREE.BufferAttribute;
+  const a = 3 / N;
+  // Une coordonnée de −0,5 à 0,5 (multiple de 1/N) vers la pièce : les 3 segments du bord couvrent le rayon
+  const place = (u: number, demi: number) => {
+    const rr = Math.min(r, demi * 0.9);
+    const au = Math.abs(u);
+    const d = au > 0.5 - a + 1e-9 ? demi - rr + (rr * (au - (0.5 - a))) / a : ((demi - rr) * au) / (0.5 - a);
+    return Math.sign(u) * d;
+  };
+  const v = new THREE.Vector3();
+  const c = new THREE.Vector3();
+  for (let i = 0; i < pp.count; i++) {
+    const x = place(pp.getX(i), lx / 2);
+    const y = place(pp.getY(i), ly / 2);
+    const z = place(pp.getZ(i), lz / 2);
+    const rr = Math.min(r, lx * 0.45, ly * 0.45, lz * 0.45);
+    c.set(borne(x, -lx / 2 + rr, lx / 2 - rr), borne(y, -ly / 2 + rr, ly / 2 - rr), borne(z, -lz / 2 + rr, lz / 2 - rr));
+    v.set(x, y, z).sub(c);
+    if (v.lengthSq() > 1e-14) v.normalize().multiplyScalar(rr);
+    v.add(c);
+    // Bombé : nul en bas, plein en haut, en cosinus du centre vers le pourtour
+    const k = Math.pow(borne((v.y + ly / 2) / ly, 0, 1), 2);
+    v.y += bombe * k * Math.cos((Math.PI / 2) * borne(v.x / (lx / 2), -1, 1)) * Math.cos((Math.PI / 2) * borne(v.z / (lz / 2), -1, 1));
+    pp.setXYZ(i, v.x, v.y, v.z);
+  }
+  // Normales lisses : calculées sur une copie aux sommets fondus (sans UV), puis reportées par position
+  const copie = geo.clone();
+  copie.deleteAttribute("uv");
+  copie.deleteAttribute("normal");
+  const fondue = mergeVertices(copie, 1e-7);
+  fondue.computeVertexNormals();
+  const cle = (x: number, y: number, z: number) => `${Math.round(x * 1e6)},${Math.round(y * 1e6)},${Math.round(z * 1e6)}`;
+  const parPos = new Map<string, number>();
+  const fp = fondue.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < fp.count; i++) parPos.set(cle(fp.getX(i), fp.getY(i), fp.getZ(i)), i);
+  const fn = fondue.attributes.normal as THREE.BufferAttribute;
+  const nn = geo.attributes.normal as THREE.BufferAttribute;
+  for (let i = 0; i < pp.count; i++) {
+    const j = parPos.get(cle(pp.getX(i), pp.getY(i), pp.getZ(i)));
+    if (j !== undefined) nn.setXYZ(i, fn.getX(j), fn.getY(j), fn.getZ(j));
+  }
+  copie.dispose();
+  fondue.dispose();
   return geo;
 }
 
@@ -1162,12 +1219,15 @@ function couetteSimulee(lit: THREE.Object3D) {
     // l'éclat se pose sur les crêtes, grain du coton à 0,25 : à 0,45, il marbrait tout le dessus comme un velours ;
     // couleur #2b2d36 → #373a45 pour rendre la lumière que le sheen ne donne plus : couette / mur 0,15 → 0,2 comme
     // sur lit_cote)
-    couette: tissu("#373a45", { roughness: 0.92, sheen: 0.4, sheenRoughness: 0.3, sheenColor: new THREE.Color("#72767f"), side: THREE.DoubleSide, normalMap: cotonRepasse(), normalScale: new THREE.Vector2(0.25, 0.25) }),
+    // (tour 16 : sheen 0,3, et trame de percale dans la normale, `ajouterPercale` plus bas : les reflets doux et
+    // larges faisaient une microfibre, juge A)
+    couette: tissu("#373a45", { roughness: 0.92, sheen: 0.3, sheenRoughness: 0.3, sheenColor: new THREE.Color("#72767f"), side: THREE.DoubleSide, normalMap: cotonRepasse(), normalScale: new THREE.Vector2(0.25, 0.25) }),
   });
   // Lumière de la pièce cuite dans les plis (tour 11) : chaque sommet porte c / 1,25 (crêtes 1,25, creux 0,55),
   // car une couleur de sommet ne dépasse pas 1. On rend le facteur à la couleur du matériau.
   // (1,2 et non 1,25 : un peu claire et bleutée vue du pied, 0,21 du mur contre 0,16 sur vers_lit, juge A tour 11)
-  remonterCouleurCuite(modele, 1.2);
+  // (1,24 au tour 16 : le sheen ramené de 0,4 à 0,3 retirait 3 à 6 % de la valeur, dessus 0,216 → 0,209 du mur)
+  remonterCouleurCuite(modele, 1.24);
   // La retombée ne reçoit presque rien de la grille de lumière (environ 0,07 de la lumière du dessus, contre 0,2 sur
   // lit_cote : les sondes voisines sont dans le matelas) ; lumière rebondie × 1,6 sur les faces verticales
   // (tour 12 : retombée à 0,30 puis 0,38 du dessus, 0,48 sur la photo)
@@ -1176,6 +1236,7 @@ function couetteSimulee(lit: THREE.Object3D) {
     if (!(x as THREE.Mesh).isMesh || !m || m.userData.flancEclaire) return;
     m.userData.flancEclaire = true;
     m.onBeforeCompile = (sh) => {
+      ajouterPercale(sh, 2);
       sh.fragmentShader = sh.fragmentShader.replace(
         "#include <lights_fragment_end>",
         `#include <lights_fragment_end>
@@ -1185,7 +1246,7 @@ function couetteSimulee(lit: THREE.Object3D) {
   }`,
       );
     };
-    m.customProgramCacheKey = () => "couette-flanc";
+    m.customProgramCacheKey = () => "couette-flanc-percale";
   });
   // Pas d'ombre portée sur la couette : celle de l'armoire la barrait d'une bande droite (tours 6 et 7).
   modele.traverse((x) => (x.receiveShadow = false));
@@ -1606,6 +1667,21 @@ export function construireLit(scene: THREE.Scene, telephone: boolean) {
   // (× 1 contre la vitre, × 0,42 au fond, très vite : à 5 cm de la vitre il ne reste que les deux tiers) et sous la
   // traverse du haut (× 0,6). Les tiroirs se répètent tous les 16,5 cm à partir de y = 0,08. Posée sur des copies des
   // matériaux du contenu et du caisson (les originaux servent ailleurs), toutes avec le même ajout au programme.
+  // Bande de reflet sur la moitié haute de chaque vitre (tour 16, juge B : « le verre n'existe plus du tout », alors que
+  // sur armoire_etageres on voit un léger voile clair sur les vitres) : environ 6 % de la valeur du cadre blanc, en
+  // addition, nulle au milieu de la vitre, pleine aux trois quarts de sa hauteur, un peu moins sous la traverse.
+  const geoBande = new THREE.PlaneGeometry(1, 0.07, 1, 10);
+  {
+    const pb = geoBande.attributes.position as THREE.BufferAttribute;
+    const cb: number[] = [];
+    for (let k = 0; k < pb.count; k++) {
+      const v = (pb.getY(k) + 0.035) / 0.07;
+      const f = lisse(0.42, 0.75, v) * (1 - 0.35 * lisse(0.88, 1, v));
+      cb.push(f, f, f);
+    }
+    geoBande.setAttribute("color", new THREE.Float32BufferAttribute(cb, 3));
+  }
+  const bandeVerre = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.036, 0.037, 0.038), vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
   const X_VITRE = xi + 0.02;
   const ombres = new Map<THREE.Material, THREE.Material>();
   const ombreTiroir = (m: THREE.Material) => {
@@ -1822,6 +1898,11 @@ export function construireLit(scene: THREE.Scene, telephone: boolean) {
     reflet.userData.garder = true;
     reflet.renderOrder = 3;
     reflet.receiveShadow = false;
+    const bande = maille(t, geoBande, bandeVerre, [xi + 0.0097, y + 0.075, (za + zb) / 2], [0, -Math.PI / 2, 0], false);
+    bande.scale.x = zb - za - 0.08;
+    bande.userData.garder = true;
+    bande.renderOrder = 4;
+    bande.receiveShadow = false;
     // (plus de prise de main dessinée en haut de la façade : la fente grise n'est pas sur armoire_etageres, tour 15)
     const fond = y + 0.012;
     const nAvantContenu = t.children.length;
@@ -1849,14 +1930,25 @@ export function construireLit(scene: THREE.Scene, telephone: boolean) {
       else if (ch.t === "carnet") debout(0.148, 0.105, 0.0045, 0.002, carnet, z, premier ? 0 : 0.002);
       else if (ch.t === "ticket") debout(0.052, 0.098, 0.0004, 0.001, ticket, z, 0.006);
       else if (ch.t === "pochette") {
-        // Pochette plate en nylon : dessus presque plat, bord cousu arrondi, fermeture éclair et curseur
+        // Pochette plate en nylon, rembourrée : bord cousu arrondi (6 mm), dessus bombé de 3 mm (tour 16 : un pavé à
+        // arêtes vives se lisait comme une boîte, juge B), fermeture éclair qui suit le bombé, et son curseur
         const g = new THREE.Group();
         g.position.set(x, fond, z);
         g.rotation.y = rot;
         t.add(g);
-        arrondi(g, [-ch.p / 2, ch.p / 2], [0, ch.h], [-ch.l / 2, ch.l / 2], ch.h * 0.42, tissu(ch.c, { roughness: 0.6, sheen: 0.25, bumpMap: trame(3), bumpScale: 0.6 }), true, 3);
-        pave(g, [-0.0035, 0.0035], [ch.h - 0.0004, ch.h + 0.0012], [-ch.l / 2 + 0.014, ch.l / 2 - 0.014], mat(ch.zip, { roughness: 0.5 }), false);
-        pave(g, [-0.005, 0.005], [ch.h, ch.h + 0.0028], [ch.l / 2 - 0.04, ch.l / 2 - 0.028], mat("#b9bcc0", { metalness: 0.8, roughness: 0.35 }), false);
+        const BOMBE = 0.003;
+        maille(g, geoCoussinet(ch.p, ch.h, ch.l, 0.006, BOMBE), tissu(ch.c, { roughness: 0.6, sheen: 0.25, bumpMap: trame(3), bumpScale: 0.6 }), [0, ch.h / 2, 0]);
+        const dessus = (zz: number) => ch.h + BOMBE * Math.cos((Math.PI / 2) * borne(zz / (ch.l / 2), -1, 1));
+        const zipM = mat(ch.zip, { roughness: 0.5 });
+        const nZip = 8;
+        const z0 = -ch.l / 2 + 0.014;
+        const pasZip = (ch.l - 0.028) / nZip;
+        for (let k = 0; k < nZip; k++) {
+          const zm = z0 + (k + 0.5) * pasZip;
+          pave(g, [-0.0035, 0.0035], [dessus(zm) - 0.0006, dessus(zm) + 0.001], [zm - pasZip / 2 - 0.0003, zm + pasZip / 2 + 0.0003], zipM, false);
+        }
+        const zCurseur = ch.l / 2 - 0.034;
+        pave(g, [-0.005, 0.005], [dessus(zCurseur) - 0.0002, dessus(zCurseur) + 0.0026], [zCurseur - 0.006, zCurseur + 0.006], mat("#b9bcc0", { metalness: 0.8, roughness: 0.35 }), false);
       } else if (ch.t === "boite") {
         // Petite boîte en carton, arêtes nettes ; imprimée sur la face vers la vitre et sur le dessus
         const impr = texture(128, 96, (gg, l, h) => {
@@ -1904,8 +1996,11 @@ export function construireLit(scene: THREE.Scene, telephone: boolean) {
       if (cs.pile) {
         // Pile pliée : le pli devant, contre la vitre ; chaque vêtement décalé de quelques millimètres
         let yp = fond;
-        cs.pile.forEach(([c, ep, motif]) => {
-          linge(t, devant + 0.003 + entre(0, 0.006), yp, zm + entre(-0.004, 0.004), { l: 0.28, larg: cs.p - 0.016 + entre(-0.006, 0.002), ep }, coton(c, motif), biais() * 0.55);
+        // (tour 16 : le vêtement du dessus bombé d'environ 3 mm, net de l'affaissement : vus d'en haut à travers la
+        // vitre, les dessus plats se lisaient comme des boîtes, juge B)
+        cs.pile.forEach(([c, ep, motif], k) => {
+          const bombe = k === cs.pile!.length - 1 ? 0.0055 : 0;
+          linge(t, devant + 0.003 + entre(0, 0.006), yp, zm + entre(-0.004, 0.004), { l: 0.28, larg: cs.p - 0.016 + entre(-0.006, 0.002), ep, bombe }, coton(c, motif), biais() * 0.55);
           yp += ep * 0.93;
         });
       } else if (cs.rangs) {
@@ -2652,6 +2747,9 @@ export function construireLit(scene: THREE.Scene, telephone: boolean) {
   const ficheB = mat("#f1f0ec", { roughness: 0.45 });
   cylindre(chevet, 0.0175, 0.0165, 0.026, ficheB, [1.47, 0.301, p - 0.0126 - 0.013], 24, [Math.PI / 2, 0, 0]);
   cylindre(chevet, 0.006, 0.0045, 0.012, ficheB, [1.47, 0.286, p - 0.026], 12);
+  // Bague de 3 mm au pied de la fiche, qui entre dans le puits de la prise (tour 16, juge A) : un ton plus gris que le
+  // corps, bord chanfreiné, pour qu'on lise deux pièces et l'ombre du puits autour
+  cylindre(chevet, 0.0205, 0.0198, 0.006, mat("#e4e2dc", { roughness: 0.55 }), [1.47, 0.301, p - 0.0126 + 0.0015], 32, [Math.PI / 2, 0, 0]);
 
   // Pile de livres sur le dessus : feuilles, gros livre gris, « Du cosmos à la vie », cahier vert,
   // livres de poche aux pages jaunies

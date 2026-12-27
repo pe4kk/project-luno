@@ -27,7 +27,7 @@ import {
 import { BUREAU } from "./chambre-bureau";
 import { enPlace } from "./modeles";
 import { avecPhoto } from "./photos";
-import { parquet, platre, plisPapier as plisPapierNets, trame, villeEnFace, vueProche } from "./textures";
+import { grainPeinture, parquet, platre, plisPapier as plisPapierNets, trame, villeEnFace, vueProche } from "./textures";
 
 // D'après les photos du 2026-12-26 : fenêtre à un seul battant (poignée à droite), avec
 // un panneau fixe en bas, juste au-dessus du bureau ; porte dans le coin de la bibliothèque.
@@ -79,6 +79,7 @@ export function construireStructure(scene: THREE.Scene): Structure {
   platreTex = platre();
   platreTex.repeat.set(2, 2);
   const blanc = blancMur();
+  const grainMur = grainPeinture();
   const laque = mat("#f6f5f2", { roughness: 0.35 });
 
   // ——— Sol ———
@@ -119,9 +120,15 @@ export function construireStructure(scene: THREE.Scene): Structure {
       // Tour 12 : 1,0. Sur les photos, le sol tient sa clarté du reflet de la fenêtre, pas de sa couleur : vers le
       // lit et la porte, où il n'y a rien à refléter, il était trop clair (0,69 et 0,59 du mur contre 0,41 et
       // 0,49), et vers la fenêtre trop sombre (0,53 contre 0,60 ; juge B, tour 11)
-      color: new THREE.Color(1.0, 0.99, 1.0),
+      // Tour 16 : (1,09 ; 1,125 ; 1,09), un peu plus clair et moins rouge. Avec les joints et la teinte des morceaux du
+      // tour 15, le sol avait perdu 3 à 7 % (devant la chaise, 0,63 du mur contre 0,68 sur depuis_porte, juge A) ; avec
+      // la saturation réduite (SATURATION_SOL), sol / mur de 0,57 à 0,65 devant la chaise et de 0,46 à 0,49 vers la porte
+      // (vers_porte : 0,51 à 0,56).
+      color: new THREE.Color(1.09, 1.125, 1.09),
     });
-    const SATINE_SOL = 6;
+    // (7 au tour 16 : la traînée du vernis devant la chaise restait faible, 90e centile 0,78 du mur contre 0,96, juge A)
+    const SATINE_SOL = 7;
+    const SATURATION_SOL = 0.82;
     solMat.userData.refletLocal = [1.15, 0.2, 1.9];
     solMat.userData.refletIntensite = 1;
     // (6 au tour 14 : à 10, la vitre faisait un rectangle laiteux devant la chaise, juge B tour 13)
@@ -153,6 +160,19 @@ export function construireStructure(scene: THREE.Scene): Structure {
       // le brillant large du vernis, et plus sombre dos à elle. La caméra cube ne le rend pas (les rideaux sombres et le
       // dessous du bureau lui cachent la vitre) : reflet de Fresnel ajouté selon la direction du reflet vers la fenêtre.
       lamesDuParquet(sh);
+      // Tour 16 : bois moins saturé, un peu plus encore dans les morceaux sombres. Depuis les lames du tour 15, le sol tirait
+      // sur le brun rouge (rouge / vert 1,41 à 1,47, bleu / rouge 0,37 à 0,46 selon la vue ; photos : 1,32 à 1,46 et 0,41
+      // à 0,55, et 0,53 à 0,55 dans l'ombre vers le lit, juges A et B). Essais sur quatre vues : à 0,82 (et 0,9 en plus
+      // dans les morceaux sombres), 1,31 à 1,36 et 0,46 à 0,57.
+      sh.fragmentShader = sh.fragmentShader.replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
+  {
+    float lumS = dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) );
+    float satS = ${SATURATION_SOL.toFixed(2)} * mix( 1.0, 0.9, smoothstep( 0.12, 0.04, lumS ) );
+    diffuseColor.rgb = mix( vec3( lumS ), diffuseColor.rgb, satS );
+  }`,
+      );
       sh.fragmentShader = sh.fragmentShader.replace(
         "#include <lights_fragment_end>",
         `#include <lights_fragment_end>
@@ -230,7 +250,7 @@ export function construireStructure(scene: THREE.Scene): Structure {
     const groupe = new THREE.Group();
     groupe.position.copy(pos);
     groupe.rotation.y = rotY;
-    const m = new THREE.Mesh(new THREE.ShapeGeometry(forme), blanc.clone());
+    const m = new THREE.Mesh(new THREE.ShapeGeometry(forme), grainDeMur(blanc.clone(), grainMur));
     m.receiveShadow = true;
     m.userData.garder = true;
     groupe.add(m);
@@ -361,11 +381,40 @@ export function construireStructure(scene: THREE.Scene): Structure {
     // La photo est déjà surexposée par le téléphone : multipliée par 1,25, les toits en zinc du bas
     // sortaient en brume blanche (c2 : gris-bleu, lucarne nette).
     const surexposeVue = new THREE.Color(1.08, 1.08, 1.08);
-    const vue = new THREE.Mesh(new THREE.PlaneGeometry(L, H), new THREE.MeshBasicMaterial({ map: avecPhoto(repli, "fenetre"), toneMapped: false, color: surexposeVue }));
+    // La photo (la vitre vue du lit, redressée, l'immeuble remis à l'horizontale) couvre, à sa vraie
+    // taille, une bande de TUILE.l mètre de large sur ce plan (vue du lit, la vitre en montre 0,93 m :
+    // un peu agrandie, pour que les vues de face n'aient pas de raccord). Elle se répète en miroir sur la
+    // largeur (la barre d'immeuble continue), ses étages la prolongent vers le haut, le mur du bas
+    // descend. Avant le tour 16, elle était étirée sur tout le plan : 4,5 fois trop grande, floue.
+    const TUILE = { x0: 0.0, l: 1.2, y0: 0.3, y1: 3.61, etage: 23.6 };
+    const haut = cy + H / 2;
+    const aLaTaille = (tex: THREE.Texture) => {
+      tex.userData.apresPhotos = (toile: HTMLCanvasElement) => {
+        const photo = document.createElement("canvas");
+        [photo.width, photo.height] = [toile.width, toile.height];
+        photo.getContext("2d")!.drawImage(toile, 0, 0);
+        const [l, h] = [256, 1024];
+        [toile.width, toile.height] = [l, h];
+        const g = toile.getContext("2d")!;
+        const r0 = ((haut - TUILE.y1) / H) * h;
+        const r1 = ((haut - TUILE.y0) / H) * h;
+        const k = (r1 - r0) / photo.height;
+        g.drawImage(photo, 0, 0, photo.width, photo.height, 0, r0, l, r1 - r0);
+        // Huit étages de la photo, empilés au-dessus (raccord sur un étage entier)
+        const bande = Math.round(8 * TUILE.etage * (photo.height / 512));
+        for (let y = r0 - bande * k; y > -bande * k; y -= bande * k) g.drawImage(photo, 0, 0, photo.width, bande, 0, y, l, bande * k);
+        g.drawImage(photo, 0, photo.height - 6, photo.width, 6, 0, r1 - 1, l, h - r1 + 1);
+        tex.wrapS = THREE.MirroredRepeatWrapping;
+        tex.repeat.x = L / TUILE.l;
+        tex.offset.x = (cx - L / 2 - TUILE.x0) / TUILE.l;
+      };
+      return tex;
+    };
+    const vue = new THREE.Mesh(new THREE.PlaneGeometry(L, H), new THREE.MeshBasicMaterial({ map: aLaTaille(avecPhoto(repli, "fenetre")), toneMapped: false, color: surexposeVue }));
     vue.position.set(cx, cy, cz);
     dehorsLoin.add(vue);
-    // Sous la photo, les toits en zinc continuent : la bande du bas de la même image, étirée.
-    const bas = avecPhoto(repli.clone(), "fenetre");
+    // Sous la photo, le mur du bas continue : la bande du bas de la même image, étirée.
+    const bas = aLaTaille(avecPhoto(repli.clone(), "fenetre"));
     bas.repeat.set(1, 0.1);
     bas.offset.set(0, 0);
     const toits = new THREE.Mesh(new THREE.PlaneGeometry(L, 2.4), new THREE.MeshBasicMaterial({ map: bas, toneMapped: false, color: surexposeVue }));
@@ -440,7 +489,8 @@ export function construireStructure(scene: THREE.Scene): Structure {
     const largeur = x1 - x0;
     // Rideau à œillets (c1) : la tringle passe dans les œillets, le tissu dépasse de 4,5 cm au-dessus (sur c1, il
     // reste 3 à 4 cm de tissu au-dessus de chaque œillet ; à 3 cm, les anneaux affleuraient le haut, juge A tour 14).
-    const haut = tringleY + 0.045;
+    // (6 cm au tour 16 : à 4,5 cm, il ne restait que 1 à 2 cm de tissu au-dessus des anneaux, juge A tour 15)
+    const haut = tringleY + 0.06;
     let germe = Math.floor(graineRideau * 1000) + 7;
     const hasard = () => (germe = (germe * 9301 + 49297) % 233280) / 233280;
     const n = plis * 2;
@@ -542,7 +592,11 @@ export function construireStructure(scene: THREE.Scene): Structure {
       rideaux.add(ombre);
     }
   };
-  const oeillet = mat("#dcdcd7", { metalness: 0.55, roughness: 0.3 });
+  // Tringle et anneaux blanc argenté (c1). Tour 16 : tringle dans la même matière que les anneaux, moins métallique
+  // (0,55 avant : gris beige, juge A tour 15) et plus claire. Le « #e4e2de » proposé l'assombrissait de 10 % devant les
+  // rideaux et la laissait plus sombre que le mur entre eux ; ainsi, 1,4 fois le mur entre eux, gris neutre (sur c1, la
+  // tringle est aussi claire que le mur).
+  const oeillet = mat("#f7f6f3", { metalness: 0.3, roughness: 0.35 });
   const ombreOurlet = new THREE.MeshBasicMaterial({
     color: "#000000",
     transparent: true,
@@ -564,8 +618,8 @@ export function construireStructure(scene: THREE.Scene): Structure {
   // colonne de petits jours par où passait la fenêtre, tour 8)
   rideau(0.95, 1.485, 3, 0.045, 1.1);
   rideau(1.455, 1.96, 3, 0.045, 2.4);
-  // Tringle blanche, supports et embouts
-  cylindre(rideaux, 0.011, 0.011, 1.93, laque, [1.0, tringleY, 0.125], 12, [0, 0, Math.PI / 2]);
+  // Tringle blanc argenté (comme les anneaux), supports et embouts laqués blancs
+  cylindre(rideaux, 0.011, 0.011, 1.93, oeillet, [1.0, tringleY, 0.125], 12, [0, 0, Math.PI / 2]);
   for (const x of [0.08, 1.0, 1.92]) {
     pave(rideaux, [x - 0.012, x + 0.012], [tringleY - 0.005, tringleY + 0.05], [0.0, 0.02], laque);
     cylindre(rideaux, 0.006, 0.006, 0.12, laque, [x, tringleY + 0.03, 0.07], 8, [Math.PI / 2, 0, 0]);
@@ -807,8 +861,12 @@ export function construireStructure(scene: THREE.Scene): Structure {
     // Tour 9 : boule modelée dans Blender (15 tours irréguliers, papier tendu à facettes, petites
     // ouvertures, douille et cordon), déjà à sa place ; la boule dessinée reste en repli. Le fil dessiné
     // sur la texture suit alors l'hélice du modèle (même décalage, qui dépend aussi du tour u).
+    // Tour 16 (juge A : « sphère lisse entre les tours ») : 12 tours, 16 pans verticaux un peu plats (silhouette
+    // polygonale), papier creusé de 3 à 4 mm entre deux tours, et une normale par bande : le fil fait une arête nette et
+    // chaque bande a son propre ombré, comme sur depuis_lit et c1 (script `suspension16.py`).
     const modeleSusp = enPlace("suspension");
-    const tours = modeleSusp ? 15 : 14;
+    // (12 tours au tour 16, pas d'environ 5 cm : depuis_lit et depuis_porte montrent des bandes plus larges)
+    const tours = modeleSusp ? 12 : 14;
     const t0 = Math.asin(0.05 / r);
     const t1 = Math.PI - Math.asin(0.075 / r);
     // Position le long de l'hélice : hauteur jn (0 en bas, 1 en haut) et tour u (0 à 1).
@@ -816,14 +874,16 @@ export function construireStructure(scene: THREE.Scene): Structure {
     const helice = (jn: number, u: number) => tours * (jn + decalage(jn)) + u;
     // (tour 10 : hélice penchée d'environ 10°, 8 cm d'écart haut-bas sur un tour, pas de 3,7 à 5,3 cm,
     // deux endroits où les tours se rapprochent ; même formule que le script Blender)
+    // (tour 16 : pente d'environ 13°, presque entière près des ouvertures ; vue du lit, les tours étaient concentriques
+    // autour de l'ouverture du bas, alors qu'ils la coupent en biais sur depuis_lit, juge A)
     const decalageModele = (jn: number, u: number) => {
-      const env = Math.sin(Math.PI * Math.min(1, Math.max(0, jn))) ** 1.3;
+      const env = 0.8 + 0.2 * Math.sin(Math.PI * Math.min(1, Math.max(0, jn))) ** 1.3;
       const e1 = ((((u - 0.17 + 0.5) % 1) + 1) % 1) - 0.5;
       const e2 = ((((u - 0.8 + 0.5) % 1) + 1) % 1) - 0.5;
       return (
         0.008 * Math.sin(jn * 9 + 1.3) +
         0.004 * Math.sin(jn * 17 + 0.4) +
-        env * (0.065 * Math.sin(2 * Math.PI * u - 0.06) + 0.025 * Math.sin(2 * Math.PI * u + jn * 5 + 2.0)) +
+        env * (0.075 * Math.sin(2 * Math.PI * u - 0.06) + 0.025 * Math.sin(2 * Math.PI * u + jn * 5 + 2.0)) +
         0.02 * Math.tanh((jn - 0.33) / 0.02) * Math.exp(-((e1 / 0.1) ** 2)) +
         0.016 * Math.tanh((jn - 0.66) / 0.02) * Math.exp(-((e2 / 0.09) ** 2))
       );
@@ -1028,6 +1088,30 @@ export function construireStructure(scene: THREE.Scene): Structure {
 
   return { sol, plafond, murs, dehorsLoin, dehorsPres, suspension };
 }
+
+/**
+ * Grain de la peinture des murs (tour 16, juge A : « murs d'un aplat parfait »). Sur les photos, un mur libre a un grain
+ * fin d'écart type 1,1 à 1,6 niveau (sur 255), contre 0,3 dans les captures. Bruit blanc pur (`grainPeinture`, 128 × 128,
+ * une case de 2,5 mm), ±4,5 % de la couleur : il s'efface de lui-même au loin (mip), sans taches. (Le détail fin du
+ * plâtre, essayé d'abord, gardait ses ondulations de 1 à 2 cm : le mur sortait marbré.)
+ */
+function grainDeMur<T extends THREE.MeshStandardMaterial>(m: T, grain: THREE.Texture): T {
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.grainMur = { value: grain };
+    sh.fragmentShader = sh.fragmentShader
+      .replace("void main() {", "uniform sampler2D grainMur;\nvoid main() {")
+      .replace(
+        "#include <map_fragment>",
+        `#include <map_fragment>
+#ifdef USE_BUMPMAP
+  diffuseColor.rgb *= 1.0 + ${GRAIN_MUR.toFixed(3)} * ( texture2D( grainMur, vBumpMapUv * 1.5625 ).r - 0.5 );
+#endif`,
+      );
+  };
+  m.customProgramCacheKey = () => "mur-grain";
+  return m;
+}
+const GRAIN_MUR = 0.09;
 
 /** Côté du carreau du parquet scanné (mètres) : 13 lames de 18 cm en moyenne. */
 /**

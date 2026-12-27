@@ -1318,19 +1318,24 @@ export function construireBibliotheque(scene: THREE.Scene) {
     const versPompon = pompon.matrixWorld.clone().invert();
     // L'ancienne houppe tirait 36 nombres : on les consomme, et les fils tirent sur un hasard local
     for (let k = 0; k < 36; k++) alea();
-    for (let k = 0; k < 16; k++) {
-      const a = -1.2 + (k / 15) * 2.4 + (hasardB() - 0.5) * 0.16;
-      const ecart = 0.0016 * Math.cos(a * 2.6 + k);
-      const descente = noeud.y - yRomans - 0.0004;
-      const couche = Math.max(0.004, 0.04 - descente) * (0.8 + hasardB() * 0.25);
+    // Gland évasé (tour 16, juge B : la houppe pendait comme un fil de 3 mm) : 28 fils en cône, 4 mm de large au nœud
+    // et 18 mm en bas, puis couchés sur la planche en corolle, sur 2 cm du côté de la pièce et moins vers le fond
+    const descente = noeud.y - yRomans - 0.0004;
+    for (let k = 0; k < 28; k++) {
+      const b = (k / 28) * Math.PI * 2 + (hasardB() - 0.5) * 0.2;
+      const [cb, sb] = [Math.cos(b), Math.sin(b)];
+      const rayon = (t: number) => 0.002 + 0.007 * t * t;
+      // (jamais au-delà du bord de la planche, à 5 mm près : les fils couchés flottaient dans le vide)
+      const bordPlanche = P - 0.005 - noeud.x - rayon(1) * cb;
+      const couche = Math.min(0.02 * (0.3 + 0.7 * Math.max(0, cb)) * (0.8 + hasardB() * 0.25), cb > 0.05 ? Math.max(0, bordPlanche / cb) : 1);
       const pts = [
-        new THREE.Vector3(noeud.x + ecart * 0.5, noeud.y, noeud.z + ecart),
-        new THREE.Vector3(noeud.x + ecart, noeud.y - descente * 0.55, noeud.z + ecart * 1.6),
-        new THREE.Vector3(noeud.x + 0.002 * Math.cos(a), yRomans + 0.0012, noeud.z + 0.002 * Math.sin(a) + ecart),
-        new THREE.Vector3(noeud.x + couche * 0.55 * Math.cos(a), yRomans + 0.0004, noeud.z + couche * 0.55 * Math.sin(a)),
-        new THREE.Vector3(noeud.x + couche * Math.cos(a), yRomans + 0.0003, noeud.z + couche * Math.sin(a) * 1.1),
+        new THREE.Vector3(noeud.x + rayon(0) * cb, noeud.y, noeud.z + rayon(0) * sb),
+        new THREE.Vector3(noeud.x + rayon(0.5) * cb, noeud.y - descente * 0.5, noeud.z + rayon(0.5) * sb),
+        new THREE.Vector3(noeud.x + rayon(1) * cb, yRomans + 0.0012, noeud.z + rayon(1) * sb),
+        new THREE.Vector3(noeud.x + (rayon(1) + couche * 0.55) * cb, yRomans + 0.0004, noeud.z + (rayon(1) + couche * 0.55) * sb),
+        new THREE.Vector3(noeud.x + (rayon(1) + couche) * cb, yRomans + 0.0003, noeud.z + (rayon(1) + couche) * sb * 1.1),
       ].map((v) => v.applyMatrix4(versPompon));
-      maille(pompon, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 14, 0.00028, 4, false), rouge, [0, 0, 0], undefined, false);
+      maille(pompon, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 14, 0.00035, 4, false), rouge, [0, 0, 0], undefined, false);
     }
   }
 
@@ -1571,8 +1576,9 @@ export function construireBibliotheque(scene: THREE.Scene) {
   // Tour 15 (juge B) : dix plans gris sans épaisseur ; sur biblio_cosmos, on lit des nappes. Quatre nappes de deux ou
   // trois protège-cartes de 0,3 mm presque alignés (décalés de moins d'un demi-millimètre), les nappes en éventail, et
   // sous chaque nappe une ombre de contact sur ce qu'elle recouvre (la nappe du dessous ou le couvercle).
-  // Polypropylène gris clair translucide (biblio_cosmos), coins arrondis de 3 mm
-  const grisPC = ["#b3b7bc", "#a9adb3", "#bcc0c4"].map((c) => new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.3, transparent: true, opacity: 0.85, clearcoat: 0.3, clearcoatRoughness: 0.2 }));
+  // Polypropylène gris foncé (biblio_cosmos : du ton du couvercle de la boîte du fond, 0,74 du mur de la case ; gris
+  // clair jusqu'au tour 15, 1,14 du mur, deux plaques claires posées sur le couvercle, juge B), coins arrondis de 3 mm
+  const grisPC = ["#5d6066", "#55585e", "#64676c"].map((c) => new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.3, transparent: true, opacity: 0.92, clearcoat: 0.3, clearcoatRoughness: 0.2 }));
   const formePC = rectArrondi(0.066, 0.088, 0.003);
   const epPC = 0.0003;
   const coinsPC: THREE.Vector3[] = [];
@@ -2105,36 +2111,72 @@ export function construireBibliotheque(scene: THREE.Scene) {
   // et inversée de la figure claire d'« Aventures ensemble » ; ici, rien. Copie miroir des boîtes sous le plan de la
   // planche, ajoutée à 30 % (le reflet de depuis_lit est franc), qui s'efface sur 8 cm sous le plan. Chaque sommet est ramené sur la planche le long du
   // rayon de la caméra (même place à l'écran) : la planche ne cache pas la copie, et ce qui est devant la cache. Pas
-  // de Reflector (un rendu de plus à chaque image) ; seuls les cartons se reflètent (le socle noir n'ajoute rien).
+  // de Reflector (un rendu de plus à chaque image). Le socle noir est copié à part, en mélange normal (tour 16).
   {
     const PLAN = yb2;
     const FONDU = 0.08;
-    const refletPlanche = new THREE.MeshBasicMaterial({ map: atlasBoites.texture, transparent: true, opacity: 0.3, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-    refletPlanche.onBeforeCompile = (sh) => {
-      const varyings = "varying float vSousPlan;\nvarying float vXPlan;\n";
-      sh.vertexShader =
-        varyings +
-        sh.vertexShader.replace(
-          "#include <project_vertex>",
-          `vec4 pmMonde = modelMatrix * vec4( transformed, 1.0 );
+    // Figure d'« Aventures ensemble » dans l'atlas : son reflet reçoit l'éclat de la vitre (tour 16, juge B : vu du
+    // lit, la planche renvoie une tache blanche sous la boîte, l'éclat de la feuille, pas l'image imprimée)
+    const caseN = faces[0];
+    // Même projection pour la copie des cartons (ajoutée) et pour celle du socle (qui assombrit)
+    const projeter = (m: THREE.Material, cle: string, eclat: boolean) => {
+      m.onBeforeCompile = (sh) => {
+        const varyings = "varying float vSousPlan;\nvarying float vXPlan;\nvarying vec3 vPMiroir;\nvarying vec3 vNMiroir;\n";
+        sh.vertexShader =
+          varyings +
+          sh.vertexShader.replace(
+            "#include <project_vertex>",
+            `vec4 pmMonde = modelMatrix * vec4( transformed, 1.0 );
   vSousPlan = ${PLAN.toFixed(4)} - pmMonde.y;
+  vPMiroir = pmMonde.xyz;
+  // (copie en miroir : la matrice est orthogonale, elle transforme aussi les normales)
+  vNMiroir = normalize( mat3( modelMatrix ) * normal );
   vec3 dC = pmMonde.xyz - cameraPosition;
   vec3 qM = cameraPosition + dC * ( ( ${(PLAN + 0.0003).toFixed(4)} - cameraPosition.y ) / min( dC.y, -0.0001 ) );
   vXPlan = qM.x;
   vec4 mvPosition = viewMatrix * vec4( qM, 1.0 );
   gl_Position = projectionMatrix * mvPosition;`,
-        );
-      sh.fragmentShader =
-        varyings +
-        sh.fragmentShader.replace(
-          "#include <opaque_fragment>",
-          `float fonduP = 1.0 - smoothstep( 0.0, ${FONDU.toFixed(3)}, vSousPlan );
+          );
+        // Éclat de la vitre sur la copie de la figure : dans l'espace du miroir, l'œil voit la copie directement, et la
+        // fenêtre est elle aussi retournée sous la planche ; même lobe et même plafond doux que sur la boîte
+        const calculEclat = eclat
+          ? `{
+    vec2 uvE = vMapUv;
+    if ( uvE.x >= ${caseN.u0.toFixed(5)} && uvE.x <= ${caseN.u1.toFixed(5)} && uvE.y >= ${caseN.v0.toFixed(5)} && uvE.y <= ${caseN.v1.toFixed(5)} ) {
+      vec3 camM = vec3( cameraPosition.x, ${(2 * PLAN).toFixed(4)} - cameraPosition.y, cameraPosition.z );
+      vec3 vueM = normalize( vPMiroir - camM );
+      vec3 refM = reflect( vueM, normalize( vNMiroir ) );
+      vec3 cibleM = refM.z < -0.001 ? vPMiroir - refM * ( vPMiroir.z / refM.z ) : vec3( vPMiroir.xy, 0.0 );
+      cibleM = vec3( clamp( cibleM.x, ${FENETRE.x0.toFixed(3)}, ${FENETRE.x1.toFixed(3)} ), clamp( cibleM.y, ${(2 * PLAN - FENETRE.y1).toFixed(3)}, ${(2 * PLAN - FENETRE.y0).toFixed(3)} ), 0.0 );
+      float lobeM = pow( max( dot( refM, normalize( cibleM - vPMiroir ) ), 0.0 ), 3.0 );
+      float eclatM = lobeM * 20.0;
+      eclatM = eclatM / ( 1.0 + eclatM / 2.0 );
+      // La feuille, c'est la figure claire (le fond bleu nuit, pelliculé, n'en renvoie qu'un peu)
+      float feuilleM = smoothstep( 0.28, 0.54, dot( diffuseColor.rgb, vec3( 0.3, 0.55, 0.15 ) ) );
+      diffuseColor.rgb += vec3( 0.8 ) * eclatM * mix( 0.06, 1.0, feuilleM );
+    }
+  }`
+          : "";
+        sh.fragmentShader =
+          varyings +
+          sh.fragmentShader.replace(
+            "#include <opaque_fragment>",
+            `float fonduP = 1.0 - smoothstep( 0.0, ${FONDU.toFixed(3)}, vSousPlan );
   if ( vXPlan > ${P.toFixed(3)} || cameraPosition.y < ${(PLAN + 0.01).toFixed(3)} || fonduP <= 0.0 ) discard;
   diffuseColor.a *= fonduP;
+  ${calculEclat}
+  outgoingLight = diffuseColor.rgb;
   #include <opaque_fragment>`,
-        );
+          );
+      };
+      m.customProgramCacheKey = () => cle;
     };
-    refletPlanche.customProgramCacheKey = () => "reflet-planche";
+    const refletPlanche = new THREE.MeshBasicMaterial({ map: atlasBoites.texture, transparent: true, opacity: 0.3, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    projeter(refletPlanche, "reflet-planche-2", true);
+    // Copie du socle noir, en mélange normal (tour 16, juge B) : en mélange additif, le noir n'assombrissait rien et
+    // le reflet flottait, séparé de la boîte par une bande blanche de 2 à 3 cm ; le reflet du socle l'accroche
+    const refletSocle = new THREE.MeshBasicMaterial({ color: "#000000", transparent: true, opacity: 0.25, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+    projeter(refletSocle, "reflet-planche-socle", false);
     // Hors de tout objet : ni surbrillance, ni cadrage ; caché pendant la cuisson de la lumière
     const miroir = new THREE.Group();
     miroir.userData.horsCuisson = true;
@@ -2142,16 +2184,16 @@ export function construireBibliotheque(scene: THREE.Scene) {
     for (const g of boitesCouchees) {
       const copie = g.clone();
       copie.scale.y = -1;
-      const autres: THREE.Object3D[] = [];
       copie.traverse((o) => {
         if (!(o instanceof THREE.Mesh)) return;
-        if (o.material !== boiteRayon) autres.push(o);
-        o.material = refletPlanche;
+        // Le socle assombrit (dessiné avant les cartons, qui s'y ajoutent)
+        const socle = o.material === socleMat;
+        o.material = socle ? refletSocle : refletPlanche;
+        o.renderOrder = socle ? 1 : 2;
         o.castShadow = false;
         o.receiveShadow = false;
         o.frustumCulled = false;
       });
-      for (const o of autres) o.parent?.remove(o);
       miroir.add(copie);
     }
   }
@@ -2549,7 +2591,8 @@ export function construireBibliotheque(scene: THREE.Scene) {
       g.rotate(-1.15);
       g.font = "italic 900 132px Arial Black, Arial, sans-serif";
       g.textAlign = "center";
-      g.fillStyle = "rgba(222,238,238,0.88)";
+      // (75 % au tour 16 : à 88 %, des lettres nettes comme imprimées sur une carte, juge B)
+      g.fillStyle = "rgba(222,238,238,0.75)";
       g.fillText("ARTENGO", 0, 46);
       g.restore();
       // Lisière plus foncée (ourlet surpiqué)
@@ -2557,7 +2600,8 @@ export function construireBibliotheque(scene: THREE.Scene) {
       g.lineWidth = 10;
       g.strokeRect(5, 5, l - 10, h - 10);
     });
-    const chiffon = tissu("#ffffff", { map: motif, roughness: 0.95, sheen: 0.4, sheenRoughness: 0.55, sheenColor: new THREE.Color("#b5cccc"), side: THREE.DoubleSide, normalScale: new THREE.Vector2(1.1, 1.1) });
+    // (duvet de la microfibre : sheen 0,8 au tour 16, au lieu de 0,4, juge B)
+    const chiffon = tissu("#ffffff", { map: motif, roughness: 0.95, sheen: 0.8, sheenRoughness: 0.8, sheenColor: new THREE.Color("#b5cccc"), side: THREE.DoubleSide, normalScale: new THREE.Vector2(1.1, 1.1) });
     // Microfibre fine pliée en trois, à plat (tour 15, juge B : le chiffon du modèle Blender se lisait comme un coussin
     // rigide d'1 cm aux bords gonflés ; sur vers_porte, c'est une microfibre fine). Une seule bande pliée en Z : trois
     // couches de 0,7 mm (2 mm en tout), deux bords pliés arrondis, deux bords ouverts où les couches dépassent de 1 à
@@ -2570,7 +2614,8 @@ export function construireBibliotheque(scene: THREE.Scene) {
     const W = 0.11; // largeur d'un pan (x local)
     const D = 0.15; // longueur des pans (z local)
     const lx0 = -0.012;
-    const lz0 = 0.01;
+    // (1,8 cm plus loin vers la pièce au tour 16 : le bout retombe sur le bord de l'album, juge B)
+    const lz0 = 0.018;
     const demi = 0.00035; // demi-épaisseur d'une couche
     const a = 0.0011; // avancée du pli arrondi au-delà du pan
     const nPan = 30;
@@ -2607,6 +2652,27 @@ export function construireBibliotheque(scene: THREE.Scene) {
         }
       }
     }
+    // Retombée au bord de l'album (tour 16, juge B : le chiffon restait plat comme une carte) : au-delà du bord, le
+    // tissu s'enroule sur l'arête et s'incline jusqu'à 60° ; profil intégré une fois (s = longueur de tissu sortie)
+    const PAS_R = 0.0005;
+    const retombee: [number, number, number][] = [[0, 0, 0]];
+    for (let i = 1; i <= 80; i++) {
+      const sm = (i - 0.5) * PAS_R;
+      const r = Math.min(1, sm / 0.012);
+      const phi = (Math.PI / 3) * r * r * (3 - 2 * r);
+      const [z, y] = retombee[i - 1];
+      retombee.push([z + Math.cos(phi) * PAS_R, y + Math.sin(phi) * PAS_R, phi]);
+    }
+    const auBord = (sorti: number): [number, number, number] => {
+      const f = Math.min(79.999, sorti / PAS_R);
+      const i = Math.floor(f);
+      const t = f - i;
+      const a = retombee[i];
+      const b = retombee[i + 1];
+      return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+    };
+    // Coin du pan du dessus replié dessous (bout libre, côté mur) : triangle de 2 cm de côté
+    const COIN = 0.02;
     // Milieu du pan du dessus : centre du motif (le logo imprimé s'y lit)
     const sHaut = (chemin[chemin.length - 1][3] + chemin[chemin.length - 1 - nPan][3]) / 2;
     // Échelle du motif : lettres d'environ 4 cm, comme sur vers_porte (à 33 cm par motif, elles en faisaient 9)
@@ -2618,28 +2684,55 @@ export function construireBibliotheque(scene: THREE.Scene) {
       const k0 = Math.min(2, Math.floor(pan));
       const k1 = Math.min(2, k0 + 1);
       const fr = pan - Math.floor(pan);
-      // Coins arrondis (5 mm) : près d'un pli, les bords ouverts rentrent en quart de cercle
-      const rc = 0.005;
+      // Coins arrondis inégaux (2 à 4 mm ; 5 mm partout se lisait comme une carte découpée) : près d'un pli, les bords
+      // ouverts rentrent en quart de cercle
+      const rc = 0.003 + 0.001 * Math.sin(x * 40 + k0 * 2.1);
       const versPli = fr > 0 ? 0 : Math.min(x - lx0, lx0 + W - x);
       const coin = rc - Math.sqrt(Math.max(0, rc * rc - (rc - Math.min(rc, versPli)) ** 2));
       // Bords ouverts ondulés (jusqu'à 2,5 mm, à deux échelles), pas tirés à la règle comme une carte
       const d0 = decal[k0][0] + (decal[k1][0] - decal[k0][0]) * fr + 0.0009 * (1 + Math.sin(x * 90 + k0 * 1.7)) + 0.0004 * (1 + Math.sin(x * 260 + k0)) + coin;
       const d1 = decal[k0][1] + (decal[k1][1] - decal[k0][1]) * fr + 0.0009 * (1 + Math.sin(x * 70 + 0.4 + k0 * 2.3)) + 0.0004 * (1 + Math.sin(x * 230 + 2 * k0)) + coin;
       for (let j = 0; j <= nT; j++) {
-        const t = d0 + ((D - d0 - d1) * j) / nT;
+        const tTissu = d0 + ((D - d0 - d1) * j) / nT;
+        let t = tTissu;
+        let xv = x;
+        // Coin replié : le triangle du bout libre du pan du dessus passe sous lui, retourné le long de sa diagonale
+        let replie = false;
+        if (pan >= 2) {
+          const u = lx0 + W - x;
+          const v = t - d0;
+          if (u + v < COIN) {
+            xv = lx0 + W - (COIN - v);
+            t = d0 + (COIN - u);
+            replie = true;
+          }
+        }
         const lz = lz0 + t;
         // Ondulations douces communes aux trois couches (vagues de 5 cm et 0,7 mm, plus un grain de 0,2 mm : la
-        // microfibre ne reste pas plane comme un carton), bords ouverts qui retombent de 0,3 mm, affaissement au-delà
-        // de l'album
-        let h = dessusBd + y + 0.0002 + 0.00035 * (1 + Math.sin(lz * 115 + 0.6) * Math.sin(x * 95 + 1.1)) + 0.0001 * (1 + Math.sin(lz * 300 + x * 60) * Math.sin(x * 250 - lz * 40));
-        const bordO = Math.min(t - d0, D - d1 - t);
+        // microfibre ne reste pas plane comme un carton), bords ouverts qui retombent de 0,3 mm
+        let h = y + 0.0002 + 0.00035 * (1 + Math.sin(lz * 115 + 0.6) * Math.sin(xv * 95 + 1.1)) + 0.0001 * (1 + Math.sin(lz * 300 + xv * 60) * Math.sin(xv * 250 - lz * 40));
+        // Bosses de 2 à 3 mm (vagues de 5 cm) sur le pan du dessus, la moitié sur celui du milieu : la microfibre posée
+        // ne colle pas à l'album ; elles s'effacent vers le pli de gauche et sur l'arête de l'album (tissu tendu)
+        const versBord = Math.max(0, Math.min(1, (0.15 - lz) / 0.02));
+        const bosse = 0.0012 * (1 + Math.sin(lz * 125 + 0.9) * Math.sin(xv * 110 + 0.3)) * Math.max(0, Math.min(1, (xv - lx0) / 0.015)) * versBord;
+        h += bosse * Math.max(0, Math.min(1, pan - 1)) + 0.5 * bosse * Math.max(0, Math.min(1, pan)) * (pan < 2 ? 1 : 0);
+        const bordO = Math.min(tTissu - d0, D - d1 - tTissu);
         h -= 0.0003 * Math.max(0, 1 - bordO / 0.005) ** 2;
-        const sorti = Math.max(0, lz - 0.15);
-        h -= 0.002 * Math.min(1, sorti / 0.01) ** 1.5;
-        const [wx, wz] = versMonde(x, lz);
-        pos.push(wx, h, wz);
+        // Le rabat replié est sous le pan du dessus (0,45 mm plus bas)
+        if (replie) h -= 0.00045;
+        // Sur l'album, ou enroulé sur son arête et retombant (le décalage des couches suit la normale du tissu)
+        const sorti = lz - 0.15;
+        let lzm = lz;
+        let hm = dessusBd + h;
+        if (sorti > 0) {
+          const [dz, dy, phi] = auBord(sorti);
+          lzm = 0.15 + dz + h * Math.sin(phi);
+          hm = dessusBd - dy + h * Math.cos(phi);
+        }
+        const [wx, wz] = versMonde(xv, lzm);
+        pos.push(wx, hm, wz);
         // (u vers le dos de l'album : dans l'autre sens, le logo se lisait en miroir)
-        uvs.push(0.5 - (sc - sHaut) / ech, 0.5 + (t - D / 2) / ech);
+        uvs.push(0.5 - (sc - sHaut) / ech, 0.5 + (tTissu - D / 2) / ech);
         // Ourlet surpiqué : 2,5 mm plus sombres le long des bords ouverts
         const ourlet = bordO < 0.0025 ? 0.8 : 1;
         teintes.push(ourlet, ourlet, ourlet);
@@ -2705,13 +2798,39 @@ export function construireBibliotheque(scene: THREE.Scene) {
   // Tour 15 (juge A) : parois d'un gris clair égal, comme une vitre propre ; sur depuis_lit, c'est du plastique fumé,
   // gris anthracite (0,31 de la planche devant, contre 0,37 ici ; 0,20 avec #5c6065), avec des bandes de reflet :
   // teinte assombrie, reflet de la case doublé (le vernis net reste)
-  const plastique = new THREE.MeshPhysicalMaterial({ color: "#7d8186", roughness: 1, roughnessMap: grainPP, transparent: true, opacity: 0.8, depthWrite: false, clearcoat: 1, clearcoatRoughness: 0.12 });
+  // Tour 16 (juge A) : opacité 0,65 (à 0,8, le dos des cartes n'était qu'un pavé bleu uni), et bande de reflet de la vitre
+  // calculée sur le vernis, comme l'éclat des boîtes (la caméra cube de la case ne voit pas la fenêtre)
+  const plastique = new THREE.MeshPhysicalMaterial({ color: "#7d8186", roughness: 1, roughnessMap: grainPP, transparent: true, opacity: 0.65, depthWrite: false, clearcoat: 1, clearcoatRoughness: 0.12 });
   // Parois du fond vues de l'intérieur, plus discrètes (dessinées avant la face avant)
   const plastiqueDedans = new THREE.MeshPhysicalMaterial({ color: "#65696e", roughness: 0.55, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.BackSide });
-  const couvercleP = new THREE.MeshPhysicalMaterial({ color: "#81858a", roughness: 0.95, roughnessMap: grainPP, transparent: true, opacity: 0.85, depthWrite: false, clearcoat: 0.3, clearcoatRoughness: 0.4 });
+  // Couvercle fumé, aussi sombre que le bac (tour 16, juge A : #81858a à 0,85, plus clair que les parois sur depuis_lit)
+  const couvercleP = new THREE.MeshPhysicalMaterial({ color: "#5c6065", roughness: 0.95, roughnessMap: grainPP, transparent: true, opacity: 0.7, depthWrite: false, clearcoat: 0.6, clearcoatRoughness: 0.3 });
   for (const m of [plastique, couvercleP]) {
     m.userData.refletLocal = [0.34, 0.12, 1.51];
     m.userData.refletIntensite = m === plastique ? 1.2 : 0.6;
+  }
+  {
+    const avant = plastique.onBeforeCompile;
+    plastique.onBeforeCompile = (sh, rendu) => {
+      avant.call(plastique, sh, rendu);
+      sh.vertexShader = sh.vertexShader
+        .replace("#include <common>", "#include <common>\nvarying vec3 vMondeP;")
+        .replace("#include <project_vertex>", "#include <project_vertex>\nvMondeP = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;");
+      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vMondeP;").replace(
+        "#include <lights_fragment_end>",
+        `#include <lights_fragment_end>
+  {
+    // Bande de reflet de la vitre sur la face avant (depuis_lit) : lobe vers le point de la fenêtre que vise le reflet
+    vec3 vueP = normalize( vMondeP - cameraPosition );
+    vec3 refP = reflect( vueP, inverseTransformDirection( nonPerturbedNormal, viewMatrix ) );
+    vec3 cibleP = refP.z < -0.001 ? vMondeP - refP * ( vMondeP.z / refP.z ) : vec3( vMondeP.xy, 0.0 );
+    cibleP = vec3( clamp( cibleP.x, ${FENETRE.x0.toFixed(3)}, ${FENETRE.x1.toFixed(3)} ), clamp( cibleP.y, ${FENETRE.y0.toFixed(3)}, ${FENETRE.y1.toFixed(3)} ), 0.0 );
+    float lobeP = pow( max( dot( refP, normalize( cibleP - vMondeP ) ), 0.0 ), 3.0 );
+    reflectedLight.indirectSpecular += vec3( 0.04 * 3.0 ) * lobeP;
+  }`,
+      );
+    };
+    plastique.customProgramCacheKey = () => "plastique-tupperware";
   }
   const xP: Bornes = [0.036, 0.284];
   const zP: Bornes = [1.444, 1.574];
@@ -2778,6 +2897,10 @@ export function construireBibliotheque(scene: THREE.Scene) {
     g.strokeStyle = "#13204f";
     g.lineWidth = 8;
     g.strokeRect(4, 4, W - 8, H - 8);
+    // Liseré clair du bord de la carte (tour 16, juge A : à travers la paroi, on doit deviner des cartes, pas un pavé)
+    g.strokeStyle = "#c9c4b4";
+    g.lineWidth = 3;
+    g.strokeRect(1.5, 1.5, W - 3, H - 3);
   });
   /** Tranches des cartes vues de dessus ou de côté : une colonne par carte (bord argenté, jaune ou blanc, cœur sombre). */
   const tranches = (n: number) =>
@@ -3052,7 +3175,8 @@ export function construireBibliotheque(scene: THREE.Scene) {
     const cxS = tx - 0.0025;
     const czS = tz;
     const SOUDURE = 0.006;
-    const n = 48;
+    // (64 au tour 16 : des pans plats et des plis nets demandent un maillage de 1 à 1,4 mm)
+    const n = 64;
     const geoSac = new THREE.PlaneGeometry(P, L, n, n);
     geoSac.rotateX(-Math.PI / 2);
     const p = geoSac.attributes.position as THREE.BufferAttribute;
@@ -3065,11 +3189,19 @@ export function construireBibliotheque(scene: THREE.Scene) {
       const bz = p.getZ(i);
       const x = cxS + bx;
       const z = czS + bz;
-      // Film tendu sur le tas : enveloppe des dés (1,2 mm au-dessus), qui retombe en pente douce (film tendu, pas collé)
+      // Film tendu sur le tas : 1,2 mm au-dessus des dés, puis en pans droits jusqu'à la planche (tour 16, juge B : la
+      // pente en cloche d'une gaussienne faisait un dôme de verre lisse ; un film tendu entre les dés et la planche
+      // fait des pans plats qui se coupent en arêtes)
       let haut = 0;
       for (const t of sommets) {
         const d = Math.max(0, Math.hypot(x - t.x, z - t.z) - cote * 0.55);
-        haut = Math.max(haut, (t.haut + 0.0012) * Math.exp(-(d * d) / (2 * 0.009 * 0.009)));
+        haut = Math.max(haut, t.haut + 0.0012 - d * 0.9);
+      }
+      // Trois plis droits du sommet du tas vers les bords (arêtes vives de 0,5 mm, 3 mm de large)
+      for (const a of [0.35, 2.3, 4.2]) {
+        const le = (x - tx) * Math.cos(a) + (z - tz) * Math.sin(a);
+        const tr = Math.abs(-(x - tx) * Math.sin(a) + (z - tz) * Math.cos(a));
+        haut += 0.0005 * Math.max(0, 1 - tr / 0.0015) * lisse(0.012, 0.02, le) * (1 - lisse(0.03, 0.04, le));
       }
       // Coussin : un peu d'air partout (3 mm au milieu), bords arrondis sur 8 mm, soudure plate côté mur (x bas)
       const bordX = Math.min(bx + P / 2 - SOUDURE, P / 2 - bx);
@@ -3090,7 +3222,8 @@ export function construireBibliotheque(scene: THREE.Scene) {
       g.fillRect(Math.round(1.5 * mm), 0, Math.max(1, Math.round(1.2 * mm)), h);
       g.fillRect(Math.round(3.6 * mm), 0, Math.max(1, Math.round(1.2 * mm)), h);
     }, false);
-    const film = new THREE.MeshPhysicalMaterial({ color: "#ffffff", roughness: 0.15, transparent: true, opacity: 1, alphaMap: voile, depthWrite: false, clearcoat: 1, clearcoatRoughness: 0.05 });
+    // (rugosité 0,3 et vernis 0,5 au tour 16 : à 0,15 et 1, un liseré de verre au sommet, juge B)
+    const film = new THREE.MeshPhysicalMaterial({ color: "#ffffff", roughness: 0.3, transparent: true, opacity: 1, alphaMap: voile, depthWrite: false, clearcoat: 0.5, clearcoatRoughness: 0.1 });
     film.userData.refletLocal = pointDessus;
     film.userData.refletIntensite = 1.2;
     // Les reflets (fenêtre, pièce) restent entiers sur un film presque invisible : l'opacité monte avec leur éclat
@@ -3113,6 +3246,13 @@ export function construireBibliotheque(scene: THREE.Scene) {
       film.customProgramCacheKey = () => "sachet-ferme";
     }
     maille(piece, geoSac, film, [0, 0, 0], undefined, false).userData.garder = true;
+    // Les deux rails du zip : bourrelets de 1,2 mm, à 2 mm l'un de l'autre, dans la soudure côté mur (tour 16, juge B)
+    const rails = new THREE.MeshPhysicalMaterial({ color: "#eef1f2", roughness: 0.35, transparent: true, opacity: 0.55, depthWrite: false, clearcoat: 0.5, clearcoatRoughness: 0.15 });
+    for (const dx of [0.0016, 0.0036]) {
+      const rail = new THREE.CylinderGeometry(0.0006, 0.0006, L - 0.008, 8, 1);
+      rail.rotateX(Math.PI / 2);
+      maille(piece, rail, rails, [cxS - P / 2 + dx, yh + 0.0006 + 0.0003, czS], undefined, false).userData.garder = true;
+    }
     // Film du dessous, à plat sous le tas
     const dessous = new THREE.PlaneGeometry(P - 0.004, L - 0.004);
     dessous.rotateX(-Math.PI / 2);
@@ -4110,7 +4250,8 @@ export function construireBibliotheque(scene: THREE.Scene) {
   dents.wrapS = THREE.RepeatWrapping;
   // Dents dessinées aussi en couleur (tour 15) : en relief seul, à 2,5 mm, elles faisaient moins d'un pixel ; à 5 mm
   // et plus claires que le creux, la fermeture se lit
-  const railZip = mat("#5a606b", { map: dents, roughness: 0.6, bumpMap: dents, bumpScale: 1.5 });
+  // (rugosité 0,8 au tour 16 : le ruban est en textile, juge A)
+  const railZip = mat("#5a606b", { map: dents, roughness: 0.8, bumpMap: dents, bumpScale: 1.5 });
   /**
    * Pochette zippée : face (+z) vers la pièce, dos penché en arrière contre la caisse. `face` : matériau
    * du coussin de la face (ses UV couvrent la face entière, bords arrondis compris).
@@ -4124,17 +4265,27 @@ export function construireBibliotheque(scene: THREE.Scene) {
     // Face rembourrée : coussin qui bombe au milieu et rejoint le bord arrondi sans marche
     const fl = lx - 2 * rayon;
     const fh = hy - 2 * rayon;
-    const bomb = (x: number, y: number) => bombe * (1 - Math.pow(Math.abs((2 * x) / fl), 2.4)) * (1 - Math.pow(Math.abs((2 * (y - hy / 2)) / fh), 2.4));
+    // Un quart en plateau (il rejoint le bord sans marche), le reste en dôme en cosinus (tour 16, juge A : sur un plateau,
+    // la face restait d'un gris égal ; un dôme incline le haut vers la lumière du plafond et le bas vers le sol)
+    const bomb = (x: number, y: number) => {
+      const yc = y - hy / 2;
+      const plateau = (1 - Math.pow(Math.abs((2 * x) / fl), 2.4)) * (1 - Math.pow(Math.abs((2 * yc) / fh), 2.4));
+      const dome = Math.cos((Math.PI * x) / fl) * Math.cos((Math.PI * yc) / fh);
+      return bombe * (0.25 * plateau + 0.75 * dome);
+    };
     if (bombe > 0) {
-      const coussin = new THREE.PlaneGeometry(fl, fh, 16, 16);
+      const coussin = new THREE.PlaneGeometry(fl, fh, 32, 32);
       const pc = coussin.attributes.position as THREE.BufferAttribute;
       const uv = coussin.attributes.uv as THREE.BufferAttribute;
+      // Normales d'un dôme cinq fois plus haut (tour 16) : à 3 mm sur 25 cm, la pente (2°) ne changeait pas l'éclairage
+      // d'un ciel couvert ; le modelé du rembourrage se lit par la lumière, la forme garde sa hauteur vraie
       for (let i = 0; i < pc.count; i++) {
-        pc.setZ(i, ez + 0.0003 + bomb(pc.getX(i), pc.getY(i) + hy / 2));
+        pc.setZ(i, ez + 0.0003 + 5 * bomb(pc.getX(i), pc.getY(i) + hy / 2));
         // La photo couvre la face entière : le coussin n'en prend que l'intérieur
         uv.setXY(i, (pc.getX(i) + lx / 2) / lx, (pc.getY(i) + hy / 2) / hy);
       }
       coussin.computeVertexNormals();
+      for (let i = 0; i < pc.count; i++) pc.setZ(i, ez + 0.0003 + bomb(pc.getX(i), pc.getY(i) + hy / 2));
       maille(g, coussin, face, [0, hy / 2, 0]);
     }
     // Fermeture éclair sur trois côtés (haut, côté libre, bas), au milieu de l'épaisseur
@@ -4776,24 +4927,55 @@ export function construireBibliotheque(scene: THREE.Scene) {
 /** `noir` : luminance (photo) sous laquelle l'encre est opaque (pas de feuille dessous). */
 /** `froid` : teinte du gris neutre vers lequel tire l'argent (un peu bleutée : blanc argenté, pas beige). */
 /** `flash` : force de l'éclat de la vitre vu de biais (1 par défaut), relevée sur depuis_lit, figure par figure. */
-type Feuille = { argent: number; or: number; fond: number; eclat: number; relief?: number; seuil?: number; noir?: number; froid?: Trio; gain?: number; flash?: number };
+/** `lamine` : reflet gris neutre de la vitre dans le pelliculage des fonds sombres (0 par défaut ; tour 16). */
+/** `encre` : part de l'éclat gardée sous une encre sombre (0,35 par défaut : les traits restent lisibles). */
+/** `argente` : part d'argent neutre dans la couleur de l'éclat (0 : la teinte de l'encre, à demi argentée). */
+/** `traits` : luminance sous laquelle l'encre noire cache la feuille (0,06 par défaut). */
+type Feuille = {
+  argent: number;
+  or: number;
+  fond: number;
+  eclat: number;
+  relief?: number;
+  seuil?: number;
+  noir?: number;
+  froid?: Trio;
+  gain?: number;
+  flash?: number;
+  lamine?: number;
+  encre?: number;
+  argente?: number;
+  traits?: number;
+};
 /** Part de feuille métallisée par couvercle (numéro du dessin), relevée sur depuis_lit et boites. */
 const FEUILLES: Feuille[] = [
   // Fonds sans feuille (tour 9) : sur boites, les fonds sombres sont des noirs et des bleus nuit neutres, mats
   // (seuil 0,28 au tour 15 : vue du lit, la figure de N flashe en blanc sur depuis_lit, 1,28 du mur contre 0,69 ici)
   // (flash : médiane de chaque figure sur depuis_lit, rapportée au mur : N 1,67 ; Évoli 1,29 ; Pikachu 0,92 ; Terapagos 0,98)
-  { argent: 0.9, or: 0.6, fond: 0, eclat: 0.4, seuil: 0.28, flash: 1.3 }, // 0 « Aventures ensemble » : le personnage
-  { argent: 0.55, or: 0.6, fond: 0.45, eclat: 0.4, relief: 0.6, froid: [0.92, 1, 1.08], flash: 0.55 }, // 1 Évoli : encre blanche sur feuille, gris argent neutre (biblio_cosmos)
+  // Tour 16 (juges A et B) : vue du lit, toute la face de N renvoie la vitre en gris argent, figure blanche comprise
+  // (fond 0,8, pelliculage du fond sombre) ; l'éclat est plafonné, d'où un flash plus fort
+  { argent: 0.9, or: 0.6, fond: 0.8, eclat: 0.4, seuil: 0.28, flash: 2, lamine: 1.4, argente: 0.4 }, // 0 « Aventures ensemble » : le personnage
+  // (flash 0,4 au tour 16, puis 0,3 avec l'argent : vue du lit, 1,76 du mur contre 1,19 sur depuis_lit ; le fond blanc
+  // est déjà de la feuille, par `argent` : à `fond` 0,8, la face passait à 1,49)
+  { argent: 0.55, or: 0.6, fond: 0.45, eclat: 0.4, relief: 0.6, froid: [0.92, 1, 1.08], flash: 0.3, argente: 0.2 }, // 1 Évoli : encre blanche sur feuille, gris argent neutre (biblio_cosmos)
   // (gain 0,88 retiré au tour 15 : il compensait la lumière rebondie comptée deux fois ; sans elle, 0,67 du mur contre 0,82)
   { argent: 0, or: 0, fond: 0, eclat: 0.2 }, // 2 Ho-Oh : l'oiseau seulement, sans or (il sortait kaki terne, tour 9)
   // Tour 15 : sur depuis_lit, toute la face de Pikachu est une feuille d'argent martelée, fond rayé compris (fond 0,6, relief 0,9)
-  { argent: 0.9, or: 0.9, fond: 0.6, eclat: 0.3, relief: 0.9, noir: 0.03, flash: 1.5 }, // 3 Pikachu : l'or et l'argent ; de face, le fond reste sombre (boites)
+  // Tour 16 : fond 0,8 ; l'éclat couvre aussi le bleu nuit du fond (traits 0, encre 0,85), en argent neutre à 30 %
+  { argent: 0.9, or: 0.9, fond: 0.8, eclat: 0.3, relief: 0.9, noir: 0.03, flash: 0.5, encre: 0.85, argente: 0.3, traits: 0 }, // 3 Pikachu : l'or et l'argent ; de face, le fond reste sombre (boites)
   { argent: 0.7, or: 0.6, fond: 0, eclat: 0.35 }, // 4 vert et rose
   { argent: 0.5, or: 0.6, fond: 0, eclat: 0.4 }, // 5 vert sombre
-  { argent: 0.6, or: 0.5, fond: 0, eclat: 0.3, noir: 0.035 }, // 6 Lucario : contour doré seulement ; fond noir neutre (boites)
-  { argent: 0.9, or: 0.6, fond: 0, eclat: 0.3, flash: 0.5 }, // 7 Terapagos : carapace et triangles
+  // Tour 16 : le fond noir pelliculé renvoie la vitre en gris bleuté vu du lit (0,57 du mur sur depuis_lit, 0,12 ici)
+  { argent: 0.6, or: 0.5, fond: 0, eclat: 0.3, noir: 0.035, lamine: 1 }, // 6 Lucario : contour doré seulement ; fond noir neutre (boites)
+  // (flash 0,8 au tour 16 : plafonnée, la carapace tombait à 0,75 du mur vue du lit, 0,84 sur depuis_lit)
+  { argent: 0.9, or: 0.6, fond: 0, eclat: 0.3, flash: 0.8 }, // 7 Terapagos : carapace et triangles
   { argent: 0.8, or: 0.6, fond: 0, eclat: 0.35 }, // 8 Ogerpon
 ];
+
+/** Réglages de l'éclat d'une figure pour le shader : flash, pelliculage, éclat sous l'encre sombre, argent neutre. */
+function eclatFigure(f: Feuille | undefined) {
+  return `vec4( ${(f?.flash ?? 1).toFixed(3)}, ${(f?.lamine ?? 0).toFixed(3)}, ${(f?.encre ?? 0.35).toFixed(3)}, ${(f?.argente ?? 0).toFixed(3)} )`;
+}
 
 function feuilleBoites(atlas: Atlas, faces: Rect[], materiaux: THREE.MeshPhysicalMaterial[]) {
   const L = atlas.l;
@@ -4976,6 +5158,14 @@ function feuilleBoites(atlas: Atlas, faces: Rect[], materiaux: THREE.MeshPhysica
   // (10 au tour 15, lobe plus large et visé sur le point de la vitre que touche le reflet : N et Pikachu restaient ternes
   // vus du lit, 0,69 et 0,42 du mur contre 1,28 et 0,76 sur depuis_lit)
   const ECLAT_FEUILLE = 10;
+  // Tour 16 : plafond doux de l'éclat, part restante de biais, part de couleur effacée sous le flash, gris de l'argent
+  // neutre, force du pelliculage (yeux-depuis-porte : 0 % de pixels saturés sur N au lieu de 40 % ; vue du lit :
+  // figure de N 1,24 du mur, Lucario 0,57 comme sur depuis_lit)
+  const PLAFOND_ECLAT = 2;
+  const RASANT_ECLAT = 0.35;
+  const MANGE_ECLAT = 0.5;
+  const ARGENT_ECLAT = 0.8;
+  const LAMINE_ECLAT = 0.03;
   // Part de l'éclairement de la caméra cube gardée dans la lumière diffuse (0,8 jusqu'au tour 14)
   const PART_CUBE = 0;
   materiaux.forEach((m, k) => {
@@ -4994,7 +5184,9 @@ function feuilleBoites(atlas: Atlas, faces: Rect[], materiaux: THREE.MeshPhysica
     m.clearcoatRoughness = 0.1;
     const point = points[k] ?? points[0];
     m.userData.refletLocal = point;
-    m.userData.refletIntensite = 2;
+    // (1 au lieu de 2 pour les boîtes du dessus au tour 16 : de face, la pile valait 0,64 du mur contre 0,50 sur vers_porte ;
+    // trouvé avec __palais.regler, c'est le reflet de la pièce dans le carton qui la blanchissait ; 0,57 à 1)
+    m.userData.refletIntensite = k === 0 ? 1 : 2;
     // La fenêtre plus claire dans ce seul cube : l'éclat de la feuille, c'est le ciel dans la vitre
     m.userData.refletVitre = 4;
     refletEnBoite(m, point, [0, planchers[k] ?? 0, 0], [PIECE.l, PIECE.h, PIECE.p]);
@@ -5077,12 +5269,25 @@ function feuilleBoites(atlas: Atlas, faces: Rect[], materiaux: THREE.MeshPhysica
         "#include <common>",
         `#include <common>
 const vec4 CASES_FEUILLE[ ${faces.length} ] = vec4[ ${faces.length} ]( ${faces.map((r) => `vec4( ${r.u0.toFixed(5)}, ${r.u1.toFixed(5)}, ${r.v0.toFixed(5)}, ${r.v1.toFixed(5)} )`).join(", ")} );
-const float FLASH_FEUILLE[ ${faces.length} ] = float[ ${faces.length} ]( ${faces.map((_, n) => (FEUILLES[n]?.flash ?? 1).toFixed(3)).join(", ")} );`,
+// Par figure : flash, pelliculage, part d'éclat sous l'encre sombre, part d'argent neutre (FEUILLES)
+const vec4 ECLAT_FIGURE[ ${faces.length} ] = vec4[ ${faces.length} ]( ${faces.map((_, n) => eclatFigure(FEUILLES[n])).join(", ")} );
+const float TRAITS_FIGURE[ ${faces.length} ] = float[ ${faces.length} ]( ${faces.map((_, n) => (FEUILLES[n]?.traits ?? 0.06).toFixed(3)).join(", ")} );`,
       ).replace(
         "#include <lights_fragment_end>",
         `#include <lights_fragment_end>
   {
-    float traitsE = smoothstep( 0.06, 0.22, dot( diffuseColor.rgb, vec3( 0.3, 0.55, 0.15 ) ) );
+    // Réglages de la figure, d'après la case de l'atlas
+    vec4 figureE = vec4( 1.0, 0.0, 0.35, 0.0 );
+    float traitsBas = 0.06;
+    for ( int i = 0; i < ${faces.length}; i ++ ) {
+      vec4 r = CASES_FEUILLE[ i ];
+      if ( vMapUv.x >= r.x && vMapUv.x <= r.y && vMapUv.y >= r.z && vMapUv.y <= r.w ) {
+        figureE = ECLAT_FIGURE[ i ];
+        traitsBas = TRAITS_FIGURE[ i ];
+      }
+    }
+    float lumEncre = dot( diffuseColor.rgb, vec3( 0.3, 0.55, 0.15 ) );
+    float traitsE = smoothstep( traitsBas, traitsBas + 0.16, lumEncre );
     float feuilleE = clamp( metalnessFactor / 0.85, 0.0, 1.0 ) * traitsE;
     vec3 vueE = normalize( vBPMonde - cameraPosition );
     // Relief martelé amplifié pour le seul éclat : une facette voit la vitre, sa voisine la pièce (grain de depuis_lit) ;
@@ -5096,20 +5301,30 @@ const float FLASH_FEUILLE[ ${faces.length} ] = float[ ${faces.length} ]( ${faces
     vec3 versVitre = normalize( cibleE - vBPMonde );
     float lobe = pow( max( dot( refE, versVitre ), 0.0 ), 3.0 );
     // Reflet à demi argenté neutre : la feuille paraît argentée, pas teintée par l'encre (juge A, tour 14) ; un argent
-    // uniforme à 70 % blanchissait toutes les figures (Évoli et Terapagos à 1,6 du mur)
+    // uniforme à 70 % blanchissait toutes les figures (Évoli et Terapagos à 1,6 du mur). Tour 16 : une part d'argent
+    // neutre clair en plus, par figure (sur depuis_lit, la feuille de Pikachu et de N « mange la couleur », juge A)
     vec3 specE = material.specularColorBlended;
     specE = mix( specE, vec3( dot( specE, vec3( 0.3, 0.55, 0.15 ) ) * 1.2 ), 0.5 );
-    // Force par figure (FEUILLES, flash), d'après la case de l'atlas
-    float flashE = 1.0;
-    for ( int i = 0; i < ${faces.length}; i ++ ) {
-      vec4 r = CASES_FEUILLE[ i ];
-      if ( vMapUv.x >= r.x && vMapUv.x <= r.y && vMapUv.y >= r.z && vMapUv.y <= r.w ) flashE = FLASH_FEUILLE[ i ];
-    }
-    reflectedLight.indirectSpecular += specE * feuilleE * lobe * flashE * ${ECLAT_FEUILLE.toFixed(2)};
+    specE = mix( specE, vec3( ${ARGENT_ECLAT.toFixed(2)} ), figureE.w );
+    // Tour 16 (juge B) : l'éclat montait sans limite quand le reflet visait la fenêtre (face de N saturée à 40 % dans
+    // yeux-depuis-porte). Plafond doux, puis atténué de biais : à incidence rasante, les facettes martelées se cachent
+    // les unes les autres (plus de flash blanc plat sur les boîtes vues depuis la porte)
+    float rasantE = mix( ${RASANT_ECLAT.toFixed(2)}, 1.0, smoothstep( 0.2, 0.6, clamp( dot( nonPerturbedNormal, geometryViewDir ), 0.0, 1.0 ) ) );
+    float eclatE = lobe * figureE.x * ${ECLAT_FEUILLE.toFixed(2)};
+    eclatE = eclatE / ( 1.0 + eclatE / ${PLAFOND_ECLAT.toFixed(2)} ) * rasantE;
+    // Les traits de l'encre restent lisibles sous l'éclat (une feuille martelée garde ses traits)
+    float encreE = mix( figureE.z, 1.0, smoothstep( 0.25, 0.6, lumEncre ) );
+    // Ce que la feuille renvoie remplace ce que l'encre diffuse : sous le flash, la couleur s'efface (métal)
+    float mangeE = clamp( feuilleE * eclatE / ${PLAFOND_ECLAT.toFixed(2)}, 0.0, 1.0 ) * ${MANGE_ECLAT.toFixed(2)};
+    reflectedLight.indirectDiffuse *= 1.0 - mangeE;
+    reflectedLight.directDiffuse *= 1.0 - mangeE;
+    reflectedLight.indirectSpecular += specE * feuilleE * eclatE * encreE;
+    // Pelliculage des fonds sombres (N, Lucario) : sur depuis_lit, ils renvoient la vitre en gris argent neutre
+    reflectedLight.indirectSpecular += vec3( ${LAMINE_ECLAT.toFixed(3)} ) * ( 1.0 - feuilleE ) * lobe * ${ECLAT_FEUILLE.toFixed(2)} * figureE.y * rasantE;
   }`,
       );
     };
-    m.customProgramCacheKey = () => "feuille-boites-9";
+    m.customProgramCacheKey = () => "feuille-boites-10";
     m.needsUpdate = true;
   });
 }

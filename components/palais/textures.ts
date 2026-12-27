@@ -872,3 +872,28 @@ export function plisPapier(nombre = 280, long: [number, number] = [0.09, 0.26], 
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   return t;
 }
+
+/**
+ * Grain de la peinture mate des murs (tour 16) : bruit blanc pur, sans taches ni ondulations, 128 × 128 (une case de
+ * 2,5 mm une fois posé). Hasard local : ne décale pas la suite d'`alea()`.
+ */
+export function grainPeinture() {
+  let germe = 90210;
+  const hasard = () => (germe = (germe * 9301 + 49297) % 233280) / 233280;
+  const t = texture(
+    128,
+    128,
+    (g, l, h) => {
+      const img = g.createImageData(l, h);
+      for (let i = 0; i < l * h; i++) {
+        const v = Math.round(hasard() * 255);
+        img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = v;
+        img.data[i * 4 + 3] = 255;
+      }
+      g.putImageData(img, 0, 0);
+    },
+    false,
+  );
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
