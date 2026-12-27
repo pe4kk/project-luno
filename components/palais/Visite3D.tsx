@@ -32,6 +32,8 @@ const ENTREE: Vue = {
   camera: new THREE.Vector3(0.62, YEUX, PIECE.p - 0.38),
   cible: new THREE.Vector3(0.62, YEUX, PIECE.p - 0.38).add(new THREE.Vector3(0.6, -0.48, -2.7).normalize().multiplyScalar(0.05)),
 };
+/** La bibliothèque, ses boîtes comprises (pour l'exposition). */
+const BOITE_LIVRES = new THREE.Box3(new THREE.Vector3(0, 0, 1.67), new THREE.Vector3(0.25, 1.27, 2.79));
 type Mode = "ensemble" | "dedans";
 
 /** Lumière indirecte calculée d'avance (grille de sondes : harmoniques sphériques, demi-flottants). */
@@ -492,12 +494,24 @@ export function Visite3D() {
     };
     // Tour 17 : avec les points de mesure complets, l'exposition suit ce que l'appareil vise. Réglage sur huit photos
     // calibrées (k = clarté de la photo / lumière calculée : 7,4 vers le coin de la fenêtre, 16 à 19 vers la pièce).
+    const rayonPose = new THREE.Raycaster();
+    const viseur = new THREE.Vector2();
+    const pointPose = new THREE.Vector3();
     const lumiereVisee = sondesCompletes && lumiereCuite ? posemetre(lumiereCuite) : null;
     const exposer = () => {
       camera.getWorldDirection(direction);
       if (lumiereVisee) {
         const recue = camera.position.y > PIECE.h ? 1.3 : lumiereVisee(camera.position, direction);
-        rendu.toneMappingExposure = THREE.MathUtils.clamp(1.06 * (1.3 / Math.max(recue, 0.1)) ** 0.55, 0.62, 1.15);
+        // De près, les livres et les cases sombres remplissent l'image : le téléphone éclaircit (biblio_gone et
+        // biblio_cosmos : un tiers de plus que ce que dit la lumière reçue)
+        let livres = 0;
+        for (let k = 0; k < 9; k++) {
+          viseur.set(((k % 3) - 1) * 0.6, (Math.floor(k / 3) - 1) * 0.6);
+          rayonPose.setFromCamera(viseur, camera);
+          const t = rayonPose.ray.intersectBox(BOITE_LIVRES, pointPose);
+          if (t) livres += (1 - THREE.MathUtils.smoothstep(t.distanceTo(camera.position), 0.9, 2)) / 9;
+        }
+        rendu.toneMappingExposure = THREE.MathUtils.clamp(1.06 * (1.3 / Math.max(recue, 0.1)) ** 0.55 * (1 + 0.35 * livres), 0.62, 1.4);
         return;
       }
       versFenetre.set(X_FENETRE, 1.45, -0.1).sub(camera.position).normalize();

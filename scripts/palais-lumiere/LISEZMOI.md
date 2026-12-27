@@ -7,8 +7,8 @@ le serveur de développement (`npm run dev`).
 Copier ce dossier hors du dépôt (il écrit de gros fichiers à côté de lui), puis, depuis la copie :
 
 1. `NODE_PATH=$(npm root -g) node scene.mjs` : exporte la chambre dans `scene.jsonl` (1 min).
-2. `python3 cuire.py murs.npz 0.025 1500 ciel.json 4` : murs, sol et plafond (environ 5 min).
-3. `python3 cuire.py grille.npz 0.05 400 ciel.json 4` : points de mesure pour les objets (environ 5 min ; le nom doit
+2. `python3 cuire.py murs.npz 0.02 1100 ciel.json 4` : murs, sol, plafond, dessus du bureau et des planches (environ 5 min).
+3. `python3 cuire.py grille.npz 0.05 420 ciel.json 4` : points de mesure pour les objets (environ 2 min ; le nom doit
    commencer par « grille »).
 4. `python3 exporter.py murs.npz <dépôt>/public/documents/palais/murs.png .7 14.5`
 5. `python3 exporter_grille.py grille.npz <dépôt>/public/documents/palais/sondes.bin .7 14.5`

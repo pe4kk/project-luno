@@ -841,7 +841,7 @@ fiches de révision ; le slider règle la longueur de la fiche.
     (dépôt public) ; parquet en chêne scanné et velours des rideaux de Poly Haven (CC0, `public/documents/palais/matieres/`,
     `prechargerMatieres()` et `scannee()` dans `outils.ts`) ; modèles Sketchfab CC BY (`modeles.ts`, `CREDITS` affichés sous la
     visite ; `public/documents/palais/modeles/`, allégés avec gltf-transform : simplification, textures WebP 512, géométrie
-    quantifiée donc `garder`) : feuillage de Pilea (sa plante en est une), haltères, souris (Viper Mini, même famille que la sienne). **Ses objets exacts**
+    quantifiée donc `garder`) : haltères (la plante est dessinée dans le code depuis le tour 17), souris (Viper Mini, même famille que la sienne). **Ses objets exacts**
     (donnés le 2026-12-26) : écran ASUS ROG Strix OLED XG27AQWMG (605 × 368 × 63 mm), casque Razer BlackShark V2 Pro (2023),
     souris Razer Viper V4 Pro (127 × 64 × 40 mm), tapis Artisan Ninja FX Zero XXL Soft (500 × 490 × 4 mm, **noir** : il paraît
     brun sur les photos parce qu'il est un peu sale, dit le 2026-12-27), clavier AULA F75 Max (328 × 143 mm, molette et petit
@@ -939,7 +939,11 @@ fiches de révision ; le slider règle la longueur de la fiche.
     objet se règle par sa vraie couleur**, jamais par un émissif ou un reflet ajouté pour l'éclaircir. **À refaire après tout
     changement de la pièce** : voir `scripts/palais-lumiere/LISEZMOI.md` (une dizaine de minutes). `?murs=0` remet
     l'ancienne lumière. Ombres de contact fines (moins de 2,5 cm) : `cuireOmbres(…, fin)` ; sur les plateaux, deux couches
-    (`ombresPosees`).
+    (`ombresPosees`). Le dessus du bureau et des quatre planches de la bibliothèque ont aussi leur case dans `murs.png`
+    (`lumiereMur = "plateau"`, table `PLATEAUX`, à garder égale à celle d'`atlas_gi.py`) : les points de mesure, tous les
+    18 cm, y étaient trop grossiers ; leur ombre de contact suit la vraie empreinte des objets (`empreintes()`).
+    **Exposition** : `posemetre()` lit dans les points de mesure la lumière reçue par l'appareil dans la direction visée,
+    comme un téléphone, et éclaircit d'un tiers au plus quand la bibliothèque remplit l'image de près.
     **Vraie vue par la fenêtre (tour 17)** : l'immeuble d'en face, reprojeté de trois photos calibrées sur un plan à 20 m
     (atlas privé v9, zone `dehors`) : elle glisse quand on marche. Bruit de capteur léger (`bruitDeCapteur()`), champ de
     vision d'un téléphone (54° en paysage, 71° en portrait). `fusionner()` fond tous les maillages d'un groupe : un maillage

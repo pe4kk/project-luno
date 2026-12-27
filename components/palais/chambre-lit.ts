@@ -1387,11 +1387,11 @@ export function construireLit(scene: THREE.Scene, telephone: boolean) {
         // du lit, et environ 5 % vers le mur (au tour 7, 8 % en tout : on le voyait uniforme)
         const f = (1 - 0.3 * Math.pow(1 - y / A.h, 2.5)) * (1 - 0.06 * Math.exp(-y / 0.12)) * (1 - 0.05 * Math.exp(-(A.x1 - x) / 0.25));
         const k = (j * l + i) * 4;
-        // Tour 17 : crème en haut (#f1ead9), presque blanc en bas (#efede6), comme sur depuis_porte
+        // Tour 17 : la lumière calculée apporte déjà la teinte crème ; panneau presque neutre
         const t = y / A.h;
-        img.data[k] = Math.round((239 + 2 * t) * f);
-        img.data[k + 1] = Math.round((237 - 3 * t) * f);
-        img.data[k + 2] = Math.round((230 - 13 * t) * f);
+        img.data[k] = Math.round((228 + 5 * t) * f);
+        img.data[k + 1] = Math.round((229 + 3 * t) * f);
+        img.data[k + 2] = Math.round((230 - 1 * t) * f);
         img.data[k + 3] = 255;
       }
     }
@@ -1409,7 +1409,8 @@ export function construireLit(scene: THREE.Scene, telephone: boolean) {
   pave(armoire, [xi, A.x1], [0, 0.06], [A.z0 + 0.02, A.z1 - 0.02], blancMeuble);
   pave(armoire, [xi, A.x1 - 0.012], [0.06, A.h - 0.02], [Z(0.75), Z(0.77)], blancMeuble);
   // Rails du haut et du bas, en alu, avec leurs gorges
-  profilAlu([A.x0, xi], [A.h - 0.045, A.h], [A.z0, A.z1]);
+  // (celui du haut en alu mat : en plein métal, il renvoyait le bleu du rideau et sortait vert d'eau sur depuis_porte)
+  pave(armoire, [A.x0, xi], [A.h - 0.045, A.h], [A.z0, A.z1], mat("#d2d3d2", { metalness: 0.2, roughness: 0.42 }));
   profilAlu([A.x0, xi], [0, 0.018], [A.z0, A.z1]);
   for (const x of [A.x0 + 0.02, A.x0 + 0.045]) {
     profilAlu([x, x + 0.004], [0.018, 0.024], [A.z0, A.z1], false);
@@ -2056,7 +2057,7 @@ export function construireLit(scene: THREE.Scene, telephone: boolean) {
     if (modelePull) {
       // Les deux pulls simulés dans Blender (tour 17, d'après depuis_porte), déjà à leur place dans l'armoire. Le noir :
       // épaules de 42 cm, corps qui s'évase à 57 cm, manche droite en travers du devant, l'autre derrière. Le crème à
-      // grosses côtes, 11 cm derrière et 12 cm vers le lit : son flanc et sa manche dépassent à droite, sa manche gauche
+      // grosses côtes, 11 cm derrière et 16 cm vers le lit : son flanc et sa manche dépassent à droite, sa manche gauche
       // en bas. UV en mètres (grosse maille : 13 cm ; côtes : 12 cm), lumière de la penderie en couleur de sommet, ÷ 1,25.
       cintre(px + 0.115, 0, 0.075, 0, 0, false);
       for (const [t, l] of [[tricotNoir, 0.13], [tricotCreme, 0.12]] as [THREE.Texture, number][]) {

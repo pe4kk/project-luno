@@ -150,8 +150,9 @@ export function cuireOmbres(scene: THREE.Scene, sol: THREE.Mesh | null, plafond:
     // une petite tache sombre et une ombre douce allongée, à l'opposé de la fenêtre) : disque flou qui déborde du pied,
     // puis une traînée de 13 cm vers la porte.
     const pied = (x: number, z: number, r: number, marge = r * 0.15) => {
-      disque(g, x, z, r + marge, 0.012, 1);
-      tache(g, x - r * 0.8, z - r * 0.3, 1.6 * r, 0.13, 0.03, 0.5);
+      // (avec la lumière calculée, un simple trait : l'ombre du pied y est déjà, et ces pastilles noires juraient)
+      disque(g, x, z, r + (fin ? 0.002 : marge), fin ? 0.007 : 0.012, fin ? 0.6 : 1);
+      tache(g, x - r * 0.8, z - r * 0.3, 1.6 * r, 0.13, 0.03, fin ? 0.22 : 0.5);
     };
     // Contact de chaque pièce qui touche le sol
     for (const { b: boite, id, m } of pieces) {
@@ -365,6 +366,52 @@ export function cuireOmbres(scene: THREE.Scene, sol: THREE.Mesh | null, plafond:
 }
 
 /**
+ * Empreinte des objets posés sur un plateau dont la lumière est calculée : les triangles à moins de 6 mm de sa surface,
+ * vus d'en haut, en deux flous serrés. Les ombres plus larges sont déjà dans `murs.png` (un texel tous les 2 cm).
+ */
+function empreintes(g: CanvasRenderingContext2D, pieces: Boite[], porteur: Boite, ox: number, oy: number, PX: number) {
+  const S = porteur.b;
+  const v = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  const trace = new Path2D();
+  let vide = true;
+  for (const { b, m } of pieces) {
+    if (!m || m === porteur.m || Math.abs(b.min.y - S.max.y) > 0.008) continue;
+    if (b.max.x < S.min.x || b.min.x > S.max.x || b.max.z < S.min.z || b.min.z > S.max.z) continue;
+    const pos = m.geometry.getAttribute("position");
+    const index = m.geometry.getIndex();
+    const n = index ? index.count : pos.count;
+    for (let i = 0; i < n; i += 3) {
+      let bas = true;
+      for (let k = 0; k < 3 && bas; k++) {
+        v[k].fromBufferAttribute(pos, index ? index.getX(i + k) : i + k).applyMatrix4(m.matrixWorld);
+        bas = v[k].y < S.max.y + 0.006;
+      }
+      if (!bas) continue;
+      const q = v.map((w) => [ox + (w.x - S.min.x) * PX, oy + (w.z - S.min.z) * PX]);
+      // (tous dans le même sens : deux triangles superposés de sens contraire feraient un trou)
+      if ((q[1][0] - q[0][0]) * (q[2][1] - q[0][1]) < (q[2][0] - q[0][0]) * (q[1][1] - q[0][1])) q.reverse();
+      trace.moveTo(q[0][0], q[0][1]);
+      trace.lineTo(q[1][0], q[1][1]);
+      trace.lineTo(q[2][0], q[2][1]);
+      trace.closePath();
+      vide = false;
+    }
+  }
+  if (vide) return;
+  // (l'ombre d'une forme dessinée hors de la toile : Safari n'a pas de filtre de flou)
+  const decal = 100000;
+  const hors = new Path2D();
+  hors.addPath(trace, new DOMMatrix([1, 0, 0, 1, -decal, 0]));
+  g.shadowOffsetX = decal;
+  g.fillStyle = "#000";
+  for (const [rayon, f] of [[0.014, 0.3], [0.004, 0.5]]) {
+    g.shadowColor = `rgba(0,0,0,${f})`;
+    g.shadowBlur = rayon * PX;
+    g.fill(hors);
+  }
+}
+
+/**
  * Ombres de contact sur ce qui porte des objets (plateau du bureau, étagères, dessus de la table
  * de chevet…) : un voile sombre et flou sous chaque objet posé, qui assombrit la lumière directe
  * comme l'indirecte. Toutes les surfaces dans une seule texture et un seul maillage.
@@ -455,6 +502,15 @@ function ombresPosees(scene: THREE.Scene, pieces: Boite[], fin: boolean) {
   const g = c.getContext("2d")!;
   const positions: number[] = [];
   const uvs: number[] = [];
+  const poser = (px: number, py: number, w: number, h: number, S: THREE.Box3) => {
+    // Quadrilatère juste au-dessus du porteur
+    const yy = S.max.y + 0.0012;
+    const [ax, az, bx, bz] = [S.min.x - 2 / PX, S.min.z - 2 / PX, S.max.x + 2 / PX, S.max.z + 2 / PX];
+    const u0 = px / LARG, u1 = (px + w) / LARG;
+    const v0 = 1 - py / c.height, v1 = 1 - (py + h) / c.height;
+    positions.push(ax, yy, az, ax, yy, bz, bx, yy, bz, ax, yy, az, bx, yy, bz, bx, yy, az);
+    uvs.push(u0, v0, u0, v1, u1, v1, u0, v0, u1, v1, u1, v0);
+  };
   for (const { pose, px, py, w, h } of places) {
     const S = pose.porteur.b;
     g.save();
@@ -463,6 +519,14 @@ function ombresPosees(scene: THREE.Scene, pieces: Boite[], fin: boolean) {
     g.clip();
     // Bureau et planches de la bibliothèque : leurs ombres douces sont dans la lumière calculée, il ne reste que le trait
     const calcule = fin && PLATEAUX.some((q) => Math.abs(q.y - S.max.y) < 0.003 && S.min.x < q.x1 && S.max.x > q.x0 && S.min.z < q.z1 && S.max.z > q.z0);
+    if (calcule) {
+      // La vraie empreinte (les faces à moins de 6 mm du plateau), pas la boîte de l'objet : deux boîtes en métal et leurs
+      // bouchons réunis couvraient d'un voile sombre toute la planche entre eux (134 → 64 sur biblio_cosmos)
+      empreintes(g, pieces, pose.porteur, px + 2, py + 2, PX);
+      g.restore();
+      poser(px, py, w, h, S);
+      continue;
+    }
     for (const r of pose.rects) {
       const lx = r.x1 - r.x0;
       const lz = r.z1 - r.z0;
@@ -473,20 +537,14 @@ function ombresPosees(scene: THREE.Scene, pieces: Boite[], fin: boolean) {
       g.fillStyle = "#000";
       // Deux couches (juges A et B, tour 16 : « les objets du bureau flottent ») : une ombre large et douce, puis un
       // trait sombre et serré, là où l'objet touche
-      for (const [rayon, f] of [[flou, force * (calcule ? 0.2 : 0.8)], [0.004, 0.5]]) {
+      for (const [rayon, f] of [[flou, force * 0.8], [0.004, 0.5]]) {
         g.shadowColor = `rgba(0,0,0,${f})`;
         g.shadowBlur = rayon * PX;
         g.fillRect(px + 2 + (r.x0 - S.min.x) * PX - decal, py + 2 + (r.z0 - S.min.z) * PX, lx * PX, lz * PX);
       }
     }
     g.restore();
-    // Quadrilatère juste au-dessus du porteur
-    const yy = S.max.y + 0.0012;
-    const [ax, az, bx, bz] = [S.min.x - 2 / PX, S.min.z - 2 / PX, S.max.x + 2 / PX, S.max.z + 2 / PX];
-    const u0 = px / LARG, u1 = (px + w) / LARG;
-    const v0 = 1 - py / c.height, v1 = 1 - (py + h) / c.height;
-    positions.push(ax, yy, az, ax, yy, bz, bx, yy, bz, ax, yy, az, bx, yy, bz, bx, yy, az);
-    uvs.push(u0, v0, u0, v1, u1, v1, u0, v0, u1, v1, u1, v0);
+    poser(px, py, w, h, S);
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));

@@ -599,7 +599,7 @@ export function construireBureau(scene: THREE.Scene) {
   // Filtre propre au plateau (valeurs linéaires, au-delà de 1 : la texture `boisMiel`, commune, est très sombre et
   // presque sans bleu). Tour 17, réglé sur le rapport au mur blanc de depuis_porte et pc_caisse avec la lumière
   // calculée : bois brun clair (albédo #b0835a), nettement moins doré qu'avant (#8c653b, saturé et trop sombre).
-  plateau.color.setRGB(1.82, 2.65, 6);
+  plateau.color.setRGB(1.66, 2.0, 4);
   plateau.userData.lumiereMur = "plateau";
   // Chant : le même bois, fil serré ; bouts du plateau plus sombres (bois de bout).
   const mielChant = miel.clone();
@@ -608,9 +608,9 @@ export function construireBureau(scene: THREE.Scene) {
   // Tour 17 : la lumière calculée éclaire le chant comme il faut ; il reprend donc le vrai bois du plateau (il était
   // éclairci cinq fois pour rattraper l'ancienne lumière), les bouts, en bois de bout, 15 % plus sombres.
   const chant = new THREE.MeshStandardMaterial({ map: mielChant, roughness: 0.5 });
-  chant.color.copy(plateau.color);
+  chant.color.setRGB(2.37, 4, 12.8);
   const bout = new THREE.MeshStandardMaterial({ map: mielChant, roughness: 0.6 });
-  bout.color.copy(plateau.color).multiplyScalar(0.85);
+  bout.color.copy(chant.color).multiplyScalar(0.85);
   const dessous = new THREE.MeshStandardMaterial({ map: miel, roughness: 0.8, color: "#d9c3ab" });
   maille(
     bureau,
@@ -1328,6 +1328,7 @@ export function construireBureau(scene: THREE.Scene) {
   // Ombres de contact nettes sur le plateau (tour 17) : l'ombre automatique des objets posés est un rectangle flou
   // aux axes de la pièce ; ici, une petite tache douce à la bonne place et au bon angle, là où l'objet touche
   // vraiment. Une seule texture (bords doux d'un rectangle très arrondi) et une matière par force.
+  // (à moitié force depuis que la lumière calculée dessine elle-même l'ombre large des objets sur le plateau)
   const contactPlateau = (() => {
     const N = 64;
     const forme = texture(
@@ -1352,7 +1353,7 @@ export function construireBureau(scene: THREE.Scene) {
     return (parent: THREE.Object3D, [x, z]: [number, number], [lx, lz]: [number, number], lacet: number, force: number, haut = 0.0016) => {
       let m = matieres.get(force);
       if (!m) {
-        m = new THREE.MeshBasicMaterial({ color: "#000000", alphaMap: forme, transparent: true, opacity: force, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 });
+        m = new THREE.MeshBasicMaterial({ color: "#000000", alphaMap: forme, transparent: true, opacity: force * 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 });
         matieres.set(force, m);
       }
       const t = new THREE.Mesh(new THREE.PlaneGeometry(lx, lz).rotateX(-Math.PI / 2), m);

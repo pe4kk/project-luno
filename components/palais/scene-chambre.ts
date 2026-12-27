@@ -36,8 +36,8 @@ export type ObjetPalais = {
 /** Les lieux du parcours, dans l'ordre : on part de la porte et on fait le tour de la chambre. */
 export const OBJETS: ObjetPalais[] = [
   { id: "porte", nom: "La porte", detail: "Blanche, dans le coin : charnières côté bibliothèque, poignée et serrure de l'autre côté." },
-  { id: "halteres", nom: "Les haltères", detail: "Deux haltères à disques noirs, par terre contre le mur, près de la porte." },
-  { id: "elastiques", nom: "Les élastiques", detail: "Vert, rose, violet, emmêlés sur le tapis noir." },
+  { id: "halteres", nom: "L'haltère", detail: "Disques noirs, par terre contre le mur, au bout du tapis.", vue: { camera: [1.0, 0.75, 2.75], cible: [0.125, 0.09, 3.5] } },
+  { id: "elastiques", nom: "Les élastiques", detail: "Vert, rose, violet, emmêlés sur le sac et le tapis noirs.", vue: { camera: [1.0, 0.85, 2.75], cible: [0.2, 0.07, 3.1] } },
   { id: "poster", nom: "Le poster de Porquerolles", detail: "Une affiche de voyage bleue, cadre blanc." },
   { id: "bibliotheque", nom: "La bibliothèque en escalier", detail: "Blanche, trois rangées en décalé, plus large en haut." },
   { id: "boites", nom: "Les neuf boîtes", detail: "Empilées trois par trois sur la bibliothèque.", vue: { camera: [0.85, 1.22, 2.45], cible: [0.09, 1.1, 2.5] } },
@@ -53,11 +53,11 @@ export const OBJETS: ObjetPalais[] = [
   { id: "petites-boites", nom: "Les deux boîtes couchées", detail: "Sur l'étagère du milieu, à côté des encyclopédies." },
   { id: "poches", nom: "Les livres de poche", detail: "Les classiques du lycée, Hernani…" },
   { id: "etui", nom: "L'étui à lunettes", detail: "Noir, posé devant les livres de poche." },
-  { id: "bd", nom: "La BD Résistance", detail: "En bas, avec un tissu turquoise." },
+  { id: "bd", nom: "La BD Résistance", detail: "En bas, avec un tissu turquoise.", vue: { camera: [0.85, 0.6, 2.55], cible: [0.16, 0.04, 2.62] } },
   { id: "cherub", nom: "La série Cherub", detail: "En bas à droite, avec La Voie lactée." },
   { id: "boite-plastique", nom: "Les tupperwares de cartes", detail: "Deux boîtes empilées tout en bas de la bibliothèque, pleines de cartes Pokémon." },
-  { id: "classeur", nom: "La pochette bleu marine", detail: "Appuyée contre le bas de la bibliothèque, côté fenêtre." },
-  { id: "caisse", nom: "La caisse de cahiers", detail: "Une caisse en bois dans le coin, pleine de cahiers." },
+  { id: "classeur", nom: "Le classeur à cartes", detail: "Gris, posé à plat en haut d'une pile de classeurs, au bout de la bibliothèque, côté fenêtre.", vue: { camera: [1.09, 0.95, 2.06], cible: [0.2, 0.45, 1.8] } },
+  { id: "caisse", nom: "La caisse de cahiers", detail: "Une caisse en bois contre le mur, pleine de cahiers.", vue: { camera: [0.95, 1.4, 1.6], cible: [0.2, 0.2, 1.33] } },
   // (vue plongeante à côté du dossier de la chaise, comme pc_caisse : de face, la chaise en cachait un tiers ; juge A, tour 15)
   { id: "sac", nom: "Le sac à dos", detail: "Noir, debout par terre entre la caisse et la chaise.", vue: { camera: [0.8, 1.1, 1.85], cible: [0.5, 0.22, 1.06] } },
   // (la caisse est juste devant sa façade : vue d'en haut, côté sac, comme pc_caisse)
@@ -81,12 +81,12 @@ export const OBJETS: ObjetPalais[] = [
   { id: "multiprise", nom: "La multiprise", detail: "Par terre sous le bureau, interrupteur rouge.", depuis: [1.45, 1.7], vue: { camera: [1.62, 0.7, 1.38], cible: [1.41, 0.03, 0.6] } },
   { id: "poubelle", nom: "La poubelle", detail: "Un seau blanc sous le bout droit du bureau." },
   { id: "armoire", nom: "L'armoire à miroir", detail: "La porte coulissante reflète toute la chambre." },
-  { id: "tiroirs", nom: "Les tiroirs", detail: "Quatre tiroirs à façade vitrée, dans l'armoire." },
-  { id: "penderie", nom: "La penderie", detail: "Pulls noirs et un pull crème sur des cintres blancs, la boîte Les Tropéziennes dessous." },
-  { id: "lit", nom: "Le lit", detail: "Couette bleu nuit, tête et pied de lit blancs arrondis, deux grands tiroirs dessous.", depuis: [0.4, 2.9] },
+  { id: "tiroirs", nom: "Les tiroirs", detail: "Quatre tiroirs à façade vitrée, dans l'armoire.", vue: { camera: [1.15, 0.95, 2.1], cible: [2.08, 0.45, 2.03] } },
+  { id: "penderie", nom: "La penderie", detail: "Pulls noirs et un pull crème sur des cintres blancs, la boîte Les Tropéziennes dessous.", vue: { camera: [1.1, 1.5, 2.3], cible: [2.1, 1.42, 2.02] } },
+  { id: "lit", nom: "Le lit", detail: "Couette bleu nuit, tête et pied de lit blancs arrondis, deux grands tiroirs dessous.", vue: { camera: [0.5, 1.6, 2.1], cible: [1.9, 0.45, 3.45] } },
   { id: "oreiller", nom: "L'oreiller", detail: "Taie bleu nuit sur un oreiller crème." },
   { id: "prises", nom: "Les prises", detail: "Deux prises au mur, entre la table de chevet et le lit." },
-  { id: "gourde", nom: "La gourde rouge", detail: "Bouchon noir à anse, par terre à côté des prises." },
+  { id: "gourde", nom: "La gourde rouge", detail: "Bouchon noir à anse, par terre à côté des prises.", vue: { camera: [1.05, 0.5, 3.65], cible: [1.275, 0.14, 4.2] } },
   { id: "chevet", nom: "La table de chevet", detail: "En bois aux coins arrondis, deux tiroirs tressés ; une pile de livres dessus, la tablette dedans." },
   { id: "interrupteur", nom: "L'interrupteur", detail: "Rond et blanc, entre la porte et la table de chevet." },
 ];

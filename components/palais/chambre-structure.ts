@@ -144,10 +144,12 @@ export function construireStructure(scene: THREE.Scene): Structure {
       // la saturation réduite (SATURATION_SOL), sol / mur de 0,57 à 0,65 devant la chaise et de 0,46 à 0,49 vers la porte
       // (vers_porte : 0,51 à 0,56).
       // Tour 17 (lumière calculée) : vert et bleu baissés, le sol sortait gris (bleu / rouge 0,59 ; photos 0,45 à 0,56)
-      color: new THREE.Color(1.02, 0.975, 0.875),
+      // Puis réglé zone par zone sur quatre photos, une fois la courbe de tons compensée sur la couleur finale : bleu / rouge
+      // de 0,2 à 0,3 et vert / rouge de 0,5 à 0,6 (linéaires) ; il sortait gris rosé.
+      color: new THREE.Color(0.76, 0.63, 0.42),
     });
     // (7 au tour 16 : la traînée du vernis devant la chaise restait faible, 90e centile 0,78 du mur contre 0,96, juge A)
-    const SATINE_SOL = 7;
+    const SATINE_SOL = 15;
     // (0,96 au tour 17 : sous la lumière calculée, le sol sortait rosé et pâle à côté de depuis_porte)
     const SATURATION_SOL = 0.96;
     solMat.userData.satineSol = { value: SATINE_SOL };
@@ -374,9 +376,9 @@ export function construireStructure(scene: THREE.Scene): Structure {
   // paumelles à gauche et sa poignée à droite ; les suivantes alternent ———
   const fenetre = objet(scene, "fenetre");
   // PVC blanc, à contre-jour : un peu de lumière du dehors le traverse et l'entoure.
-  const cadre = mat("#f2f1ee", { roughness: 0.32, emissive: "#cfd4da", emissiveIntensity: 0.22 });
+  const cadre = mat("#f2f1ee", { roughness: 0.32, emissive: "#cfd4da", emissiveIntensity: 0.05 });
   // Parcloses au creux du panneau du bas : elles voient le ciel, elles sortaient gris bleu (blanches sur depuis_porte)
-  const cadreCreux = mat("#f4f3ef", { roughness: 0.4, emissive: "#f2efe8", emissiveIntensity: 0.5 });
+  const cadreCreux = mat("#f4f3ef", { roughness: 0.4, emissive: "#f2efe8", emissiveIntensity: 0.2 });
   const zf: Bornes = [-0.16, -0.1];
   const vitreMat = new THREE.MeshStandardMaterial({ color: "#dfe9ef", transparent: true, opacity: 0.045, roughness: 0.04, metalness: 0.1, depthWrite: false });
   const vitre = (a: number, b: number, y0: number, y1: number, z: number) => {
@@ -610,7 +612,7 @@ export function construireStructure(scene: THREE.Scene): Structure {
   // `fuite` : déplacement du bord gauche et du bord droit entre la tête et l'ourlet (tour 17 : le petit pan se resserre
   // vers le bas, le grand revient vers la fenêtre, mesuré sur les photos calibrées). `signe` −1 : le premier pli part
   // derrière la tringle.
-  const rideau = (x0: number, x1: number, plis: number, ampleur: number, graineRideau: number, fuite: [number, number] = [0, 0], signe = 1) => {
+  const rideau = (x0: number, x1: number, plis: number, ampleur: number, graineRideau: number, fuite: [number, number] = [0, 0], signe = 1, cache: "debut" | "fin" | null = null) => {
     const largeur = x1 - x0;
     // Rideau à œillets (c1) : la tringle passe dans les œillets, le tissu dépasse de 4,5 cm au-dessus (sur c1, il
     // reste 3 à 4 cm de tissu au-dessus de chaque œillet ; à 3 cm, les anneaux affleuraient le haut, juge A tour 14).
@@ -687,6 +689,8 @@ export function construireStructure(scene: THREE.Scene): Structure {
     // (ligne de la grille à la hauteur de la tringle : serre(v) = (haut − tringleY) / (haut − 4 mm))
     const vT = 1 - (1 - (haut - tringleY) / (haut - 0.004)) ** (1 / 1.8);
     for (let k = 0; k <= n; k++) {
+      // Là où les deux pans se chevauchent, le tissu cache les anneaux du bord (depuis_porte ; ils faisaient une chaîne)
+      if ((k === 0 && cache === "debut") || (k === n && cache === "fin")) continue;
       const u = bords[k];
       const [x, , z] = forme(u, vT);
       const [xa, , za] = forme(Math.max(0, u - 0.01), vT);
@@ -748,8 +752,8 @@ export function construireStructure(scene: THREE.Scene): Structure {
   rideau(0.02, 0.33, 1, 0.042, 0.3, [0, -0.1], -1);
   // (les deux pans se chevauchent de 3 cm : bord à bord, leurs ondulations différentes laissaient une
   // colonne de petits jours par où passait la fenêtre, tour 8)
-  rideau(0.84, 1.545, 2.5, 0.045, 1.1, [-0.11, 0], -1);
-  rideau(1.51, 2.4, 3, 0.045, 2.4, [0, 0], -1);
+  rideau(0.84, 1.545, 2.5, 0.045, 1.1, [-0.11, 0], -1, "fin");
+  rideau(1.51, 2.4, 3, 0.045, 2.4, [0, 0], -1, "debut");
   // Tringle blanc argenté (comme les anneaux), supports et embouts laqués blancs
   // Tour 17 : tringle extensible. Entre les deux pans, on ne voit que sa tige intérieure, trois fois plus fine
   // (depuis_porte et depuis_lit)

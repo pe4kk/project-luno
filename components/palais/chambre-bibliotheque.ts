@@ -3553,7 +3553,8 @@ export function construireBibliotheque(scene: THREE.Scene) {
   // Terre cuite poudrée : voile clair en rasant (sheen), aucune brillance
   const potMat = new THREE.MeshPhysicalMaterial({ map: terreCuite, roughness: 0.96, bumpMap: grainPot, bumpScale: 0.3, sheen: 0.08, sheenRoughness: 0.85, sheenColor: new THREE.Color("#d9c2b6") });
   // Plus foncée et plus brune (juges A et B : × 0,65)
-  potMat.color.setRGB(0.66, 0.58, 0.58);
+  // (tour 17, sous la lumière calculée : il sortait vieux rose ; vert et bleu baissés, rouge / bleu mesuré sur vers_lit)
+  potMat.color.setRGB(0.68, 0.53, 0.42);
   terreCuite.wrapS = THREE.RepeatWrapping;
   {
     // Profil du pot (rayon, hauteur) : fond, paroi évasée, bord roulé, intérieur jusqu'à la terre

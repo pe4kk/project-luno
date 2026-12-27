@@ -73,6 +73,30 @@ const LIGNES_PLATEAUX = PLATEAUX.map((q) => {
   return `    if ( abs( pMur.y - ${n(q.y)} ) < 0.003 && pMur.x < ${n(q.x1 + 0.01)} && pMur.z > ${n(q.z0 - 0.01)} && pMur.z < ${n(q.z1 + 0.01)} ) { surMur = true; ouMur = vec2( pMur.${a} - ${n(a0)} + ${n(q.X)}, pMur.${b} - ${n(b0)} + ${n(q.Y)} ); }`;
 }).join("\n");
 
+/**
+ * Reflet de la vitre dans le parquet : là où le rayon renvoyé passe sous le bureau, il ne trouve que le rideau sombre
+ * (pc_caisse : une tache laiteuse au pied du tréteau, absente de la photo).
+ */
+const SOUS_LE_BUREAU = (() => {
+  const { y, x0, x1, z1 } = PLATEAUX[0];
+  return `
+    vec3 renvoi = reflect( normalize( pMur - cameraPosition ), vec3( 0.0, 1.0, 0.0 ) );
+    if ( renvoi.z < - 0.01 ) {
+      float jusquauBureau = max( 0.0, ( ${z1.toFixed(4)} - pMur.z ) / renvoi.z );
+      vec2 auBord = pMur.xy + renvoi.xy * jusquauBureau;
+      jourSol *= 1.0 - 0.92 * ( 1.0 - smoothstep( ${(y - 0.1).toFixed(3)}, ${(y + 0.14).toFixed(3)}, auBord.y ) ) * smoothstep( ${(x0 - 0.1).toFixed(3)}, ${(x0 + 0.05).toFixed(3)}, auBord.x ) * ( 1.0 - smoothstep( ${(x1 - 0.05).toFixed(3)}, ${(x1 + 0.1).toFixed(3)}, auBord.x ) );
+    }`;
+})();
+
+/** Le satiné et le reflet de la vitre s'éteignent à l'ombre du bureau et des meubles. */
+const ombreDesReflets = (sol: boolean) => `
+    float jourSol = smoothstep( 0.12, 0.62, eMur.g );${sol ? SOUS_LE_BUREAU : ""}
+    reflectedLight.indirectSpecular *= jourSol;
+    reflectedLight.directSpecular *= jourSol;
+    #ifdef USE_CLEARCOAT
+      clearcoatSpecularDirect *= jourSol;
+    #endif`;
+
 /** Fait suivre la lumière calculée à tous les matériaux marqués `userData.lumiereMur`. */
 export function eclairerMurs(scene: THREE.Scene, carte: THREE.Texture) {
   const faits = new Set<THREE.Material>();
@@ -106,20 +130,22 @@ export function eclairerMurs(scene: THREE.Scene, carte: THREE.Texture) {
     vec2 ouMur = vec2( dot( murU.xyz, pMur ) + murU.w, dot( murV.xyz, pMur ) + murV.w );
     ${plateau ? `bool surMur = false;\n${LIGNES_PLATEAUX}\n    if ( surMur ) {` : "{"}
     vec3 eMur = 1.25 * texture2D( carteMurs, ouMur / vec2( ${LARGEUR.toFixed(4)}, ${HAUTEUR.toFixed(4)} ) ).rgb;
-    // (la courbe de tons retire jusqu'à 0,04 aux couleurs sombres : rendu d'avance, l'écran montre la valeur calculée)
+    vec3 vuMur = eMur * diffuseColor.rgb / blancMur;
+    #ifdef USE_AOMAP
+      vuMur *= ambientOcclusion;
+    #endif
+    // (la courbe de tons retire jusqu'à 0,04 aux couleurs sombres : rendu d'avance, l'écran montre la valeur calculée.
+    // Rendu sur la couleur finale et non sur la lumière seule : le parquet y perdait son bleu dans l'ombre)
     #ifdef TONE_MAPPING
       float pose = max( toneMappingExposure, 0.2 );
     #else
       float pose = 1.0;
     #endif
-    float bas = pose * min( eMur.r, min( eMur.g, eMur.b ) );
-    eMur += ( bas < 0.04 ? 0.4 * sqrt( max( bas, 0.0 ) ) - bas : 0.04 ) / pose;
+    float bas = pose * min( vuMur.r, min( vuMur.g, vuMur.b ) );
+    vuMur += ( bas < 0.04 ? 0.4 * sqrt( max( bas, 0.0 ) ) - bas : 0.04 ) / pose;
     reflectedLight.directDiffuse = vec3( 0.0 );
-    reflectedLight.indirectDiffuse = eMur * diffuseColor.rgb / blancMur;
-    #ifdef USE_AOMAP
-      reflectedLight.indirectDiffuse *= ambientOcclusion;
-    #endif
-    ${nom === "sol" || plateau ? "// le satiné et le reflet de la vitre s'éteignent à l'ombre du bureau et des meubles\n    float jourSol = smoothstep( 0.12, 0.62, eMur.g );\n    reflectedLight.indirectSpecular *= jourSol;\n    reflectedLight.directSpecular *= jourSol;\n    #ifdef USE_CLEARCOAT\n      clearcoatSpecularDirect *= jourSol;\n    #endif" : ""}
+    reflectedLight.indirectDiffuse = vuMur;
+${nom === "sol" || plateau ? ombreDesReflets(nom === "sol") : ""}
     ${mat ? "reflectedLight.directSpecular = vec3( 0.0 ); reflectedLight.indirectSpecular = vec3( 0.0 );" : ""}
     }
   }`,

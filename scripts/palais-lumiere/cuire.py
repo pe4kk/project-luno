@@ -107,6 +107,15 @@ elif sortie.startswith('grille'):
             dv=Vector(conv(d_)); h_=arbre.ray_cast(Vector(conv(q)),dv,5)
             if h_[0] is not None and h_[1].dot(dv)>0: k+=1
         dedans[i]=k/len(DIR)
+    # nœuds collés à une surface (dossier de la chaise…) : à moitié aveugles, ils faisaient une tache sombre ; écartés à 6 cm
+    ecartes=0
+    for i,q in enumerate(PT):
+        if dedans[i]>.3: continue
+        for _ in range(3):
+            v_=Vector(conv(PT[i])); loc,_n,_i,dist=arbre.find_nearest(v_,.055)
+            if loc is None: break
+            d_=(v_-loc); d_=d_.normalized() if d_.length>1e-5 else _n; v_=loc+d_*.06; PT[i]=(v_.x,v_.z,-v_.y); ecartes+=1
+    print('écartés',ecartes)
     print('dans la matière',(dedans>.3).sum(),'/',len(PT),round(time.time()-t0,1),'s',flush=True)
     e_=.0012; V=[];UV=[]
     for q in PT:
