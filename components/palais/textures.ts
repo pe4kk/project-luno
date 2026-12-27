@@ -812,3 +812,63 @@ export function carton() {
 
 /** Petites étiquettes et visuels : canevas libres. */
 export const canevas = toile;
+
+/**
+ * Carte de normales de papier plissé à arêtes vives (suspension et lampe boule, juge A tour 11) : des segments
+ * droits, chacun une crête ou un creux au profil en toit (pente qui change net sur la ligne du pli), de toutes
+ * les directions mais plutôt parallèles aux nervures (`biais` : part des plis horizontaux). Une tuile se répète
+ * sans couture. `nombre` segments de `long` (fraction de tuile, mini et maxi).
+ */
+export function plisPapier(nombre = 280, long: [number, number] = [0.09, 0.26], biais = 0.5, N = 512) {
+  const h = new Float32Array(N * N);
+  let germe = 7331;
+  const hasard = () => (germe = (germe * 16807) % 2147483647) / 2147483647;
+  for (let k = 0; k < nombre; k++) {
+    const x0 = hasard() * N;
+    const y0 = hasard() * N;
+    const angle = hasard() < biais ? (hasard() - 0.5) * 0.5 : hasard() * Math.PI;
+    const L = (long[0] + hasard() * (long[1] - long[0])) * N;
+    const dx = Math.cos(angle);
+    const dy = Math.sin(angle);
+    const w = 2.5 + hasard() * 3.5; // demi-largeur du toit, en pixels
+    const a = (hasard() < 0.55 ? 1 : -1) * (0.5 + hasard() * 0.5);
+    const xmin = Math.floor(Math.min(x0, x0 + dx * L) - w - 1);
+    const xmax = Math.ceil(Math.max(x0, x0 + dx * L) + w + 1);
+    const ymin = Math.floor(Math.min(y0, y0 + dy * L) - w - 1);
+    const ymax = Math.ceil(Math.max(y0, y0 + dy * L) + w + 1);
+    for (let y = ymin; y <= ymax; y++)
+      for (let x = xmin; x <= xmax; x++) {
+        const px = x - x0;
+        const py = y - y0;
+        const t = Math.max(0, Math.min(L, px * dx + py * dy));
+        const d = Math.hypot(px - dx * t, py - dy * t);
+        if (d >= w) continue;
+        // Le pli s'efface vers ses deux bouts (sur 25 % de sa longueur)
+        const bout = Math.min(1, Math.min(t, L - t) / (0.25 * L));
+        h[((y % N) + N) % N * N + (((x % N) + N) % N)] += a * (1 - d / w) * bout;
+      }
+  }
+  const t = texture(
+    N,
+    N,
+    (g) => {
+      const img = g.createImageData(N, N);
+      const H = (i: number, j: number) => h[((j + N) % N) * N + ((i + N) % N)];
+      for (let j = 0; j < N; j++)
+        for (let i = 0; i < N; i++) {
+          const ex = (H(i + 1, j) - H(i - 1, j)) * 1.2;
+          const ey = (H(i, j + 1) - H(i, j - 1)) * 1.2;
+          const n = Math.hypot(ex, ey, 1);
+          const q = (j * N + i) * 4;
+          img.data[q] = (-ex / n) * 127 + 128;
+          img.data[q + 1] = (ey / n) * 127 + 128;
+          img.data[q + 2] = (1 / n) * 127 + 128;
+          img.data[q + 3] = 255;
+        }
+      g.putImageData(img, 0, 0);
+    },
+    false,
+  );
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}

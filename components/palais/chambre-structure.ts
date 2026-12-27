@@ -27,7 +27,7 @@ import {
 import { BUREAU } from "./chambre-bureau";
 import { enPlace } from "./modeles";
 import { avecPhoto } from "./photos";
-import { parquet, platre, trame, villeEnFace, vueProche } from "./textures";
+import { parquet, platre, plisPapier as plisPapierNets, trame, villeEnFace, vueProche } from "./textures";
 
 // D'après les photos du 2026-12-26 : fenêtre à un seul battant (poignée à droite), avec
 // un panneau fixe en bas, juste au-dessus du bureau ; porte dans le coin de la bibliothèque.
@@ -67,9 +67,9 @@ export type Structure = {
 
 // (un peu plus crème au tour 7 : les murs sortaient gris neutre, les photos tirent sur le crème)
 /** Rotation du modèle de la suspension autour de son axe vertical (radians), réglée au tour 11. */
-// Pente des tours de la boule perpendiculaire à la vue depuis la porte (tour 11 : le bas d'un tour à droite vu
-// de la porte, le haut à gauche ; −47° serait idéal depuis la porte mais effacerait la pente vue du lit)
-const TOUR_SUSPENSION = -0.33;
+// Pente des tours de la boule perpendiculaire à la vue depuis la porte : −47° (tour 12 ; à −19°, le juge A ne
+// mesurait que 4° de pente depuis la porte, contre 12 à 15° sur depuis_lit et depuis_porte)
+const TOUR_SUSPENSION = -0.82;
 // (#f2eee8 au tour 11 : les murs sortaient un peu beiges, R − B de 17 contre 9 sur vers_porte)
 const blancMur = () => mat("#f2eee8", { roughness: 0.94, bumpMap: platreTex!, bumpScale: 0.18 });
 let platreTex: THREE.Texture | null = null;
@@ -100,19 +100,36 @@ export function construireStructure(scene: THREE.Scene): Structure {
       clearcoat: 0.45,
       // (0,2 et un reflet local à 0,6 : plus net et plus fort, le sol vu de haut devenait un miroir
       // mouillé où se lisaient le lit et la suspension)
-      clearcoatRoughness: 0.2,
+      // (0,14 au tour 12 avec une vitre 3,5 fois plus claire dans le reflet : les deux juges ne voyaient aucun
+      // reflet de la fenêtre au sol, alors qu'il fait une grande tache claire sur depuis_porte)
+      clearcoatRoughness: 0.14,
       // Scan désaturé (cheneDesature) et un peu éclairci : le parquet des photos est un brun miel
       // clair (168, 133, 90 sur depuis_porte), pas un brun sombre.
       // (1,18 au tour 10 pour le rapport sol / mur vers la fenêtre ; le juge A a montré au tour 10 que le
       // défaut venait de l'angle (reflet mal placé, corrigé par refletEnBoite) : vers la porte, le sol était
       // déjà trop clair, 0,58 contre 0,52. Retour à 1,12)
-      color: new THREE.Color(1.12, 1.11, 1.12),
+      // Tour 12 : 1,0. Sur les photos, le sol tient sa clarté du reflet de la fenêtre, pas de sa couleur : vers le
+      // lit et la porte, où il n'y a rien à refléter, il était trop clair (0,69 et 0,59 du mur contre 0,41 et
+      // 0,49), et vers la fenêtre trop sombre (0,53 contre 0,60 ; juge B, tour 11)
+      color: new THREE.Color(1.0, 0.99, 1.0),
     });
     solMat.userData.refletLocal = [1.15, 0.2, 1.9];
-    solMat.userData.refletIntensite = 0.7;
+    solMat.userData.refletIntensite = 1.2;
+    solMat.userData.refletVitre = 3.5;
     // Reflet projeté sur la boîte de la pièce (tour 11) : pris au milieu de la pièce sans correction, la
     // fenêtre se reflétait au mauvais endroit et la traînée claire devant le bureau manquait
     refletEnBoite(solMat, [1.15, 0.2, 1.9], [0, 0, 0], [l, PIECE.h, p]);
+    // Ombres de contact (aoMap, chambre-ao) aussi sous la lumière directe : three.js ne les applique qu'à la
+    // lumière rebondie, et elles disparaissaient sous les pieds de la chaise et la poubelle (juge A, tour 11)
+    const enBoite = solMat.onBeforeCompile;
+    solMat.onBeforeCompile = (sh, r) => {
+      enBoite.call(solMat, sh, r);
+      sh.fragmentShader = sh.fragmentShader.replace(
+        "#include <aomap_fragment>",
+        "#include <aomap_fragment>\n#ifdef USE_AOMAP\n  reflectedLight.directDiffuse *= mix( 1.0, ambientOcclusion, 0.6 );\n#endif",
+      );
+    };
+    solMat.customProgramCacheKey = () => "reflet-en-boite+contact-direct";
   } else {
     const { map, bump } = parquet();
     solMat = new THREE.MeshPhysicalMaterial({ map, bumpMap: bump, bumpScale: 0.9, roughness: 0.4, clearcoat: 0.2, clearcoatRoughness: 0.3, color: "#ffffff" });
@@ -405,8 +422,9 @@ export function construireStructure(scene: THREE.Scene): Structure {
     const forme = (u: number, vGrille: number): [number, number, number] => {
         const v = serre(vGrille);
         const y0 = haut - v * (haut - 0.004);
-        // Entre deux œillets, le haut du tissu plonge de 2 à 3 cm (c1, c2) ; l'effet s'éteint sur 12 cm.
-        const y = y0 - 0.025 * Math.sin(Math.PI * entreOeillets(u)) ** 2 * (1 - smoothstep(haut - y0, 0, 0.12));
+        // Entre deux œillets, le haut du tissu ne plonge que de 5 mm : la tête est une bande raide qui fait des
+        // vagues en profondeur (c1 ; à 2,5 cm, elle retombait en U et découvrait la tringle, juge A tour 11)
+        const y = y0 - 0.005 * Math.sin(Math.PI * entreOeillets(u)) ** 2 * (1 - smoothstep(haut - y0, 0, 0.12));
         // Les plis glissent un peu sur la hauteur, et s'ouvrent vers le bas ; l'ourlet (4 cm) est raide.
         const vo = Math.min(v, 0.984);
         const uu = THREE.MathUtils.clamp(u + Math.sin(vo * 3.1 + graineRideau * 2) * 0.012 + Math.sin(vo * 7.3 + graineRideau) * 0.004, 0, 1);
@@ -436,7 +454,12 @@ export function construireStructure(scene: THREE.Scene): Structure {
       const [x, , z] = forme(u, 0.012);
       const [xa, , za] = forme(Math.max(0, u - 0.01), 0.012);
       const [xb, , zb] = forme(Math.min(1, u + 0.01), 0.012);
-      const pente = (zb - za) / Math.max(1e-4, xb - xa);
+      let pente = (zb - za) / Math.max(1e-4, xb - xa);
+      // Œillet du bord : la pente du pan jusqu'à l'œillet voisin (seul, il se tenait de face, en « O »)
+      if (k === 0 || k === n) {
+        const [xv, , zv] = forme(bords[k === 0 ? 1 : n - 1], 0.012);
+        pente = (zv - z) / (xv - x || 1e-4);
+      }
       // (angle borné : un œillet vu de face, en « O », au milieu des autres vus par la tranche, tour 6)
       anneau(rideaux, 0.02, 0.0045, oeillet, [x, tringleY, z], [0, -THREE.MathUtils.clamp(Math.atan(pente), -1, 1), 0]);
     }
@@ -573,13 +596,54 @@ export function construireStructure(scene: THREE.Scene): Structure {
   }
   murPorte.avec.push(interrupteur);
 
+  // ——— Ressaut du mur de la porte ———
+  // De la bibliothèque jusqu'à 10 cm après l'interrupteur, le mur avance de 2,5 cm : on voit sa tranche du sol au
+  // plafond sur vers_porte et vers_lit (juge A, tour 11). Le devant prend la matière du mur de la porte et ses UV
+  // (même repère), donc les ombres de contact peintes autour de la porte ; porte et interrupteur avancent avec lui.
+  {
+    const RESSAUT = 0.025;
+    const xr = PORTE.x1 + 0.2; // tranche du ressaut
+    for (const o of [porte, interrupteur]) for (const c of o.children) c.position.z -= RESSAUT;
+    // Repère du mur : x local = l / 2 − x, z local = p − z (vers la pièce)
+    const devant = new THREE.Shape();
+    devant.moveTo(l / 2 - xr, 0);
+    devant.lineTo(l / 2, 0);
+    devant.lineTo(l / 2, h);
+    devant.lineTo(l / 2 - xr, h);
+    devant.closePath();
+    const face = new THREE.Mesh(new THREE.ShapeGeometry(devant), murPorte.mesh.material);
+    face.position.z = RESSAUT;
+    face.receiveShadow = true;
+    face.userData.garder = true;
+    murPorte.groupe.add(face);
+    const tranche = new THREE.Mesh(new THREE.PlaneGeometry(RESSAUT, h), blanc);
+    tranche.rotation.y = -Math.PI / 2;
+    tranche.position.set(l / 2 - xr, h / 2, RESSAUT / 2);
+    tranche.receiveShadow = true;
+    tranche.userData.garder = true;
+    murPorte.groupe.add(tranche);
+    // Plinthe : devant le ressaut, du chambranle à la tranche, puis son retour
+    const largP = xr - (PORTE.x1 + 0.045);
+    const plintheR = new THREE.Mesh(new THREE.BoxGeometry(largP, 0.07, 0.012), laque);
+    plintheR.position.set(l / 2 - (PORTE.x1 + 0.045) - largP / 2, 0.035, RESSAUT + 0.006);
+    const retour = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.07, RESSAUT), laque);
+    retour.position.set(l / 2 - xr - 0.006, 0.035, RESSAUT / 2);
+    for (const m of [plintheR, retour]) {
+      m.receiveShadow = true;
+      m.userData.garder = true;
+      murPorte.groupe.add(m);
+    }
+  }
+
   // ——— Prises (entre la table de chevet et le lit) ———
   const prises = objet(scene, "prises");
   // Plastique blanc franc et brillant (chevet : plus blanc que le mur), joint d'ombre autour.
   // (une pointe d'émissif : au fond de la pièce, la plaque sortait de la même valeur que le mur, tour 6)
   const plastique = new THREE.MeshPhysicalMaterial({ color: "#fdfdfc", roughness: 0.3, clearcoat: 0.2, clearcoatRoughness: 0.25, emissive: "#ffffff", emissiveIntensity: 0.06 });
   const px0 = 1.43;
-  pave(prises, [px0 - 0.0011, px0 + 0.1591], [0.2589, 0.3431], [p - 0.0012, p - 0.0002], mat("#8c8a85", { roughness: 0.9 }), false);
+  // Joint d'ombre en retrait de 4 mm sous la plaque : plus grand qu'elle et à coins carrés, il dépassait au-dessus
+  // quand on la regarde d'en haut (la plaque est à 12 mm du mur ; juge A, tours 10 et 11)
+  pave(prises, [px0 + 0.004, px0 + 0.154], [0.264, 0.338], [p - 0.0012, p - 0.0002], mat("#8c8a85", { roughness: 0.9 }), false);
   // Plaque percée de deux puits (d'environ 1 cm de profondeur), comme sur chevet.jpg.
   const forme = rectArrondi(0.158, 0.082, 0.01);
   for (const dx of [0.04, 0.118]) {
@@ -790,24 +854,31 @@ export function construireStructure(scene: THREE.Scene): Structure {
         cordon: mat("#f3f2ee", { roughness: 0.5 }),
       };
       // Tour 11 : lueur propre réduite (0,28 → 0,12) ; elle ajoutait un fond constant qui effaçait le relief
-      // des plis. Ombre des plis cuite dans Blender (couleur de sommet), appliquée aussi à la lueur.
+      // des plis. Tour 12 : plus d'ombre des plis en couleur de sommet (le maillage, lâche, l'étalait en taches
+      // grises : un papier sali, pour les deux juges) ; les plis viennent d'une carte à arêtes vives. La lueur
+      // suit la direction réelle de la fenêtre (normale dans la pièce), quel que soit le tour donné au modèle.
       const papierMat = lanterne.material as THREE.MeshStandardMaterial;
       papierMat.emissiveIntensity = 0.12;
+      papierMat.emissiveMap = papier;
+      papierMat.normalMap = plisPapierNets(300, [0.09, 0.28], 0.55);
+      papierMat.normalMap.repeat.set(6, 2);
+      papierMat.normalScale.set(0.9, 0.9);
+      papierMat.onBeforeCompile = (sh) => {
+        sh.fragmentShader = sh.fragmentShader.replace(
+          "#include <emissivemap_fragment>",
+          `#include <emissivemap_fragment>
+  {
+    vec3 nPiece = inverseTransformDirection( nonPerturbedNormal, viewMatrix );
+    totalEmissiveRadiance *= mix( 0.2, 1.0, pow( clamp( ( 1.0 - nPiece.z ) * 0.5, 0.0, 1.0 ), 1.3 ) );
+  }`,
+        );
+      };
+      papierMat.customProgramCacheKey = () => "papier-lueur-fenetre";
       modeleSusp.traverse((x) => {
         const m = x as THREE.Mesh;
         if (!m.isMesh) return;
         const nom = (m.material as THREE.Material).name;
         if (matieres[nom]) m.material = matieres[nom];
-        if (nom === "papier" && m.geometry.attributes.color) {
-          papierMat.vertexColors = true;
-          papierMat.onBeforeCompile = (sh) => {
-            sh.fragmentShader = sh.fragmentShader.replace(
-              "#include <emissivemap_fragment>",
-              "#include <emissivemap_fragment>\n#ifdef USE_COLOR\n  totalEmissiveRadiance *= vColor.rgb;\n#endif",
-            );
-          };
-          papierMat.customProgramCacheKey = () => "papier-plis";
-        }
         m.receiveShadow = true;
         m.userData.garder = true;
       });

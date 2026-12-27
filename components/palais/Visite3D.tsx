@@ -473,8 +473,19 @@ export function Visite3D() {
     // caméra cube placée en ce point (le dessus laqué de la bibliothèque y voit les boîtes posées dessus
     // et la fenêtre, ce que la photo prise au milieu de la pièce ne peut pas montrer).
     const refletsLocaux = new Map<string, THREE.Texture>();
-    const photographier = (cible: THREE.WebGLCubeRenderTarget, point: THREE.Vector3) => {
+    const photographier = (cible: THREE.WebGLCubeRenderTarget, point: THREE.Vector3, vitre = 1) => {
       const cube = new THREE.CubeCamera(0.02, 12, cible);
+      // `vitre` : la vue du dehors plus lumineuse dans ce seul reflet (sur ses photos, la vitre est brûlée et
+      // le parquet en renvoie une grande tache claire ; dans le rendu, elle n'est guère plus claire que les murs)
+      const dehorsMats: [THREE.MeshBasicMaterial, THREE.Color][] = [];
+      if (vitre !== 1)
+        dehorsLoin.traverse((o) => {
+          const m = (o as THREE.Mesh).material;
+          if (m instanceof THREE.MeshBasicMaterial) {
+            dehorsMats.push([m, m.color.clone()]);
+            m.color.multiplyScalar(vitre);
+          }
+        });
       cube.position.copy(point);
       const visibles = scene.children.map((o) => o.visible);
       // La suspension est éteinte de jour : son abat-jour blanc faisait une tache ronde dans le parquet verni.
@@ -485,6 +496,7 @@ export function Visite3D() {
       dehorsLoin.visible = true;
       dehorsPres.visible = false;
       cube.update(rendu, scene);
+      for (const [m, c] of dehorsMats) m.color.copy(c);
       scene.children.forEach((o, i) => (o.visible = visibles[i]));
       suspension.visible = suspensionVisible;
       for (const m of miroirs) m.visible = true;
@@ -496,7 +508,7 @@ export function Visite3D() {
         for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
           const p = m.userData?.refletLocal as number[] | undefined;
           if (!(m instanceof THREE.MeshStandardMaterial) || !p) continue;
-          const cle = p.map((v) => v.toFixed(2)).join(",");
+          const cle = [...p.map((v) => v.toFixed(2)), ((m.userData.refletVitre as number | undefined) ?? 1).toFixed(2)].join(",");
           const liste = parPoint.get(cle) ?? [];
           if (!liste.includes(m)) liste.push(m);
           parPoint.set(cle, liste);
@@ -504,7 +516,8 @@ export function Visite3D() {
       });
       for (const [cle, mats] of parPoint) {
         const cible = new THREE.WebGLCubeRenderTarget(telephone ? 64 : 128, { type: THREE.HalfFloatType });
-        photographier(cible, new THREE.Vector3(...cle.split(",").map(Number)));
+        const [px, py, pz, vitre] = cle.split(",").map(Number);
+        photographier(cible, new THREE.Vector3(px, py, pz), vitre);
         const texture = pmrem.fromCubemap(cible.texture).texture;
         cible.dispose();
         for (const m of mats) {
@@ -916,6 +929,33 @@ export function Visite3D() {
           demander();
         },
         infos: () => rendu.info.render,
+        /** Ce qui est sous un point de l'image (x, y de 0 à 1) : maillage, objet, matériau, point touché. */
+        quoi: (x: number, y: number) => {
+          const r = new THREE.Raycaster();
+          r.setFromCamera(new THREE.Vector2(x * 2 - 1, 1 - y * 2), camera);
+          return r.intersectObjects(scene.children, true).filter((t) => t.object.visible).slice(0, 4).map((t) => {
+            const m = (t.object as THREE.Mesh).material as THREE.MeshPhysicalMaterial;
+            const chaine: string[] = [];
+            for (let o: THREE.Object3D | null = t.object; o; o = o.parent) if (o.name) chaine.push(o.name);
+            return { chaine, type: m?.type, couleur: m?.color?.getHexString(), rugosite: m?.roughness, vernis: m?.clearcoat, point: t.point.toArray().map((v) => +v.toFixed(3)) };
+          });
+        },
+        /** Change le matériau sous un point de l'image (essais de réglage) : regler(0.5, 0.5, { roughness: 0.3 }). */
+        regler: (x: number, y: number, valeurs: Record<string, unknown>) => {
+          const r = new THREE.Raycaster();
+          r.setFromCamera(new THREE.Vector2(x * 2 - 1, 1 - y * 2), camera);
+          const t = r.intersectObjects(scene.children, true).find((i) => i.object.visible);
+          const m = t && ((t.object as THREE.Mesh).material as THREE.MeshPhysicalMaterial & Record<string, unknown>);
+          if (!m) return null;
+          for (const [k, v] of Object.entries(valeurs)) {
+            const actuel = m[k];
+            if (actuel instanceof THREE.Color) actuel.set(v as THREE.ColorRepresentation);
+            else m[k] = v;
+          }
+          m.needsUpdate = true;
+          demander();
+          return m.name || m.type;
+        },
         /** Programmes compilés et textures (taille, matériaux) : ce qui coûte au chargement. */
         stats: () => {
           const textures = new Map<THREE.Texture, string[]>();

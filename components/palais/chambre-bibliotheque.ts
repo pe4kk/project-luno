@@ -36,7 +36,7 @@ import {
   type Rect,
   type Trio,
 } from "./outils";
-import { affichePorquerolles, dessinCouvercle } from "./textures";
+import { affichePorquerolles, dessinCouvercle, plisPapier } from "./textures";
 import { avecPhoto, caseAvecPhoto, type NomPhoto } from "./photos";
 
 type Dessin = (g: CanvasRenderingContext2D, w: number, h: number) => void;
@@ -720,8 +720,35 @@ export function construireBibliotheque(scene: THREE.Scene) {
   // pièce entière, vernis plus lisse (le pied des boîtes s'y reflète net sur les photos)
   const dessusLaque = laqueReflet([0.25, N.haut + ep + 0.03, 1.85]);
   dessusLaque.clearcoatRoughness = 0.03;
-  dessusLaque.userData.refletIntensite = 2;
+  // Tour 12 : blanc un peu moins couvrant et reflet plus fort. Sur depuis_porte, le dessus est d'un blanc grisé
+  // où la fenêtre fait des traînées claires ; ici il restait un blanc mat et uni (juge B, trois tours à 8)
+  // Le reflet flou de la couche de base éclaircissait tout le dessus de façon égale : base mate, vernis net mais ondulé
+  // (le stratifié n'est pas plan : sur la photo, la fenêtre s'y casse en taches claires marbrées)
+  dessusLaque.color.set("#dcdcd8");
+  dessusLaque.roughness = 0.6;
+  dessusLaque.clearcoat = 1;
+  const ondule = froisse().clone();
+  ondule.repeat.set(1.2, 4);
+  dessusLaque.clearcoatNormalMap = ondule;
+  dessusLaque.clearcoatNormalScale = new THREE.Vector2(0.22, 0.22);
+  // Le reflet local éclaire aussi la couleur diffuse (irradiance de la caméra cube) : multiplié par 2 ou 3, il
+  // blanchissait tout le dessus et cachait le reflet du vernis. Intensité 1, et seul le vernis est renforcé (× 3,5).
+  dessusLaque.userData.refletIntensite = 1;
   refletEnBoite(dessusLaque, [0.25, N.haut + ep + 0.03, 1.85], [0, 0, 0], [PIECE.l, PIECE.h, PIECE.p]);
+  {
+    const avant = dessusLaque.onBeforeCompile;
+    dessusLaque.onBeforeCompile = (sh, rendu) => {
+      avant.call(dessusLaque, sh, rendu);
+      sh.fragmentShader = sh.fragmentShader.replace(
+        "#include <lights_fragment_maps>",
+        THREE.ShaderChunk.lights_fragment_maps.replace(
+          "clearcoatRadiance += getIBLRadiance( geometryViewDir, geometryClearcoatNormal, material.clearcoatRoughness );",
+          "clearcoatRadiance += 3.5 * getIBLRadiance( geometryViewDir, geometryClearcoatNormal, material.clearcoatRoughness );",
+        ),
+      );
+    };
+    dessusLaque.customProgramCacheKey = () => "reflet-en-boite+vernis-fort";
+  }
   planche(N.haut, 1.3, 2.46, dessusLaque);
   // Caches des excentriques, sur l'étagère du milieu
   for (const z of [1.6, 2.1]) cylindre(biblio, 0.0045, 0.0045, 0.0012, mat("#ecebe7", { roughness: 0.4 }), [0.24, N.b2 + ep + 0.0006, z], 10);
@@ -1376,9 +1403,11 @@ export function construireBibliotheque(scene: THREE.Scene) {
     f.addColorStop(1, "#6b7785");
     g.fillStyle = f;
     g.fillRect(0, 0, w, h);
-    g.strokeStyle = "rgba(225,232,236,0.13)";
+    // Décor imprimé vert et bleu foncés, lisible (biblio_cosmos ; à 13 % d'opacité en gris, le couvercle
+    // restait une dalle unie, juge B tour 11). Même nombre de tirages qu'avant : la suite du hasard ne bouge pas.
     g.lineWidth = 9;
     for (let k = 0; k < 5; k++) {
+      g.strokeStyle = k % 2 ? "rgba(42,53,80,0.35)" : "rgba(47,74,60,0.35)";
       g.beginPath();
       g.arc(w * entre(0.2, 0.8), h * entre(0.2, 0.8), entre(18, 50), entre(0, 3), entre(3, 6));
       g.stroke();
@@ -1433,10 +1462,11 @@ export function construireBibliotheque(scene: THREE.Scene) {
   // Fer-blanc imprimé : l'encre reste mate et claire ; photos prises à l'ombre, éclaircies
   // (tour 11 : les couvercles brillaient comme du verre ; tôle imprimée au vernis satiné)
   const ferBlanc = () => new THREE.MeshPhysicalMaterial({ map: atlasTins.texture, bumpMap: reliefTins, bumpScale: 1.6, metalness: 0.25, roughness: 0.5, clearcoat: 0.15, clearcoatRoughness: 0.45 });
-  const tinMat = eclaircir(ferBlanc(), 2.1);
+  // (1,9 et 8 % de contraste au tour 12 : à 2,1, les flancs sortaient flous comme un agrandissement, juge B)
+  const tinMat = eclaircir(ferBlanc(), 1.9, 1, 1.08);
   // La boîte du fond, au fond de la case, sortait presque noire : sur biblio_cosmos, son vert, son
   // violet et son bleu se voient bien (photo encore plus à l'ombre que celle de devant)
-  const tinFond = eclaircir(ferBlanc(), 2.1 * 1.6);
+  const tinFond = eclaircir(ferBlanc(), 1.9 * 1.6, 1, 1.08);
   /** Boîte en métal : corps à huit pans, couvercle un peu plus large ; la photo couvre les faces avant. */
   const boiteMetal = (cx: number, cz: number, rot: number, l: number, p: number, c: number, h: number, photo: Rect, facesPhoto: number[], tinMat: THREE.Material) => {
     const g = new THREE.Group();
@@ -2490,10 +2520,16 @@ export function construireBibliotheque(scene: THREE.Scene) {
   // L'ancien contenu tirait 10 nombres : on les consomme pour que la plante et la suite restent identiques
   for (let k = 0; k < 10; k++) alea();
   // Opacité 0,8 (tour 9) : à 0,62, on lisait le contenu net comme à travers du verre ; sur depuis_lit, ce n'est qu'une ombre
-  const plastique = new THREE.MeshPhysicalMaterial({ color: "#a9aeb2", roughness: 1, roughnessMap: grainPP, transparent: true, opacity: 0.8, depthWrite: false, clearcoat: 0.3, clearcoatRoughness: 0.4 });
+  // Tour 12 : vernis net (clearcoat 1, rugosité 0,15) et reflet pris dans la case : sur depuis_lit, la face avant
+  // renvoie une bande claire, alors que le rendu n'avait aucun reflet (juge A, tours 10 et 11)
+  const plastique = new THREE.MeshPhysicalMaterial({ color: "#a9aeb2", roughness: 1, roughnessMap: grainPP, transparent: true, opacity: 0.8, depthWrite: false, clearcoat: 1, clearcoatRoughness: 0.15 });
   // Parois du fond vues de l'intérieur, plus discrètes (dessinées avant la face avant)
   const plastiqueDedans = new THREE.MeshPhysicalMaterial({ color: "#80858a", roughness: 0.55, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.BackSide });
   const couvercleP = new THREE.MeshPhysicalMaterial({ color: "#9ca1a6", roughness: 0.95, roughnessMap: grainPP, transparent: true, opacity: 0.85, depthWrite: false, clearcoat: 0.3, clearcoatRoughness: 0.4 });
+  for (const m of [plastique, couvercleP]) {
+    m.userData.refletLocal = [0.34, 0.12, 1.51];
+    m.userData.refletIntensite = 0.6;
+  }
   const xP: Bornes = [0.036, 0.284];
   const zP: Bornes = [1.444, 1.574];
   /** Bac à parois un peu évasées (4 mm de plus en haut), coins arrondis, couvercle clipsé à rebord. */
@@ -2871,7 +2907,11 @@ export function construireBibliotheque(scene: THREE.Scene) {
       g.fillRect(Math.round((0.004 / P) * l), 0, Math.round((0.002 / P) * l), h);
       g.fillRect(Math.round((0.007 / P) * l), 0, Math.round((0.002 / P) * l), h);
     }, false);
-    const film = new THREE.MeshPhysicalMaterial({ color: "#f3f5f6", roughness: 0.08, transparent: true, opacity: 1, alphaMap: voile, depthWrite: false, side: THREE.DoubleSide, clearcoat: 1, clearcoatRoughness: 0.04, normalMap: froisse(), normalScale: new THREE.Vector2(2.2, 2.2) });
+    // Tour 12 : plis nets (le froissé doux faisait un voile blanchâtre plat, sans un trait de lumière ; sur boites, le
+    // film fait des plis qui accrochent la fenêtre en traits blancs, juge B) et blanc moins couvrant
+    const plisFilm = plisPapier(160, [0.15, 0.4], 0.2, 256);
+    plisFilm.repeat.set(2, 2);
+    const film = new THREE.MeshPhysicalMaterial({ color: "#dfe2e4", roughness: 0.08, transparent: true, opacity: 1, alphaMap: voile, depthWrite: false, side: THREE.DoubleSide, clearcoat: 1, clearcoatRoughness: 0.04, normalMap: plisFilm, normalScale: new THREE.Vector2(1.6, 1.6) });
     film.userData.refletLocal = pointDessus;
     film.userData.refletIntensite = 3;
     maille(piece, geoSac, film, [0, 0, 0], undefined, false).userData.garder = true;
@@ -3801,6 +3841,42 @@ export function construireBibliotheque(scene: THREE.Scene) {
     t.anisotropy = 8;
     return t;
   })();
+  // Tour 12 : la photo garde de grandes taches claires et sombres (lumière de la pièce), qui faisaient une dalle de
+  // moquette (juge A, tours 10 et 11) ; on divise sa luminance par sa version floutée (rayon de 40 px) pour ne
+  // garder que le grain fin du suédé, la lumière de la scène faisant le reste.
+  faceVx.userData.apresPhotos = (toile: HTMLCanvasElement) => {
+    const g = toile.getContext("2d", { willReadFrequently: true })!;
+    const w = toile.width;
+    const h = toile.height;
+    const img = g.getImageData(0, 0, w, h);
+    const d = img.data;
+    const L = new Float32Array(w * h);
+    let somme = 0;
+    for (let k = 0; k < w * h; k++) somme += L[k] = 0.3 * d[k * 4] + 0.55 * d[k * 4 + 1] + 0.15 * d[k * 4 + 2];
+    const moyenne = somme / (w * h);
+    // Flou en boîte, deux passes, par image intégrale
+    const flou = (src: Float32Array, R: number) => {
+      const I = new Float64Array((w + 1) * (h + 1));
+      for (let y = 0; y < h; y++)
+        for (let x = 0; x < w; x++) I[(y + 1) * (w + 1) + x + 1] = src[y * w + x] + I[y * (w + 1) + x + 1] + I[(y + 1) * (w + 1) + x] - I[y * (w + 1) + x];
+      const out = new Float32Array(w * h);
+      for (let y = 0; y < h; y++)
+        for (let x = 0; x < w; x++) {
+          const x0 = Math.max(0, x - R);
+          const x1 = Math.min(w, x + R + 1);
+          const y0 = Math.max(0, y - R);
+          const y1 = Math.min(h, y + R + 1);
+          out[y * w + x] = (I[y1 * (w + 1) + x1] - I[y0 * (w + 1) + x1] - I[y1 * (w + 1) + x0] + I[y0 * (w + 1) + x0]) / ((x1 - x0) * (y1 - y0));
+        }
+      return out;
+    };
+    const B = flou(flou(L, 20), 20);
+    for (let k = 0; k < w * h; k++) {
+      const f = Math.min(1.6, Math.max(0.6, moyenne / Math.max(1, B[k])));
+      for (let c = 0; c < 3; c++) d[k * 4 + c] = Math.min(255, Math.round(d[k * 4 + c] * f));
+    }
+    g.putImageData(img, 0, 0);
+  };
   const faceM = new THREE.MeshPhysicalMaterial({ map: avecPhoto(faceVx, "vault-face-hd"), roughness: 0.9, normalMap: serge, normalScale: new THREE.Vector2(0.3, 0.3), sheen: 0.3, sheenColor: new THREE.Color("#a3a8b0"), sheenRoughness: 0.6 });
   // Pourtour : la bande de la fermeture, gris-bleu (photo), en sergé elle aussi
   const pourtourVx = new THREE.MeshPhysicalMaterial({ color: "#4b515e", roughness: 0.8, normalMap: serge, normalScale: new THREE.Vector2(0.3, 0.3), sheen: 0.25, sheenColor: new THREE.Color("#80848d"), sheenRoughness: 0.6 });
@@ -4616,6 +4692,13 @@ function feuilleBoites(atlas: Atlas, faces: Rect[], materiaux: THREE.MeshPhysica
             const leve = Math.min(1, neutre * k2);
             src[k * 4 + c] = Math.round(255 * (v + (leve - v) * Math.max(t, 0.6 * f.argent * argent * m)));
           }
+          // Or franc sur la feuille dorée : la photo, prise de biais, le rend kaki terne (Pikachu : 92, 83, 58
+          // dans le rendu contre 100, 87, 41 sur boites ; juge A, tour 11)
+          const dore = f.or * or;
+          if (dore > 0.01) {
+            const OR = [212, 165, 49];
+            for (let c = 0; c < 3; c++) src[k * 4 + c] = Math.round(src[k * 4 + c] + (OR[c] - src[k * 4 + c]) * 0.55 * dore);
+          }
         }
       }
       gm.putImageData(masque, x0, y0);
@@ -4694,7 +4777,7 @@ function feuilleBoites(atlas: Atlas, faces: Rect[], materiaux: THREE.MeshPhysica
           "#include <metalnessmap_fragment>",
           `#include <metalnessmap_fragment>
   // Carton imprimé satiné, feuille plus lisse (le relief martelé casse le reflet)
-  roughnessFactor = mix( 0.5, 0.1, clamp( metalnessFactor / 0.85, 0.0, 1.0 ) );`,
+  roughnessFactor = mix( 0.5, 0.25, clamp( metalnessFactor / 0.85, 0.0, 1.0 ) );`,
         )
         .replace(
           "#include <lights_fragment_maps>",
@@ -4730,19 +4813,24 @@ function feuilleBoites(atlas: Atlas, faces: Rect[], materiaux: THREE.MeshPhysica
     // tire vers l'argent (de biais, la pièce s'y voit grise et claire, comme sur depuis_lit)
     float lumF = dot( material.diffuseColor, vec3( 0.3, 0.55, 0.15 ) );
     vec3 f0 = min( mix( vec3( lumF ), material.diffuseColor, 0.6 ) * 1.3, vec3( 1.0 ) );
-    material.diffuseColor = f0;
-    material.specularColorBlended = mix( material.specularColor, f0, metalnessFactor );
+    float feuilleV = clamp( metalnessFactor / 0.85, 0.0, 1.0 );
+    // Sur la feuille, la couleur diffuse s'éteint (80 %) et le reflet prend la couleur de l'encre, calculée sur la
+    // couleur entière : tirée de la couleur diffuse déjà réduite par le métal, elle donnait un reflet presque noir,
+    // et la feuille se lisait comme une peinture mate (juge B, tour 11)
+    material.diffuseColor = f0 * ( 1.0 - 0.8 * feuilleV );
+    float lumE = dot( diffuseColor.rgb, vec3( 0.3, 0.55, 0.15 ) );
+    vec3 f0m = min( mix( vec3( lumE ), diffuseColor.rgb, 0.6 ) * 1.15, vec3( 1.0 ) );
+    material.specularColorBlended = mix( material.specularColor, f0m, metalnessFactor );
     #ifdef USE_CLEARCOAT
       // Vernis net et plein sur la feuille seulement (éclats de la fenêtre, juge B tour 10) ; le carton garde
       // son pelliculage léger
-      float feuilleV = clamp( metalnessFactor / 0.85, 0.0, 1.0 );
       material.clearcoat = mix( 0.22, 1.0, feuilleV );
       material.clearcoatRoughness = mix( 0.1, 0.07, feuilleV );
     #endif
   }`,
         );
     };
-    m.customProgramCacheKey = () => "feuille-boites-4";
+    m.customProgramCacheKey = () => "feuille-boites-5";
     m.needsUpdate = true;
   });
 }

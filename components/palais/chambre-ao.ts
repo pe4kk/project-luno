@@ -117,7 +117,7 @@ export function cuireOmbres(scene: THREE.Scene, sol: THREE.Mesh, plafond: THREE.
     }
     // Points de contact donnés par l'objet (pieds d'un modèle fondu en un seul maillage)
     for (const groupe of scene.children)
-      for (const [x, z] of (groupe.userData.contacts as [number, number][] | undefined) ?? []) tache(g, x - 0.015, z - 0.015, 0.03, 0.03, 0.025, 0.7);
+      for (const [x, z] of (groupe.userData.contacts as [number, number][] | undefined) ?? []) tache(g, x - 0.02, z - 0.02, 0.04, 0.04, 0.03, 0.85);
     const ao = enTexture(c);
     const m = sol.material as THREE.MeshStandardMaterial;
     m.aoMap = ao;

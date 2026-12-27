@@ -1143,11 +1143,33 @@ function couetteSimulee(lit: THREE.Object3D) {
   // s'exagère. Albédo presque neutre, plis plus marqués pour qu'ils prennent la lumière.
   habiller(modele, {
     // (sheen 0,4 au tour 10, puis 0,6 au tour 11 : les deux juges lisaient un feutre noir, sans reflet sur les plis)
-    couette: tissu("#2b2d36", { roughness: 0.92, sheen: 0.6, sheenRoughness: 0.45, sheenColor: new THREE.Color("#72767f"), side: THREE.DoubleSide, normalMap: cotonRepasse(), normalScale: new THREE.Vector2(0.75, 0.75) }),
+    // (tour 12 : froissé fin ramené de 0,75 à 0,45, il faisait un velours écrasé égal et sans direction, juge A ;
+    // reflet plus rasant, 0,38)
+    couette: tissu("#2b2d36", { roughness: 0.92, sheen: 0.6, sheenRoughness: 0.38, sheenColor: new THREE.Color("#72767f"), side: THREE.DoubleSide, normalMap: cotonRepasse(), normalScale: new THREE.Vector2(0.45, 0.45) }),
   });
   // Lumière de la pièce cuite dans les plis (tour 11) : chaque sommet porte c / 1,25 (crêtes 1,25, creux 0,55),
   // car une couleur de sommet ne dépasse pas 1. On rend le facteur à la couleur du matériau.
-  remonterCouleurCuite(modele, 1.25);
+  // (1,2 et non 1,25 : un peu claire et bleutée vue du pied, 0,21 du mur contre 0,16 sur vers_lit, juge A tour 11)
+  remonterCouleurCuite(modele, 1.2);
+  // La retombée ne reçoit presque rien de la grille de lumière (environ 0,07 de la lumière du dessus, contre 0,2 sur
+  // lit_cote : les sondes voisines sont dans le matelas) ; lumière rebondie × 1,6 sur les faces verticales
+  // (tour 12 : retombée à 0,30 puis 0,38 du dessus, 0,48 sur la photo)
+  modele.traverse((x) => {
+    const m = (x as THREE.Mesh).material as THREE.MeshPhysicalMaterial | undefined;
+    if (!(x as THREE.Mesh).isMesh || !m || m.userData.flancEclaire) return;
+    m.userData.flancEclaire = true;
+    m.onBeforeCompile = (sh) => {
+      sh.fragmentShader = sh.fragmentShader.replace(
+        "#include <lights_fragment_end>",
+        `#include <lights_fragment_end>
+  {
+    float flanc = 1.0 - smoothstep( 0.25, 0.55, inverseTransformDirection( nonPerturbedNormal, viewMatrix ).y );
+    reflectedLight.indirectDiffuse *= 1.0 + 0.6 * flanc;
+  }`,
+      );
+    };
+    m.customProgramCacheKey = () => "couette-flanc";
+  });
   // Pas d'ombre portée sur la couette : celle de l'armoire la barrait d'une bande droite (tours 6 et 7).
   modele.traverse((x) => (x.receiveShadow = false));
   groupe.add(modele);
@@ -1451,7 +1473,8 @@ export function construireLit(scene: THREE.Scene, telephone: boolean) {
     textureWidth: telephone ? 512 : 1024,
     textureHeight: telephone ? 1536 : 2560,
     // Glace ordinaire : très légèrement verte (le fer du verre), un peu moins claire que la pièce
-    color: 0xd2dad6,
+    // (tour 12 : un peu plus sombre et plus vert, sur miroirs la pièce reflétée l'est ; juge B)
+    color: 0xc6d2ca,
   });
   miroir.position.set(xm - 0.005, A.h / 2 + 0.005, (zm0 + zm1) / 2);
   miroir.rotation.y = -Math.PI / 2;
@@ -1552,7 +1575,8 @@ export function construireLit(scene: THREE.Scene, telephone: boolean) {
   const verre = new THREE.MeshStandardMaterial({ color: "#2f3a37", transparent: true, opacity: 0.14, roughness: 0.9, metalness: 0, depthWrite: false });
   const refletVerre = new THREE.MeshPhysicalMaterial({ color: "#000000", metalness: 0, roughness: 0.05, clearcoat: 1, clearcoatRoughness: 0.04, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
   refletVerre.userData.refletLocal = [1.72, 0.55, 1.14];
-  refletVerre.userData.refletIntensite = 1;
+  // 1,8 au tour 12 : à 1, le verre des façades ne renvoyait rien de visible (juge B, tours 10 et 11)
+  refletVerre.userData.refletIntensite = 1.8;
   // Rangés (demandé : une chambre propre qui donne envie de réviser), mais pas au millimètre : dans
   // chaque tiroir, des piles de vêtements pliés (le pli tourné vers la vitre), des chaussettes roulées
   // à revers, des cartes, une enveloppe, un carnet et un ticket debout contre la vitre, une pochette
@@ -2009,7 +2033,7 @@ export function construireLit(scene: THREE.Scene, telephone: boolean) {
     [0.027, 0.06, 0.006, 0.035],
     [0.031, 0.02, -0.014, 0.0],
   ].forEach(([dx, lacet, penche, roulis]) =>
-    pullSimule ? cintre(xr0 + 0.105 + dx, penche, 0, lacet * 0.5, roulis) : cintre(xr0 + dx, penche, 0, lacet, roulis),
+    pullSimule ? cintre(xr0 + 0.109 + dx, penche, 0, lacet * 0.5, roulis) : cintre(xr0 + dx, penche, 0, lacet, roulis),
   );
 
   const tricotNoir = grosseMaille();
@@ -2122,14 +2146,17 @@ export function construireLit(scene: THREE.Scene, telephone: boolean) {
   // et col rond roulé en côtes. Les épaules suivent les bras du cintre (−12°), puis tombent au-delà.
   // Grosse maille : gris très foncé (#1d1d20, jamais du noir, on perdrait le relief), reflet gris.
   {
-    const pull = tissu("#1d1d20", { roughness: 0.95, side: THREE.DoubleSide, normalMap: tricotNoir, normalScale: new THREE.Vector2(1.2, 1.2), sheen: 1, sheenRoughness: 0.42, sheenColor: new THREE.Color("#70747f") });
+    // Laine mate : avec sheen 1 et un relief à 1,2, un filet blanc brillait sur chaque côte du pull simulé (velours
+    // côtelé ou cuir, juge B tour 11)
+    const pull = tissu("#1d1d20", { roughness: 0.95, side: THREE.DoubleSide, normalMap: tricotNoir, normalScale: new THREE.Vector2(0.7, 0.7), sheen: 0.45, sheenRoughness: 0.8, sheenColor: new THREE.Color("#70747f") });
     const px = xr0 + 0.08;
     const pz = zc - 0.042; // poussé vers le miroir : le pull crème dépasse à droite (photo)
     cintre(px, 0, pz - zc);
     const modelePull = enPlace("pull");
     if (modelePull) {
-      // Pull simulé dans Blender (tour 11), déjà à sa place : vrai tombé, manches qui pendent devant les bords du
-      // corps, côtes en biais en haut du devant. UV en mètres : la grosse maille fait 13 cm. Lumière de la
+      // Pull simulé dans Blender (tour 12, simulation contrainte), déjà à sa place : épaules posées sur les bras du
+      // cintre, corps de 57 cm, manches épinglées le long des flancs, poignets 9 cm sous l'ourlet, côtes à 30° en haut
+      // du devant. UV en mètres : la grosse maille fait 13 cm. Lumière de la
       // penderie cuite en couleur de sommet, stockée divisée par 1,25.
       tricotNoir.wrapS = tricotNoir.wrapT = THREE.RepeatWrapping;
       tricotNoir.repeat.set(1 / 0.13, 1 / 0.13);
@@ -2408,8 +2435,9 @@ export function construireLit(scene: THREE.Scene, telephone: boolean) {
   if (!imageScannee("bois-bureau-couleur")) bois.repeat.set(1.6, 1.6);
   const boisHuile = new THREE.MeshStandardMaterial({ map: bois, color: "#ffffff", roughness: 0.6 });
   const fondBois = new THREE.MeshStandardMaterial({ map: bois, color: "#7a5c48", roughness: 0.7 });
-  const zc0 = p - C.prof - 0.008;
-  const zc1 = p - 0.008;
+  // (2 cm plus loin du mur qu'au tour 11 : son côté gauche est devant le ressaut du mur de la porte, 2,5 cm)
+  const zc0 = p - C.prof - 0.028;
+  const zc1 = p - 0.028;
   const largC = C.x1 - C.x0;
   {
     const ep = 0.024;

@@ -870,8 +870,20 @@ fiches de révision ; le slider règle la longueur de la fiche.
     appliquée aussi à l'émissif, boule tournée de `TOUR_SUSPENSION`. `refletEnBoite()` (reflet projeté dans la boîte de la
     pièce) est dans `outils.ts`, sur la laque de la bibliothèque et le parquet. **Points blancs du grand rideau** (tours 8 à
     10) : défaut du rendu logiciel des captures (SwiftShader avec anticrénelage), pas de la scène ; ils restent avec un
-    matériau uni sans lumière et disparaissent sans anticrénelage : ne plus rien changer pour eux. À faire : accrocher une
-    notion à chaque objet, les autres pièces.
+    matériau uni sans lumière et disparaissent sans anticrénelage : ne plus rien changer pour eux.
+    **Tour 12** : jamais d'ombre de plis en couleur de sommet sur un maillage lâche (la suspension sortait tachée,
+    « sali ») : plis à arêtes vives par `plisPapier()` de `textures.ts` (segments en toit → normales), sur la suspension,
+    la lampe et le sachet de dés ; lueur de la suspension d'après la normale dans la pièce (indépendante du tour donné au
+    modèle). `userData.refletVitre` d'un matériau à reflet local : la vue du dehors plus claire dans ce seul cube (parquet
+    3,5). Ombres de contact du sol appliquées aussi à la lumière directe (shader du parquet). **Ressaut du mur de la
+    porte** (2,5 cm, de la bibliothèque à 10 cm après l'interrupteur, vu sur vers_porte) : face avec la matière et les UV
+    du mur de la porte, porte et interrupteur avancés, chevet décollé de 2 cm. **Intensité du reflet local** : elle
+    multiplie aussi l'éclairage diffuse venu de la caméra cube (irradiance), donc un blanc à 2 ou 3 sort délavé et cache
+    son propre reflet ; pour un vernis, intensité 1 et `clearcoatRadiance` multiplié dans le shader (dessus de la
+    bibliothèque, × 3,5, vernis ondulé par `froisse()`). Retombée de la couette : lumière rebondie × 1,6 sur ses faces
+    verticales (shader). Outils de développement `__palais.quoi(x, y)` (ce qui est sous un point de l'image) et
+    `__palais.regler(x, y, { … })` (essai d'un matériau en direct). À faire : accrocher une notion à chaque objet, les
+    autres pièces.
   - `ZoneAction` (`components/ui.tsx`) : entoure le bouton principal d'un écran ; s'il
     apparaît sous la barre du bas, la page défile pour le montrer. À utiliser pour tout
     nouveau bouton d'action qui apparaît après une réponse.
