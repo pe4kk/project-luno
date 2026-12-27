@@ -885,7 +885,11 @@ fiches de révision ; le slider règle la longueur de la fiche.
     éclaircie et l'étalait même dos à la fenêtre ; irradiance de la caméra cube retirée (les sondes la donnent déjà),
     reflet du bois au quart, et à la place un satiné de Fresnel teinté par le bois, seulement quand le reflet part vers
     la fenêtre (`SATINE_SOL`) : sol / mur 0,61 vers la fenêtre, 0,47 vers le lit, 0,38 vers la porte. Avant d'empiler
-    des réglages, tester avec `regler` (envMapIntensity 0, couleur noire…) ce qui fait vraiment la valeur. Outils de développement `__palais.quoi(x, y)` (ce qui est sous un point de l'image) et
+    des réglages, tester avec `regler` (envMapIntensity 0, couleur noire…) ce qui fait vraiment la valeur. **Tour 14** :
+    même éclat calculé vers la vitre (`FENETRE`, lobe autour de sa direction, avec la normale de la surface) sur les
+    feuilles des boîtes (`ECLAT_FEUILLE`) et le dessus laqué (`ECLAT_LAQUE`), là où la caméra cube ne voit pas la vitre ;
+    couleur diffuse de la feuille changée sur la feuille seule (avant, tout le carton était éclairci et désaturé) ;
+    intérieur des tiroirs assombri par le voile du verre (opacité 0,42). Outils de développement `__palais.quoi(x, y)` (ce qui est sous un point de l'image) et
     `__palais.regler(x, y, { … })` (essai d'un matériau en direct). À faire : accrocher une notion à chaque objet, les
     autres pièces.
   - `ZoneAction` (`components/ui.tsx`) : entoure le bouton principal d'un écran ; s'il

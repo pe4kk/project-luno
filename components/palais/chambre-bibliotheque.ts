@@ -38,6 +38,7 @@ import {
 } from "./outils";
 import { affichePorquerolles, dessinCouvercle, plisPapier } from "./textures";
 import { avecPhoto, caseAvecPhoto, type NomPhoto } from "./photos";
+import { FENETRE } from "./chambre-structure";
 
 type Dessin = (g: CanvasRenderingContext2D, w: number, h: number) => void;
 
@@ -727,10 +728,12 @@ export function construireBibliotheque(scene: THREE.Scene) {
   dessusLaque.color.set("#dcdcd8");
   dessusLaque.roughness = 0.6;
   dessusLaque.clearcoat = 1;
+  // (ondes de 15 à 25 cm au tour 14 : plus courtes, elles faisaient un métal martelé, juge B tour 13)
   const ondule = froisse().clone();
-  ondule.repeat.set(1.2, 4);
+  ondule.repeat.set(0.4, 1.2);
   dessusLaque.clearcoatNormalMap = ondule;
-  dessusLaque.clearcoatNormalScale = new THREE.Vector2(0.22, 0.22);
+  dessusLaque.clearcoatNormalScale = new THREE.Vector2(0.12, 0.12);
+  const ECLAT_LAQUE = 60;
   // Le reflet local éclaire aussi la couleur diffuse (irradiance de la caméra cube) : multiplié par 2 ou 3, il
   // blanchissait tout le dessus et cachait le reflet du vernis. Intensité 1, et seul le vernis est renforcé (× 3,5).
   dessusLaque.userData.refletIntensite = 1;
@@ -746,8 +749,25 @@ export function construireBibliotheque(scene: THREE.Scene) {
           "clearcoatRadiance += 3.5 * getIBLRadiance( geometryViewDir, geometryClearcoatNormal, material.clearcoatRoughness );",
         ),
       );
+      // Plage claire de la fenêtre, calculée (tour 14) : la caméra cube, à 3 cm du plateau, ne voit pas la vitre
+      // derrière le pot et les boîtes ; lobe autour de la direction de la vitre, avec la normale ondulée du vernis
+      sh.fragmentShader = sh.fragmentShader.replace(
+        "#include <lights_fragment_end>",
+        `#include <lights_fragment_end>
+  #ifdef USE_CLEARCOAT
+  {
+    vec3 vueL = normalize( vBPMonde - cameraPosition );
+    vec3 nL = inverseTransformDirection( clearcoatNormal, viewMatrix );
+    vec3 refL = reflect( vueL, nL );
+    vec3 versVitre = normalize( vec3( ${(FENETRE.x0 + FENETRE.x1) / 2}, ${(FENETRE.y0 + FENETRE.y1) / 2}, 0.0 ) - vBPMonde );
+    float lobe = pow( max( dot( refL, versVitre ), 0.0 ), 10.0 );
+    float fres = 0.04 + 0.96 * pow( 1.0 - clamp( dot( nL, -vueL ), 0.0, 1.0 ), 5.0 );
+    reflectedLight.indirectSpecular += vec3( lobe * fres * ${ECLAT_LAQUE.toFixed(2)} );
+  }
+  #endif`,
+      );
     };
-    dessusLaque.customProgramCacheKey = () => "reflet-en-boite+vernis-fort";
+    dessusLaque.customProgramCacheKey = () => "reflet-en-boite+vernis-fort+vitre";
   }
   planche(N.haut, 1.3, 2.46, dessusLaque);
   // Caches des excentriques, sur l'étagère du milieu
@@ -4752,6 +4772,7 @@ function feuilleBoites(atlas: Atlas, faces: Rect[], materiaux: THREE.MeshPhysica
   // Plancher de la boîte de projection : la planche où les boîtes sont posées (un reflet vers le bas tombe sur le
   // laqué blanc devant elles, pas sur le parquet un mètre plus bas)
   const planchers = [0.918, 0.318];
+  const ECLAT_FEUILLE = 6;
   materiaux.forEach((m, k) => {
     m.metalness = 1;
     m.metalnessMap = masque;
@@ -4824,7 +4845,9 @@ function feuilleBoites(atlas: Atlas, faces: Rect[], materiaux: THREE.MeshPhysica
     // couleur entière : tirée de la couleur diffuse déjà réduite par le métal, elle donnait un reflet presque noir,
     // et la feuille se lisait comme une peinture mate (juge B, tour 11)
     // (20 % au tour 13 : à 80 %, le dessin disparaissait sous un reflet flou ; contraste du tour 11 visé)
-    material.diffuseColor = f0 * ( 1.0 - 0.2 * feuilleV );
+    // (tour 14 : seulement sur la feuille ; appliquée partout, elle éclaircissait de 30 % et désaturait le carton
+    // imprimé, pile à 0,83 du mur contre 0,51 sur vers_porte, juge B tour 13)
+    material.diffuseColor = mix( material.diffuseColor, f0 * 0.8, feuilleV );
     float lumE = dot( diffuseColor.rgb, vec3( 0.3, 0.55, 0.15 ) );
     vec3 f0m = min( mix( vec3( lumE ), diffuseColor.rgb, 0.6 ) * 1.15, vec3( 1.0 ) );
     material.specularColorBlended = mix( material.specularColor, f0m, metalnessFactor * traits );
@@ -4837,7 +4860,27 @@ function feuilleBoites(atlas: Atlas, faces: Rect[], materiaux: THREE.MeshPhysica
   }`,
         );
     };
-    m.customProgramCacheKey = () => "feuille-boites-6";
+    // Éclat de la vitre, calculé : depuis le lit, la feuille renvoie un flash argenté (figure de N à 1,54 du mur sur
+    // depuis_lit, 0,58 ici au tour 13). La caméra cube ne le donne pas (le reflet part vers le coin de l'armoire) ;
+    // lobe large autour de la direction de la fenêtre, avec la normale martelée, comme le satiné du parquet.
+    const avantEclat = m.onBeforeCompile;
+    m.onBeforeCompile = (sh, rendu) => {
+      avantEclat.call(m, sh, rendu);
+      sh.fragmentShader = sh.fragmentShader.replace(
+        "#include <lights_fragment_end>",
+        `#include <lights_fragment_end>
+  {
+    float traitsE = smoothstep( 0.06, 0.22, dot( diffuseColor.rgb, vec3( 0.3, 0.55, 0.15 ) ) );
+    float feuilleE = clamp( metalnessFactor / 0.85, 0.0, 1.0 ) * traitsE;
+    vec3 vueE = normalize( vBPMonde - cameraPosition );
+    vec3 refE = reflect( vueE, inverseTransformDirection( normal, viewMatrix ) );
+    vec3 versVitre = normalize( vec3( ${(FENETRE.x0 + FENETRE.x1) / 2}, ${(FENETRE.y0 + FENETRE.y1) / 2}, 0.0 ) - vBPMonde );
+    float lobe = pow( max( dot( refE, versVitre ), 0.0 ), 4.0 );
+    reflectedLight.indirectSpecular += material.specularColorBlended * feuilleE * lobe * ${ECLAT_FEUILLE.toFixed(2)};
+  }`,
+      );
+    };
+    m.customProgramCacheKey = () => "feuille-boites-7";
     m.needsUpdate = true;
   });
 }

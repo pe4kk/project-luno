@@ -1573,7 +1573,9 @@ export function construireLit(scene: THREE.Scene, telephone: boolean) {
   // addition (un verre ajoute son reflet à ce qu'on voit au travers ; en mélange transparent, le reflet
   // était divisé par l'opacité et le verre ne se voyait plus). Reflet pris devant les tiroirs, dans la
   // chambre (le lit, le mur, le jour de la fenêtre), pas au milieu de la pièce.
-  const verre = new THREE.MeshStandardMaterial({ color: "#2f3a37", transparent: true, opacity: 0.14, roughness: 0.9, metalness: 0, depthWrite: false });
+  // (opacité 0,42 au tour 14 : l'intérieur, fermé et sous les tiroirs du dessus, sortait éclairé comme une vitrine,
+  // 0,93 du cadre contre 0,51 sur armoire_etageres ; le voile sombre fait l'ombre du caisson, juge B tour 13)
+  const verre = new THREE.MeshStandardMaterial({ color: "#1f2523", transparent: true, opacity: 0.42, roughness: 0.9, metalness: 0, depthWrite: false });
   const refletVerre = new THREE.MeshPhysicalMaterial({ color: "#000000", metalness: 0, roughness: 0.05, clearcoat: 1, clearcoatRoughness: 0.04, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
   refletVerre.userData.refletLocal = [1.72, 0.55, 1.14];
   // 1,8 au tour 12 : à 1, le verre des façades ne renvoyait rien de visible (juge B, tours 10 et 11)

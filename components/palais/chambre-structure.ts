@@ -103,7 +103,8 @@ export function construireStructure(scene: THREE.Scene): Structure {
       // (0,14 au tour 12 avec une vitre 3,5 fois plus claire dans le reflet : les deux juges ne voyaient aucun
       // reflet de la fenêtre au sol, alors qu'il fait une grande tache claire sur depuis_porte)
       // (0,08 et vitre × 10 au tour 13 : la traînée claire de la vitre manquait encore devant la chaise, juge B)
-      clearcoatRoughness: 0.08,
+      // (0,14 au tour 14 : à 0,08, la vitre faisait un rectangle à bords droits sous la chaise, juge A tour 13)
+      clearcoatRoughness: 0.14,
       // Scan désaturé (cheneDesature) et un peu éclairci : le parquet des photos est un brun miel
       // clair (168, 133, 90 sur depuis_porte), pas un brun sombre.
       // (1,18 au tour 10 pour le rapport sol / mur vers la fenêtre ; le juge A a montré au tour 10 que le
@@ -117,7 +118,8 @@ export function construireStructure(scene: THREE.Scene): Structure {
     const SATINE_SOL = 6;
     solMat.userData.refletLocal = [1.15, 0.2, 1.9];
     solMat.userData.refletIntensite = 1;
-    solMat.userData.refletVitre = 10;
+    // (6 au tour 14 : à 10, la vitre faisait un rectangle laiteux devant la chaise, juge B tour 13)
+    solMat.userData.refletVitre = 5;
     // Reflet projeté sur la boîte de la pièce (tour 11) : pris au milieu de la pièce sans correction, la
     // fenêtre se reflétait au mauvais endroit et la traînée claire devant le bureau manquait
     refletEnBoite(solMat, [1.15, 0.2, 1.9], [0, 0, 0], [l, PIECE.h, p]);
@@ -153,7 +155,8 @@ export function construireStructure(scene: THREE.Scene): Structure {
     float versFenetre = smoothstep( 0.05, 0.85, -refM.z ) * smoothstep( 0.0, 0.25, refM.y );
     float fresnel = 0.04 + 0.96 * pow( 1.0 - clamp( -vueM.y, 0.0, 1.0 ), 5.0 );
     // teinté par le bois (un brillant blanc grisait le parquet : la pièce qu'il reflète est chaude)
-    vec3 teinteSatine = mix( vec3( 1.0, 0.97, 0.92 ), diffuseColor.rgb * 2.2, 0.85 );
+    // (teinte du bois seul au tour 14 : un peu de blanc donnait un gris rosé, bleu / rouge 0,58 contre 0,47 ; juge B)
+    vec3 teinteSatine = diffuseColor.rgb * 2.2;
     reflectedLight.indirectSpecular += teinteSatine * versFenetre * fresnel * ${SATINE_SOL.toFixed(2)};
   }`,
       );
@@ -606,9 +609,10 @@ export function construireStructure(scene: THREE.Scene): Structure {
   cylindre(porte, 0.0032, 0.0032, 0.001, trou, [hx, 0.934, p - 0.0392], 12, [Math.PI / 2, 0, 0]);
   pave(porte, [hx - 0.0016, hx + 0.0016], [0.924, 0.934], [p - 0.0394, p - 0.0388], trou, false);
   // Butée de porte au sol
-  // (posée au sol : elle ne suit pas le ressaut du mur, sinon elle passe sous l'haltère, juge B tour 12)
-  cylindre(porte, 0.02, 0.024, 0.028, mat("#ece6dc", { roughness: 0.5 }), [0.28, 0.014, p - 0.42], 20).userData.auSol = true;
-  cylindre(porte, 0.016, 0.016, 0.006, mat("#5a4a3c", { roughness: 0.9 }), [0.28, 0.031, p - 0.42], 20).userData.auSol = true;
+  // (posée au sol : elle ne suit pas le ressaut du mur ; contre la plinthe côté bibliothèque, comme sur vers_porte,
+  // juges A et B tours 12 et 13)
+  cylindre(porte, 0.02, 0.024, 0.028, mat("#ece6dc", { roughness: 0.5 }), [0.06, 0.014, 3.36], 20).userData.auSol = true;
+  cylindre(porte, 0.016, 0.016, 0.006, mat("#5a4a3c", { roughness: 0.9 }), [0.06, 0.031, 3.36], 20).userData.auSol = true;
   murPorte.avec.push(porte);
 
   // ——— Interrupteur, entre la porte et la table de chevet : plaque carrée de 8 cm, gros bouton
@@ -649,7 +653,7 @@ export function construireStructure(scene: THREE.Scene): Structure {
     murPorte.groupe.add(face);
     // Tranche un ton plus sombre que le mur (elle ne voit pas la fenêtre de face) : sur vers_lit, l'arête du ressaut
     // est nette, saut de valeur de 3 à 6 % ; ici, un trait d'un pixel (juge A, tour 12)
-    const tranche = new THREE.Mesh(new THREE.PlaneGeometry(RESSAUT, h), mat("#dcd7d0", { roughness: 0.92 }));
+    const tranche = new THREE.Mesh(new THREE.PlaneGeometry(RESSAUT, h), mat("#bdb8b1", { roughness: 0.92 }));
     tranche.rotation.y = -Math.PI / 2;
     tranche.position.set(l / 2 - xr, h / 2, RESSAUT / 2);
     tranche.receiveShadow = true;

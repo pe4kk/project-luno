@@ -1667,7 +1667,9 @@ export function construireBureau(scene: THREE.Scene) {
     const veloursTrousse = scannee("velours-normale", [4, 3]);
     // Cramoisi, bleu au-dessus du vert (pc_caisse et c1 : 201, 94, 103 et 160, 81, 94) ; #b6524f sortait brique
     // (#c76d7d au tour 13 : 40 % trop sombre, 0,45 du plateau contre 0,79 sur c1, et trop saturée ; juge A)
-    const feutrine = tissu("#c76d7d", {
+    // (#c9566a au tour 14 : #c76d7d tirait sur le rose bonbon, saturation 0,56 contre 0,65 sur pc_caisse, où elle est
+    // cramoisie ; juge A tour 13)
+    const feutrine = tissu("#c9566a", {
       map: nuances,
       roughness: 1,
       sheen: 0.85,
