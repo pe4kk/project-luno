@@ -2,6 +2,8 @@
 const VERSION = __VERSION__;
 const BASE = __BASE__;
 const COQUILLE = __COQUILLE__;
+// Empreinte (SHA-256) de chaque document de cette version : { "/…/documents/x.pdf": "ab12…" }.
+const DOCUMENTS = __DOCUMENTS__;
 const CACHE_SITE = `luno-site-${VERSION}`;
 const CACHE_DOCS = "luno-documents";
 
@@ -19,11 +21,26 @@ self.addEventListener("message", (e) => {
   if (e.data === "activer") self.skipWaiting();
 });
 
+// Une copie de document qui n'est plus celle de cette version est effacée : sinon un fichier
+// republié à la même adresse resterait l'ancien pour toujours (vu le 2026-12-27 : anciens modèles
+// 3D du palais mental avec le nouveau code, couette et oreiller déplacés).
+async function effacerPerimes() {
+  const cache = await caches.open(CACHE_DOCS);
+  for (const cle of await cache.keys()) {
+    const attendue = DOCUMENTS[new URL(cle.url).pathname];
+    const r = attendue && (await cache.match(cle));
+    const empreinte = r && [...new Uint8Array(await crypto.subtle.digest("SHA-256", await r.arrayBuffer()))]
+      .map((o) => o.toString(16).padStart(2, "0")).join("");
+    if (!r || empreinte !== attendue) await cache.delete(cle);
+  }
+}
+
 self.addEventListener("activate", (e) => {
   e.waitUntil(
     (async () => {
       for (const nom of await caches.keys())
         if (nom.startsWith("luno-site-") && nom !== CACHE_SITE) await caches.delete(nom);
+      await effacerPerimes().catch(() => {});
       await self.clients.claim();
     })(),
   );
@@ -52,7 +69,8 @@ self.addEventListener("fetch", (e) => {
         const cache = await caches.open(CACHE_DOCS);
         const garde = await cache.match(url.pathname);
         if (garde) return garde;
-        const r = await fetch(req);
+        // « no-cache » : la copie du navigateur (10 min sur GitHub Pages) peut être l'ancienne version.
+        const r = await fetch(req, { cache: "no-cache" });
         if (r.ok && r.status === 200) await cache.put(url.pathname, r.clone());
         return r;
       })(),

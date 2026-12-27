@@ -989,7 +989,10 @@ fiches de révision ; le slider règle la longueur de la fiche.
     ou tous par « Tout télécharger pour le hors-ligne » (`SectionHorsLigne` de `components/HorsLigne.tsx`, dans Mes
     données, `storage.persist()`). Une nouvelle version attend : « Recharger » (`passerALaNouvelleVersion()`)
     l'active puis recharge. Pastille « Hors ligne · tes révisions marchent » sous la barre du haut ; envoi raté
-    hors ligne : `messageReseau()`. pdf.js sans requêtes partielles (`disableRange`) pour lire la copie. Pas de
+    hors ligne : `messageReseau()`. pdf.js sans requêtes partielles (`disableRange`) pour lire la copie. **Un document republié à la
+    même adresse** (2026-12-27) : la copie gardée passait toujours devant, donc son iPhone affichait les anciens modèles 3D
+    avec le nouveau code (couette, oreiller et casque déplacés). `sw.js` porte maintenant l'empreinte de chaque document
+    (`DOCUMENTS`) et efface à l'activation les copies périmées (`effacerPerimes()`). Pas de
     file d'attente des demandes à Claude. Testé avec Playwright (`setOffline`), pas encore sur son iPhone.
   - `components/MiseAJour.tsx` : message « Nouvelle version de Luno —
     Recharger » quand `version.json` (écrit à chaque build par
