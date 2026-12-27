@@ -31,6 +31,7 @@ import {
   aOublier,
   semer,
 } from "./outils";
+import { geoRog } from "./logos";
 import { boisMiel, ecranJeu, plisPapier } from "./textures";
 import { avecPhoto } from "./photos";
 import { enPlace, materiauxDe, modele } from "./modeles";
@@ -794,14 +795,18 @@ export function construireBureau(scene: THREE.Scene) {
   extrusion(ecran, profilSocle, 0.25, gris, [1.325, Y, 0.11], [0, -Math.PI / 2, 0], 0.002);
   arrondi(ecran, [1.168, 1.232], [Y + 0.016, eb + 0.13], [0.14, 0.172], 0.01, gris, true, 3);
   arrondi(ecran, [1.17, 1.23], [eb + 0.08, eb + 0.17], [0.165, 0.2], 0.008, gris);
-  const logo = new THREE.Shape();
-  logo.moveTo(-0.014, 0);
-  logo.quadraticCurveTo(0, 0.009, 0.014, 0);
-  logo.quadraticCurveTo(0, 0.004, -0.014, 0);
   const voyants = nuancier(["#ff2638", "#ff3a3a", "#3dff7a"], {}, true);
-  voyants.teindre(maille(ecran, new THREE.ShapeGeometry(logo), voyants.m, [1.2, Y + 0.0185, 0.255], [-Math.PI / 2, 0, 0], false), "#ff2638");
-  // Petit logo rouge au milieu du bandeau du bas (c1)
-  voyants.teindre(pave(ecran, [1.19, 1.21], [eb + 0.011, eb + 0.015], [0.2425, 0.2435], voyants.m, false), "#ff3a3a");
+  // Œil ROG d'ASUS, tracé vectoriel (logos.ts) : rouge sur le socle, lumineux sur la plaque en trapèze qui dépasse sous
+  // le bandeau (depuis_porte : 55 mm en haut, 40 en bas, 14 de haut, logo de 20 mm), et gravé en grand au dos.
+  voyants.teindre(maille(ecran, geoRog(0.03), voyants.m, [1.2, Y + 0.0185, 0.255], [-Math.PI / 2, 0, 0], false), "#ff2638");
+  const plaqueRog = new THREE.Shape();
+  plaqueRog.moveTo(-0.0275, 0);
+  plaqueRog.lineTo(-0.02, -0.014);
+  plaqueRog.lineTo(0.02, -0.014);
+  plaqueRog.lineTo(0.0275, 0);
+  extrusion(ecran, plaqueRog, 0.006, mat("#3b3b3e", { roughness: 0.4, metalness: 0.3 }), [1.2, eb + 0.001, 0.2365], undefined, 0.0006);
+  voyants.teindre(maille(ecran, geoRog(0.0205), voyants.m, [1.2, eb - 0.0062, 0.2437], undefined, false), "#ff3a3a");
+  maille(ecran, geoRog(0.085), mat("#5b5e64", { roughness: 0.3, metalness: 0.6 }), [1.2, eb + 0.2, 0.1896], [0, Math.PI, 0], false);
   // Barre lumineuse posée sur l'écran (pince à l'arrière)
   const barreMat = mat("#26272b", { metalness: 0.6, roughness: 0.32 });
   cylindre(ecran, 0.013, 0.013, 0.46, barreMat, [1.2, eh + 0.02, 0.232], 20, [0, 0, Math.PI / 2]);
@@ -1237,18 +1242,6 @@ export function construireBureau(scene: THREE.Scene) {
       g.strokeStyle = "rgba(70,70,72,0.5)";
       g.lineWidth = 2;
       g.strokeRect(1, 1, W - 2, H - 2);
-      // Logo clair dans le coin avant droit (c1) : le petit symbole et « ARTISAN »
-      g.fillStyle = "rgba(214,208,200,0.85)";
-      g.beginPath();
-      g.arc(W - 150, H - 27, 7, 0, Math.PI * 2);
-      g.fill();
-      g.fillStyle = "#1e1d1e";
-      g.beginPath();
-      g.arc(W - 150, H - 27, 3.2, 0, Math.PI * 2);
-      g.fill();
-      g.fillStyle = "rgba(214,208,200,0.85)";
-      g.font = "bold 14px Arial";
-      g.fillText("A R T I S A N", W - 136, H - 22);
     });
     tapisTex.repeat.set(1 / tl, 1 / tp);
     // Tour 16 (juge A, n° 35) : la zone lustrée (rugosité 0,55 sous la souris) faisait un reflet doux en dégradé, comme
@@ -1290,6 +1283,36 @@ export function construireBureau(scene: THREE.Scene) {
     }
     maille(souris, geoTapis, tapis, [tx0, Y + 0.0003, tzAvant], [-Math.PI / 2, 0, 0]);
     const yTapis = Y + 0.0043;
+    // Logo « ARTISAN » clair, coin avant droit (c1 et depuis_porte : une ligne de 5 cm à 2 cm du bord droit) : sa propre
+    // image fine (20 points par mm), au lieu de quelques points dans la grande image du tapis.
+    {
+      const lL = 0.052;
+      const hL = lL / 8;
+      const logoTex = texture(1024, 128, (g, W, H) => {
+        g.clearRect(0, 0, W, H);
+        g.fillStyle = g.strokeStyle = "#ffffff";
+        g.lineWidth = 13;
+        g.beginPath();
+        g.arc(62, H / 2, 36, 0, Math.PI * 2);
+        g.stroke();
+        // Capitales larges et espacées, réparties sur la ligne
+        g.font = "bold 104px Arial";
+        g.textAlign = "center";
+        g.textBaseline = "alphabetic";
+        [..."ARTISAN"].forEach((c, n) => {
+          g.save();
+          g.translate([202, 334, 460, 560, 660, 796, 938][n], H / 2 + 37);
+          g.scale(1.25, 1);
+          g.fillText(c, 0, 0);
+          g.restore();
+        });
+      });
+      logoTex.anisotropy = 16;
+      const plan = new THREE.PlaneGeometry(lL, hL);
+      plan.rotateX(-Math.PI / 2);
+      const m = maille(souris, plan, new THREE.MeshStandardMaterial({ map: logoTex, color: "#cfcac2", transparent: true, depthWrite: false, roughness: 0.85, polygonOffset: true, polygonOffsetFactor: -2 }), [tx0 + tl - 0.018 - lL / 2, yTapis + 0.0002, tzAvant - 0.014], undefined, false);
+      m.userData.sansContact = true;
+    }
 
     // Souris de jeu symétrique, noire mate : demi-sphère déformée, flancs presque droits.
     const sL = 0.061;

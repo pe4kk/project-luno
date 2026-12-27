@@ -352,11 +352,14 @@ export class Atlas {
   constructor(
     readonly l: number,
     readonly h: number,
+    /** Points de la toile par unité de l'atlas : 2 = deux fois plus fin, mêmes cases. */
+    readonly echelle = 1,
   ) {
     this.canvas = document.createElement("canvas");
-    this.canvas.width = l;
-    this.canvas.height = h;
+    this.canvas.width = l * echelle;
+    this.canvas.height = h * echelle;
     this.g = this.canvas.getContext("2d")!;
+    this.g.scale(echelle, echelle);
     this.texture = new THREE.CanvasTexture(this.canvas);
     this.texture.colorSpace = THREE.SRGBColorSpace;
     this.texture.anisotropy = 8;
@@ -525,6 +528,7 @@ let detail = 1;
 export function reglerDetail(k: number) {
   detail = k;
 }
+export const niveauDeDetail = () => detail;
 
 type Params = Record<string, unknown>;
 /** Refait une forme de Three.js avec `k` fois plus de segments : rend ses arguments de construction. */
@@ -561,7 +565,7 @@ function affiner(mesh: THREE.Mesh) {
     const intacte = memes(temoin.attributes.position as THREE.BufferAttribute, g.attributes.position as THREE.BufferAttribute) && memes(temoin.attributes.uv as THREE.BufferAttribute, g.attributes.uv as THREE.BufferAttribute);
     temoin.dispose();
     if (!intacte) return;
-    const fine = new Classe(...plusFin(g.parameters, detail));
+    const fine = new Classe(...plusFin(g.parameters, 2));
     if (g.groups.length && !fine.groups.length) return fine.dispose();
     mesh.geometry = fine;
     g.dispose();

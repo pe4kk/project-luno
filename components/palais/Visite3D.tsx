@@ -16,6 +16,7 @@ import { appliquerPhotos, chargerPhotos } from "./photos";
 import { chargerLumiereMurs, chargerSondes, posemetre, lampesSansDiffus } from "./lumiere-murs";
 import { bruitDeCapteur, courbeDeTelephone, ombresSansGrain, prechargerMatieres, reglerDetail, sansRefletDuSpot } from "./outils";
 import { prechargerModeles } from "./modeles";
+import { Manette } from "./Manette";
 
 /** Milieu de la vitre. */
 const X_FENETRE = (FENETRE.x0 + FENETRE.x1) / 2;
@@ -90,7 +91,15 @@ const ZONES = [
   { titre: "Côté fenêtre", depuis: "sac" },
   { titre: "Côté lit", depuis: "armoire" },
 ];
-/** « Les neuf boîtes » → « Neuf boîtes » (étiquettes du parcours). */
+/** Les coins de la chambre où l'on va d'un toucher, à l'intérieur : place des pieds, puis point regardé. */
+const COINS_CHAMBRE: { nom: string; pieds: [number, number]; regarde: [number, number, number] }[] = [
+  { nom: "Entrée", pieds: [0.62, PIECE.p - 0.38], regarde: [1.2, 1.1, 1.4] },
+  { nom: "Biblio", pieds: [1.2, 2.45], regarde: [0.1, 0.85, 2.3] },
+  { nom: "Bureau", pieds: [1.02, 1.5], regarde: [1.02, 0.86, 0.25] },
+  { nom: "Armoire", pieds: [0.8, 1.95], regarde: [2.2, 1.1, 1.8] },
+  { nom: "Lit", pieds: [0.75, 2.75], regarde: [1.85, 0.5, 3.5] },
+];
+/** « La chaise blanche » → « Chaise blanche » (étiquettes du parcours). */
 function sansArticle(nom: string) {
   const court = nom.replace(/^(La |Le |Les |L')/, "");
   return court.charAt(0).toUpperCase() + court.slice(1);
@@ -111,9 +120,11 @@ export function Visite3D() {
   // Préparation (fichiers, programmes de rendu, textures envoyées à la carte graphique) : pourcentage.
   const [preparation, setPreparation] = useState<number | null>(0);
   const [pleinEcran, setPleinEcran] = useState(false);
+  /** À l'intérieur, le mode d'emploi s'efface dès qu'on a marché. */
+  const [aMarche, setAMarche] = useState(false);
   const cadre = useRef<HTMLDivElement>(null);
   const historiquePlein = useRef(false);
-  const api = useRef<{ choisir: (id: string | null) => void; changerMode: (m: Mode) => void; mesurer: () => Promise<Mesure | null> } | null>(null);
+  const api = useRef<{ choisir: (id: string | null) => void; changerMode: (m: Mode) => void; marcher: (cote: number, devant: number) => void; allerA: (coin: number) => void; mesurer: () => Promise<Mesure | null> } | null>(null);
   // Test de fluidité : niveau de détail (segments des formes arrondies ×1, ×2, ×4), compteur, mesures.
   const [detail, setDetail] = useState<Detail>(lireDetail);
   // Contexte graphique perdu puis rendu (iPhone sous pression mémoire) : on reconstruit la pièce, les toiles
@@ -361,7 +372,7 @@ export function Visite3D() {
     // dessinait un arc net sur le mur du lit, tour 8), mais la couette et l'oreiller ne reçoivent plus
     // d'ombre portée (bande droite en diagonale, tour 7 ; voir chambre-lit.ts). Penderie et tiroirs sont
     // des groupes à part : le pull dessinait sa silhouette au-dessus du lit.
-    for (const nom of ["chaise", "ecran", "boites", "porte", "penderie", "tiroirs"])
+    for (const nom of ["chaise", "ecran", ...OBJETS.map((o) => o.id).filter((id) => id.startsWith("etb-")), "porte", "penderie", "tiroirs"])
       scene.getObjectByName(nom)?.traverse((o) => {
         if ((o as THREE.Mesh).isMesh) o.castShadow = false;
       });
@@ -386,8 +397,6 @@ export function Visite3D() {
       controles.maxDistance = dedans ? 0.2 : 8;
       controles.minPolarAngle = dedans ? Math.PI * 0.12 : 0;
       controles.maxPolarAngle = dedans ? Math.PI * 0.88 : Math.PI * 0.62;
-      // Une distance d'un écran de haut ferait un tour complet : à l'intérieur, on tourne la tête.
-      controles.rotateSpeed = dedans ? 0.42 : 1;
     };
 
     // ——— Rendu à la demande ———
@@ -397,6 +406,9 @@ export function Visite3D() {
 
     const redimensionner = () => {
       const { clientWidth: w, clientHeight: h } = el;
+      // Une distance d'un écran de haut ferait un tour complet : à l'intérieur, on tourne la tête. Au doigt, un même geste
+      // tourne autant en plein écran que dans la page (120° pour la largeur de l'écran).
+      controles.rotateSpeed = modeActuel !== "dedans" ? 1 : telephone ? 0.42 * (h / 490) : 0.42;
       rendu.setSize(w, h);
       camera.aspect = w / h;
       // À l'intérieur, le champ de l'appareil de ses photos (tour 17, mesuré : 53° sur 67°) : 64° et 78° avant,
@@ -747,23 +759,32 @@ export function Visite3D() {
           }
         }
       }
+      // Cartes refaites d'après les photos (relief, masque des coffrets) : réduites, elles ne suivraient plus leur toile.
+      const refaites = new Set<THREE.Texture>();
+      for (const o of maillages) {
+        const m = (o as THREE.Mesh).material;
+        for (const x of Array.isArray(m) ? m : [m])
+          if ((x as THREE.MeshStandardMaterial).map?.userData.apresPhotos) for (const v of Object.values(x)) if (v instanceof THREE.Texture) refaites.add(v);
+      }
       // Sur téléphone, textures plus petites (environ 250 Mo de mémoire graphique sinon) : 1024 px au
       // plus pour les images, moitié pour les cartes de relief et de rugosité de 1024 px et plus. Les
       // atlas repeints plus tard par les photos gardent leur taille (coordonnées en pixels). Une source
       // partagée (copies d'une texture) et une même image donnée à plusieurs textures ne sont réduites qu'une fois.
-      if (telephone) {
+      // (niveaux de détail : ×2 garde 2048 px, ×4 toute la finesse ; son iPhone tient les deux, mesuré le 2026-12-27)
+      const finesse = lireDetail();
+      if (telephone && finesse < 4) {
         const reduites = new Map<unknown, Map<number, HTMLCanvasElement>>();
         const vues = new Set<THREE.Texture["source"]>();
         for (const t of textures) {
           if (vues.has(t.source)) continue;
           vues.add(t.source);
           const im = t.image as CanvasImageSource & { width?: number; height?: number };
-          if (!im?.width || !im.height || t.userData.cases) continue;
+          if (!im?.width || !im.height || t.userData.cases || refaites.has(t)) continue;
           const dessinable =
             im instanceof HTMLCanvasElement || im instanceof HTMLImageElement || (typeof ImageBitmap !== "undefined" && im instanceof ImageBitmap);
           if (!dessinable) continue;
           const max = Math.max(im.width, im.height);
-          const k = couleurs.has(t) ? Math.min(1, 1024 / max) : max >= 1024 ? 0.5 : 1;
+          const k = couleurs.has(t) ? Math.min(1, (1024 * finesse) / max) : max >= 1024 ? 0.5 : 1;
           if (k >= 1) continue;
           const parTaille = reduites.get(im) ?? new Map<number, HTMLCanvasElement>();
           reduites.set(im, parTaille);
@@ -947,10 +968,10 @@ export function Visite3D() {
       const session = useSynchro.getState().session;
       if (photosChargees || !session) return;
       photosChargees = true;
-      chargerPhotos(session.user.id)
-        .then((image) => {
-          if (!image || fini) return;
-          appliquerPhotos(scene, image);
+      chargerPhotos(session.user.id, lireDetail() > 1)
+        .then((photos) => {
+          if (!photos || fini) return;
+          appliquerPhotos(scene, photos.chambre, photos.coffrets);
           demander();
         })
         .catch(() => (photosChargees = false));
@@ -1021,6 +1042,37 @@ export function Visite3D() {
       v.z = THREE.MathUtils.clamp(v.z, m, PIECE.p - m);
       return v;
     };
+    // Grands meubles qu'on ne traverse pas (vus de dessus, avec 13 cm d'épaules) : on glisse le long.
+    const meublesHauts = ["bibliotheque", "bureau", "armoire", "lit"].flatMap((id) =>
+      groupes(id).map((g) => new THREE.Box3().setFromObject(g).expandByScalar(0.13)),
+    );
+    const bloque = (x: number, z: number) => meublesHauts.some((b) => x > b.min.x && x < b.max.x && z > b.min.z && z < b.max.z);
+    /** Hors des meubles : pousse le point au bord libre le plus proche. */
+    const degager = (v: THREE.Vector3) => {
+      if (!bloque(v.x, v.z)) return v;
+      for (let d = 0.04; d < 1.6; d += 0.04)
+        for (let k = 0; k < 24; k++) {
+          const a = (k / 24) * Math.PI * 2;
+          const p = dansLaPiece(new THREE.Vector3(v.x + Math.cos(a) * d, v.y, v.z + Math.sin(a) * d));
+          if (!bloque(p.x, p.z)) return v.copy(p);
+        }
+      return v;
+    };
+    /** Un pas (mètres) : si un meuble gêne, on garde la part du mouvement qui le longe. */
+    const avancerDe = (dx: number, dz: number) => {
+      const p = camera.position;
+      const avant = p.clone();
+      const dedansMeuble = bloque(p.x, p.z); // (arrivé là par un autre chemin : on peut toujours en sortir)
+      const essai = (x: number, z: number) => {
+        const q = dansLaPiece(new THREE.Vector3(x, p.y, z));
+        if (!dedansMeuble && bloque(q.x, q.z)) return false;
+        p.copy(q);
+        return true;
+      };
+      if (!essai(p.x + dx, p.z + dz) && !essai(p.x + dx, p.z)) essai(p.x, p.z + dz);
+      controles.target.add(p.clone().sub(avant));
+      aRendre = true;
+    };
     const vueSur = (id: string): Vue => {
       const boite = new THREE.Box3();
       for (const g of groupes(id)) boite.expandByObject(g);
@@ -1031,7 +1083,7 @@ export function Visite3D() {
         const plat = centre.clone().sub(pos).setY(0);
         const d = plat.length();
         if (d > 1.4) pos.add(plat.multiplyScalar((d - 1.1) / d));
-        dansLaPiece(pos).setY(YEUX);
+        degager(dansLaPiece(pos)).setY(YEUX);
         return { camera: pos, cible: regard(pos, centre.clone().sub(pos)) };
       }
       const impose = OBJETS.find((o) => o.id === id)?.vue;
@@ -1092,6 +1144,7 @@ export function Visite3D() {
       modeActuel = m;
       eteindre();
       setChoisi(null);
+      baton.set(0, 0);
       regler(m);
       redimensionner();
       partirVers(m === "dedans" ? ENTREE : VUE_ENSEMBLE, 1100);
@@ -1133,8 +1186,22 @@ export function Visite3D() {
         le: new Date().toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }),
       });
     };
+    /** Joystick : x vers la droite, y vers l'avant. */
+    const baton = new THREE.Vector2();
     api.current = {
       mesurer,
+      marcher: (x, y) => {
+        baton.set(x, y);
+        if (x || y) {
+          voyage = null;
+          setAMarche(true);
+        }
+      },
+      allerA: (n) => {
+        const c = COINS_CHAMBRE[n];
+        const pos = degager(dansLaPiece(new THREE.Vector3(c.pieds[0], YEUX, c.pieds[1])));
+        partirVers({ camera: pos, cible: regard(pos, new THREE.Vector3(...c.regarde).sub(pos)) }, 1000);
+      },
       choisir: (id) => {
         if (id) {
           allumer(id);
@@ -1309,15 +1376,53 @@ export function Visite3D() {
           demander();
         },
         mode: (m: Mode) => changerMode(m),
-        photos: async (url: string) => {
-          const image = await createImageBitmap(await (await fetch(url)).blob());
-          const n = appliquerPhotos(scene, image);
+        pose: () => [...camera.position.toArray(), ...controles.target.clone().sub(camera.position).normalize().toArray()].map((v) => +v.toFixed(2)),
+        photos: async (url: string, coffrets?: string) => {
+          const lire = async (u: string) => createImageBitmap(await (await fetch(u)).blob());
+          const n = appliquerPhotos(scene, await lire(url), coffrets ? await lire(coffrets) : null);
           demander();
           return n;
         },
       };
 
     // ——— Toucher un objet ———
+    // (deux doigts à l'intérieur : écarter pour avancer, pincer pour reculer ; la molette fait pareil)
+    const doigts = new Map<number, { x: number; y: number }>();
+    let ecart = 0;
+    const versAvant = (m: number) => {
+      const d = controles.target.clone().sub(camera.position).setY(0).normalize();
+      avancerDe(d.x * m, d.z * m);
+      setAMarche(true);
+    };
+    const ecartDoigts = () => {
+      const [a, b] = [...doigts.values()];
+      return Math.hypot(a.x - b.x, a.y - b.y);
+    };
+    const doigtBas = (e: PointerEvent) => {
+      if (e.pointerType !== "touch") return;
+      doigts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (doigts.size === 2) {
+        ecart = ecartDoigts();
+        depart = null; // ce n'est plus un toucher
+      }
+    };
+    const doigtBouge = (e: PointerEvent) => {
+      const d = doigts.get(e.pointerId);
+      if (!d) return;
+      d.x = e.clientX;
+      d.y = e.clientY;
+      if (doigts.size !== 2 || modeActuel !== "dedans") return;
+      const n = ecartDoigts();
+      versAvant((n - ecart) * 0.007);
+      ecart = n;
+    };
+    const doigtHaut = (e: PointerEvent) => doigts.delete(e.pointerId);
+    const molette = (e: WheelEvent) => {
+      if (modeActuel !== "dedans" || !pret) return;
+      e.preventDefault();
+      voyage = null;
+      versAvant(THREE.MathUtils.clamp(-e.deltaY * (e.deltaMode ? 20 : 1), -120, 120) * 0.0022);
+    };
     const rayon = new THREE.Raycaster();
     const souris = new THREE.Vector2();
     let depart: { x: number; y: number; t: number } | null = null;
@@ -1337,7 +1442,8 @@ export function Visite3D() {
       for (const t of touches) {
         if (modeActuel === "dedans" && t.object === sol) {
           // Toucher le sol : on y marche, le regard garde sa direction.
-          const pos = dansLaPiece(t.point.clone()).setY(YEUX);
+          const pos = degager(dansLaPiece(t.point.clone())).setY(YEUX);
+          setAMarche(true);
           partirVers({ camera: pos, cible: pos.clone().add(controles.target.clone().sub(camera.position)) }, 700);
           return;
         }
@@ -1353,14 +1459,20 @@ export function Visite3D() {
     };
     rendu.domElement.addEventListener("pointerdown", bas);
     rendu.domElement.addEventListener("pointerup", haut);
+    rendu.domElement.addEventListener("pointerdown", doigtBas);
+    rendu.domElement.addEventListener("wheel", molette, { passive: false });
+    window.addEventListener("pointermove", doigtBouge);
+    window.addEventListener("pointerup", doigtHaut);
+    window.addEventListener("pointercancel", doigtHaut);
 
     // ——— Marcher au clavier (flèches, ZQSD ou WASD), à l'intérieur ———
     const touchesTenues = new Set<string>();
     const AVANT = ["ArrowUp", "z", "w"];
     const ARRIERE = ["ArrowDown", "s"];
-    const GAUCHE = ["ArrowLeft", "q", "a"];
-    const DROITE = ["ArrowRight", "d"];
-    const toutes = [...AVANT, ...ARRIERE, ...GAUCHE, ...DROITE];
+    const GAUCHE = ["q", "a"];
+    const DROITE = ["d"];
+    // Flèches gauche et droite : tourner la tête (tout se fait au clavier, sans la souris)
+    const toutes = [...AVANT, ...ARRIERE, ...GAUCHE, ...DROITE, "ArrowLeft", "ArrowRight"];
     const clavierBas = (e: KeyboardEvent) => {
       if (modeActuel !== "dedans" || e.metaKey || e.ctrlKey || e.altKey) return;
       const cible = e.target as HTMLElement | null;
@@ -1376,6 +1488,7 @@ export function Visite3D() {
     window.addEventListener("keyup", clavierHaut);
     window.addEventListener("blur", () => touchesTenues.clear());
     const devant = new THREE.Vector3();
+    const allure = new THREE.Vector2();
     const cote = new THREE.Vector3();
     let derniere = 0;
 
@@ -1385,21 +1498,23 @@ export function Visite3D() {
       anim = requestAnimationFrame(boucle);
       const dt = Math.min(0.05, (t - (derniere || t)) / 1000);
       derniere = t;
-      if (touchesTenues.size && modeActuel === "dedans") {
+      if (modeActuel === "dedans" && pret && !mesure) {
         devant.copy(controles.target).sub(camera.position).setY(0).normalize();
         cote.set(-devant.z, 0, devant.x);
-        const pas = new THREE.Vector3();
-        for (const k of touchesTenues) {
-          if (AVANT.includes(k)) pas.add(devant);
-          if (ARRIERE.includes(k)) pas.sub(devant);
-          if (GAUCHE.includes(k)) pas.sub(cote);
-          if (DROITE.includes(k)) pas.add(cote);
+        const tient = (l: string[]) => (l.some((k) => touchesTenues.has(k)) ? 1 : 0);
+        const vise = new THREE.Vector2(baton.x + tient(DROITE) - tient(GAUCHE), baton.y + tient(AVANT) - tient(ARRIERE));
+        if (vise.length() > 1) vise.normalize();
+        // Départ et arrêt en douceur (un dixième de seconde)
+        allure.lerp(vise, 1 - Math.exp(-dt * 11));
+        if (vise.lengthSq() === 0 && allure.length() < 0.02) allure.set(0, 0);
+        if (allure.lengthSq() > 0) {
+          const v = 1.25 * dt;
+          avancerDe((devant.x * allure.y + cote.x * allure.x) * v, (devant.z * allure.y + cote.z * allure.x) * v);
         }
-        if (pas.lengthSq() > 0) {
-          const avant = camera.position.clone();
-          camera.position.add(pas.normalize().multiplyScalar(1.3 * dt));
-          dansLaPiece(camera.position);
-          controles.target.add(camera.position.clone().sub(avant));
+        const tour = tient(["ArrowLeft"]) - tient(["ArrowRight"]);
+        if (tour) {
+          const d = controles.target.clone().sub(camera.position).applyAxisAngle(new THREE.Vector3(0, 1, 0), tour * 1.7 * dt);
+          controles.target.copy(camera.position).add(d);
           aRendre = true;
         }
       }
@@ -1415,7 +1530,16 @@ export function Visite3D() {
         const k = Math.min(1, (t - voyage.debut) / voyage.duree);
         const e = lisse(k);
         camera.position.lerpVectors(voyage.de.camera, voyage.a.camera, e);
-        controles.target.lerpVectors(voyage.de.cible, voyage.a.cible, e);
+        const deA = voyage.de.cible.distanceTo(voyage.de.camera);
+        const aA = voyage.a.cible.distanceTo(voyage.a.camera);
+        if (modeActuel === "dedans" && deA < 0.2 && aA < 0.2) {
+          // À l'intérieur, la tête tourne (par le plus court) au lieu de passer par le point d'où l'on regarde
+          const s0 = new THREE.Spherical().setFromVector3(voyage.de.cible.clone().sub(voyage.de.camera));
+          const s1 = new THREE.Spherical().setFromVector3(voyage.a.cible.clone().sub(voyage.a.camera));
+          const dTheta = ((((s1.theta - s0.theta) % (2 * Math.PI)) + 3 * Math.PI) % (2 * Math.PI)) - Math.PI;
+          s0.set(0.05, s0.phi + (s1.phi - s0.phi) * e, s0.theta + dTheta * e);
+          controles.target.setFromSpherical(s0).add(camera.position);
+        } else controles.target.lerpVectors(voyage.de.cible, voyage.a.cible, e);
         if (k >= 1) voyage = null;
         aRendre = true;
       }
@@ -1470,6 +1594,11 @@ export function Visite3D() {
       desabonner();
       window.removeEventListener("keydown", clavierBas);
       window.removeEventListener("keyup", clavierHaut);
+      window.removeEventListener("pointermove", doigtBouge);
+      window.removeEventListener("pointerup", doigtHaut);
+      window.removeEventListener("pointercancel", doigtHaut);
+      rendu.domElement.removeEventListener("pointerdown", doigtBas);
+      rendu.domElement.removeEventListener("wheel", molette);
       grille.dispose();
       observateur.disconnect();
       controles.dispose();
@@ -1613,9 +1742,28 @@ export function Visite3D() {
             </div>
           </div>
         )}
-        {!choisi && preparation === null && !mesureEnCours && (
+        {/* À l'intérieur : aller droit à un coin de la chambre. */}
+        {!choisi && mode === "dedans" && preparation === null && !mesureEnCours && (
+          <div className={`absolute left-3 right-[4.25rem] ${haut}`}>
+            <div className="flex gap-1 overflow-x-auto pb-2 sm:gap-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" data-defile role="group" aria-label="Aller à">
+              {COINS_CHAMBRE.map((c, n) => (
+                <button
+                  key={c.nom}
+                  type="button"
+                  onClick={() => api.current?.allerA(n)}
+                  className="min-h-11 min-w-11 shrink-0 rounded-full bg-surface/90 px-2.5 text-[13px] sm:px-3.5 font-semibold shadow-card hover:text-accent"
+                >
+                  {c.nom}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        {!choisi && preparation === null && !mesureEnCours && (mode === "ensemble" || !aMarche) && (
           <p
-            className={`pointer-events-none absolute left-3 max-w-[calc(100%-4.75rem)] rounded-[14px] bg-surface/85 px-3 py-1.5 text-[12.5px] font-medium leading-snug text-muted shadow-card ${haut}`}
+            className={`pointer-events-none absolute left-3 max-w-[calc(100%-4.75rem)] rounded-[14px] bg-surface/85 px-3 py-1.5 text-[12.5px] font-medium leading-snug text-muted shadow-card ${
+              mode === "ensemble" ? haut : pleinEcran ? "top-[calc(max(0.75rem,env(safe-area-inset-top))+3.25rem)]" : "top-16"
+            }`}
           >
             {mode === "ensemble" ? (
               <>
@@ -1625,17 +1773,17 @@ export function Visite3D() {
               </>
             ) : (
               <>
-                <span className="hidden max-sm:pointer-coarse:inline">Glisse pour regarder · touche le sol pour avancer</span>
-                <span className="hidden sm:pointer-coarse:inline">Glisse pour regarder · touche le sol pour avancer · touche un objet</span>
-                <span className="pointer-coarse:hidden">Glisse pour regarder · clique sur le sol (ou flèches) pour avancer · clique sur un objet</span>
+                <span className="hidden pointer-coarse:inline">Joystick pour marcher · glisse ailleurs pour regarder · touche un objet</span>
+                <span className="pointer-coarse:hidden">Glisse pour regarder · flèches, ZQSD ou molette pour marcher · clique sur un objet</span>
               </>
             )}
           </p>
         )}
         {!choisi && preparation === null && (
-          <div className={`absolute inset-x-3 flex items-end justify-between gap-2 ${bas}`}>
+          <div className={`pointer-events-none absolute inset-x-3 flex items-end justify-between gap-2 [&>*]:pointer-events-auto ${bas}`}>
+            {mode === "dedans" && !mesureEnCours && <Manette marcher={(x, y) => api.current?.marcher(x, y)} />}
             <p
-              className={`pointer-events-none rounded-full bg-surface/85 px-3 py-1.5 text-[12px] font-medium text-muted shadow-card transition-opacity duration-500 ${
+              className={`!pointer-events-none rounded-full bg-surface/85 px-3 py-1.5 text-[12px] font-medium text-muted shadow-card transition-opacity duration-500 ${
                 lumiere === null ? "opacity-0" : "opacity-100"
               }`}
               aria-live="polite"
@@ -1649,7 +1797,11 @@ export function Visite3D() {
             </p>
             <button
               type="button"
-              onClick={() => api.current?.changerMode(mode === "ensemble" ? "dedans" : "ensemble")}
+              onClick={() => {
+                // Sur téléphone, on marche en plein écran : le joystick a la place, et la page ne bouge pas sous le pouce.
+                if (mode === "ensemble" && !pleinEcran && matchMedia("(pointer: coarse) and (max-width: 639px)").matches) entrerPleinEcran();
+                api.current?.changerMode(mode === "ensemble" ? "dedans" : "ensemble");
+              }}
               className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-surface/95 px-4 text-[13.5px] font-semibold shadow-card hover:text-accent"
             >
               {mode === "ensemble" ? (
@@ -1765,8 +1917,8 @@ export function Visite3D() {
         <div className="px-4 pb-4">
         {triangles > 0 && <p className="text-[12.5px] text-muted tabular-nums">{milliers(triangles)} triangles</p>}
         <p className="mt-1 text-[13px] leading-snug text-muted">
-          Plus de détails arrondit les formes (PC, chaise, casque, tubes, boules) mais demande plus au téléphone. Choisis un niveau,
-          puis lance la mesure : la caméra fait un tour sur elle-même pendant 10 s, en plein écran.
+          ×2 : images deux fois plus fines (coffrets, tapis, livres) et formes plus rondes. ×4 : toutes les textures et tous les
+          reliefs en pleine finesse. C&apos;est plus net de près, mais plus long à charger. Choisis un niveau, puis lance la mesure : la caméra fait un tour sur elle-même pendant 10 s, en plein écran.
         </p>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <span className="text-[13px] font-medium">Détails</span>

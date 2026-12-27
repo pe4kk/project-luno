@@ -777,7 +777,7 @@ fiches de révision ; le slider règle la longueur de la fiche.
     dans la chambre » (à hauteur d'yeux, 1,58 m : glisser pour tourner la tête, toucher le sol ou flèches/ZQSD pour
     marcher). Toucher un objet : surbrillance cuivrée, pulsation, la caméra s'en approche, fiche de l'objet ; la
     suspension se cache si elle coupe la vue. Sa chambre (**2,43 × 4,49 m, 2,48 m sous plafond**, mesurée au tour 17 en calibrant neuf photos ensemble ; elle était un mètre trop courte avant), refaite à la main d'après
-    une vidéo et 23 photos : `scene-chambre.ts` (51 objets dans `OBJETS`, ordre du parcours depuis la porte),
+    une vidéo et 23 photos : `scene-chambre.ts` (59 objets dans `OBJETS`, ordre du parcours depuis la porte),
     `outils.ts` (matériaux mis en commun ; `pave` biseauté d'office, `tissu` avec plis fins `froisse()` ; `fusionner()` :
     un maillage par matériau et par objet), `textures.ts`, `chambre-structure.ts` (fenêtre à un battant, vue dehors
     surexposée et voile, rideaux bleu nuit aux plis inégaux, porte laquée et son jour, interrupteur, prises, suspension
@@ -967,7 +967,19 @@ fiches de révision ; le slider règle la longueur de la fiche.
     rideaux, trousse, tiroirs, penderie (poignets en pointe), lit, oreiller, prises, chevet. Ombres murales trop floues : il
     faudrait cuire à 1 cm par point au lieu de 2. Photos utiles : rideaux ouverts, vue par la fenêtre, lit fait, dos des livres
     du bas, une face de chaque boîte en métal, pulls de face, chevet de face ; mètre : lit, bureau, armoire, pièce.
-    **Interface (critique de design du 2026-12-27)** : fiche d'un objet « Objet N sur 50 » avec Précédent / Suivant (le
+    **Coffrets, logos, déplacement (2026-12-27, demandé)** : les 11 coffrets Pokémon (« ETB ») sont des objets séparés
+    `etb-…` (`COFFRETS` de `chambre-bibliotheque.ts`, dans l'ordre des figures 0 à 8, + 2 seconds exemplaires sur l'étagère),
+    59 objets au parcours : Aventures Ensemble, Évolutions Prismatiques, Faille Paradoxe (Rugit-Lune ; pris avant pour
+    Ho-Oh, identifié d'après sa photo) et (Garde-de-Fer), Étincelles Déferlantes, Fable Nébuleuse, Zénith Suprême, Couronne
+    Stellaire, Mascarade Crépusculaire. `logos.ts` : œil ROG en contours vectoriels (Simple Icons, CC0) sur le socle, sous le
+    bandeau et au dos de l'écran ; logo Artisan du tapis sur son propre petit plan (lettrage approché, photo de près demandée).
+    **Niveaux de détail** : les triangles seuls ne changent rien ; ×2 et ×4 doublent les segments **et** affinent les images
+    (téléphone : 2048 px en ×2, aucune réduction en ×4 ; `Atlas` à `echelle` 2 pour les coffrets, couvercles en 800 × 400 dans
+    une image privée à part, `palais/coffrets-hd-v1.jpg`). **Se balader** : `Manette.tsx` (joystick au pouce, l'autre doigt
+    regarde), raccourcis `COINS_CHAMBRE` (Entrée, Biblio, Bureau, Armoire, Lit), deux doigts ou molette pour avancer, flèches
+    gauche et droite pour tourner, meubles hauts qu'on ne traverse pas (on glisse le long, `avancerDe()`), plein écran d'office
+    en entrant sur téléphone.
+    **Interface (critique de design du 2026-12-27)** : fiche d'un objet « Objet N sur 59 » avec Précédent / Suivant (le
     parcours se fait dans l'ordre), Échap la ferme ; sur téléphone la fiche prend toute la largeur, donc l'image remonte de
     la moitié de ce qu'elle cache (`setViewOffset`, ref `couvert` mesurée sur la fiche, glissé dans la boucle) et la caméra
     recule de ×1,35 au plus ; un meuble haut (armoire) arrête la caméra avant lui au lieu de la coller au plafond (la

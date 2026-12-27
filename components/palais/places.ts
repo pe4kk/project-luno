@@ -35,7 +35,7 @@ export const PLACES: Record<string, Place> = {
   chevet: { de: [0.95, 0, PIECE.p - 0.028], a: [CHEVET_VRAI.x0, 0, CHEVET_VRAI.dos], ech: CHEVET_VRAI.ech },
 };
 /** Le reflet des boîtes couchées sur leur planche suit les boîtes. */
-const SUIVEURS: Record<string, string> = { "reflet-petites-boites": "petites-boites" };
+const SUIVEURS: Record<string, string> = { "reflet-petites-boites": "etb-evoli-2" };
 
 /** Place chaque objet ; ses reflets locaux et ses points de contact suivent. */
 export function placer(scene: THREE.Scene) {

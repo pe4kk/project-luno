@@ -55,6 +55,12 @@ export const PHOTOS_CHAMBRE = {
     "cosmos-couv": [1280, 832, 300, 225],
   } satisfies Record<string, Zone>,
 };
+/** Les neuf couvercles deux fois plus fins (800 × 400, deux par rangée), chargés aux niveaux de détail ×2 et ×4. */
+const COFFRETS_HD = "palais/coffrets-hd-v1.jpg";
+const zoneHd = (nom: string): Zone | null => {
+  const n = /^boite-([0-8])$/.exec(nom)?.[1];
+  return n ? [(+n % 2) * 800, Math.floor(+n / 2) * 400, 800, 400] : null;
+};
 export type NomPhoto = keyof typeof PHOTOS_CHAMBRE.zones;
 
 type Entiere = { nom: NomPhoto; masque?: NomPhoto };
@@ -73,12 +79,13 @@ export function avecPhoto<T extends THREE.Texture>(tex: T, nom: NomPhoto, masque
  * l'image autour de la case, pour que les cases voisines ne bavent pas de loin.
  */
 export function caseAvecPhoto(atlas: Atlas, r: Rect, nom: NomPhoto, part?: Zone, pad = 0) {
+  const e = atlas.echelle;
   const x = Math.round(r.u0 * atlas.l - 0.5);
   const y = Math.round((1 - r.v1) * atlas.h - 0.5);
   const w = Math.round((r.u1 - r.u0) * atlas.l + 1);
   const h = Math.round((r.v1 - r.v0) * atlas.h + 1);
   const liste: EnCase[] = (atlas.texture.userData.cases ??= []);
-  liste.push({ nom, x, y, w, h, part, pad });
+  liste.push({ nom, x: x * e, y: y * e, w: w * e, h: h * e, part, pad: pad * e });
 }
 
 /**
@@ -125,24 +132,31 @@ export function masqueIrisation(source: HTMLCanvasElement, cible: HTMLCanvasElem
 }
 
 const CACHE = "luno-palais";
-const cle = (compte: string) => new Request(`/__palais/${compte}/${PHOTOS_CHAMBRE.fichier}`);
+const cle = (compte: string, fichier: string) => new Request(`/__palais/${compte}/${fichier}`);
 
-/** L'image du compte : la copie gardée, sinon le stockage privé. `null` si elle n'existe pas. */
-export async function chargerPhotos(compte: string): Promise<CanvasImageSource | null> {
+/** Les photos du compte : la chambre et, si `fin`, les couvercles des coffrets en plus fin. */
+export async function chargerPhotos(compte: string, fin = false) {
+  const [chambre, coffrets] = await Promise.all([charger(compte, PHOTOS_CHAMBRE.fichier), fin ? charger(compte, COFFRETS_HD).catch(() => null) : null]);
+  return chambre && { chambre, coffrets };
+}
+
+/** Une image du compte : la copie gardée, sinon le stockage privé. `null` si elle n'existe pas. */
+async function charger(compte: string, fichier: string): Promise<CanvasImageSource | null> {
   let blob: Blob | null = null;
   const cache = typeof caches !== "undefined" ? await caches.open(CACHE).catch(() => null) : null;
   if (cache) {
-    const garde = await cache.match(cle(compte));
+    const garde = await cache.match(cle(compte, fichier));
     if (garde) blob = await garde.blob();
   }
   if (!blob) {
-    const { data, error } = await supabase().storage.from("demandes").download(`${compte}/${PHOTOS_CHAMBRE.fichier}`);
+    const { data, error } = await supabase().storage.from("demandes").download(`${compte}/${fichier}`);
     if (error || !data) return null;
     blob = data;
     if (cache) {
       // Les anciennes versions de l'image ne servent plus.
-      for (const r of await cache.keys()) await cache.delete(r);
-      await cache.put(cle(compte), new Response(blob, { headers: { "Content-Type": "image/jpeg" } })).catch(() => {});
+      const utiles = [PHOTOS_CHAMBRE.fichier, COFFRETS_HD].map((f) => cle(compte, f).url);
+      for (const r of await cache.keys()) if (!utiles.includes(r.url)) await cache.delete(r);
+      await cache.put(cle(compte, fichier), new Response(blob, { headers: { "Content-Type": "image/jpeg" } })).catch(() => {});
     }
   }
   if ("createImageBitmap" in window) return createImageBitmap(blob);
@@ -160,7 +174,7 @@ export async function oublierPhotos() {
 }
 
 /** Remplace les dessins marqués par les zones de l'image. Renvoie le nombre de textures changées. */
-export function appliquerPhotos(scene: THREE.Object3D, image: CanvasImageSource) {
+export function appliquerPhotos(scene: THREE.Object3D, image: CanvasImageSource, coffrets: CanvasImageSource | null = null) {
   const textures = new Set<THREE.Texture>();
   scene.traverse((o) => {
     const m = (o as THREE.Mesh).material;
@@ -204,10 +218,14 @@ export function appliquerPhotos(scene: THREE.Object3D, image: CanvasImageSource)
     if (cases) {
       const toile = tex.image as HTMLCanvasElement;
       const g = toile.getContext("2d")!;
+      g.setTransform(1, 0, 0, 1, 0, 0);
       for (const c of cases) {
         const [x, y, w, h] = z[c.nom];
         const [px, py, pw, ph] = c.part ?? [0, 0, w, h];
-        g.drawImage(image, x + px, y + py, pw, ph, c.x, c.y, c.w, c.h);
+        const hd = coffrets && zoneHd(c.nom);
+        const k = hd ? hd[2] / w : 1;
+        if (hd) g.drawImage(coffrets, hd[0] + px * k, hd[1] + py * k, pw * k, ph * k, c.x, c.y, c.w, c.h);
+        else g.drawImage(image, x + px, y + py, pw, ph, c.x, c.y, c.w, c.h);
         const p = c.pad ?? 0;
         if (p > 0) {
           g.drawImage(toile, c.x, c.y, c.w, 1, c.x, c.y - p, c.w, p);

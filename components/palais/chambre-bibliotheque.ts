@@ -34,8 +34,7 @@ import {
   toile,
   type Bornes,
   type Rect,
-  type Trio,
-} from "./outils";
+  type Trio, niveauDeDetail } from "./outils";
 import { affichePorquerolles, dessinCouvercle } from "./textures";
 import { avecPhoto, caseAvecPhoto, type NomPhoto } from "./photos";
 import { FENETRE } from "./chambre-structure";
@@ -84,19 +83,23 @@ function caseNette(atlas: Atlas, w: number, h: number, dessin: Dessin, pad = 3) 
   // Dessin dans une petite toile, puis posé dans l'atlas avec ses bords prolongés. (Relire l'atlas
   // pour prolonger les bords le recopiait en entier à chaque fois : 3 s de chargement sur téléphone.)
   const petite = document.createElement("canvas");
-  petite.width = L;
-  petite.height = H;
-  dessin(petite.getContext("2d")!, L, H);
+  const e = atlas.echelle;
+  petite.width = L * e;
+  petite.height = H * e;
+  const gp = petite.getContext("2d")!;
+  gp.scale(e, e);
+  dessin(gp, L, H);
   const bord = atlas.case(L + 2 * pad, H + 2 * pad, (g) => {
-    g.drawImage(petite, pad, pad);
-    g.drawImage(petite, 0, 0, L, 1, pad, 0, L, pad);
-    g.drawImage(petite, 0, H - 1, L, 1, pad, pad + H, L, pad);
-    g.drawImage(petite, 0, 0, 1, H, 0, pad, pad, H);
-    g.drawImage(petite, L - 1, 0, 1, H, pad + L, pad, pad, H);
+    const [LE, HE] = [L * e, H * e];
+    g.drawImage(petite, pad, pad, L, H);
+    g.drawImage(petite, 0, 0, LE, 1, pad, 0, L, pad);
+    g.drawImage(petite, 0, HE - 1, LE, 1, pad, pad + H, L, pad);
+    g.drawImage(petite, 0, 0, 1, HE, 0, pad, pad, H);
+    g.drawImage(petite, LE - 1, 0, 1, HE, pad + L, pad, pad, H);
     g.drawImage(petite, 0, 0, 1, 1, 0, 0, pad, pad);
-    g.drawImage(petite, L - 1, 0, 1, 1, pad + L, 0, pad, pad);
-    g.drawImage(petite, 0, H - 1, 1, 1, 0, pad + H, pad, pad);
-    g.drawImage(petite, L - 1, H - 1, 1, 1, pad + L, pad + H, pad, pad);
+    g.drawImage(petite, LE - 1, 0, 1, 1, pad + L, 0, pad, pad);
+    g.drawImage(petite, 0, HE - 1, 1, 1, 0, pad + H, pad, pad);
+    g.drawImage(petite, LE - 1, HE - 1, 1, 1, pad + L, pad + H, pad, pad);
   });
   const du = pad / atlas.l;
   const dv = pad / atlas.h;
@@ -1846,10 +1849,13 @@ export function construireBibliotheque(scene: THREE.Scene) {
     paveAtlas(g, [larg / 2, larg / 2 + 0.0008], [0.001, haut - 0.001], [-ep3 / 2 + 0.0008, ep3 / 2 - 0.0008], atlasMat, [dosCosmos, undefined, undefined, undefined, undefined, undefined], couv("#0d0e12"), false);
   }
 
-  const petitesBoites = objet(scene, "petites-boites");
+  // (un objet par coffret, demandé le 2026-12-27 : chacun se touche et porte son vrai nom)
+  const petiteEvoli = objet(scene, "etb-evoli-2");
+  const petiteAventures = objet(scene, "etb-aventures-2");
   // 1280 × 1152 (tour 17) : les faces à la taille même des photos (400 × 200, au lieu de 320 × 160 qui les
   // ramollissait) ; le masque de la feuille est à demi-taille, l'ensemble pèse moins qu'avant
-  const atlasBoites = new Atlas(1280, 1152);
+  // Niveaux ×2 et ×4 : deux fois plus fin, pour voir chaque coffret de près (photos-boites-hd)
+  const atlasBoites = new Atlas(1280, 1152, niveauDeDetail() > 1 ? 2 : 1);
   // Carton pelliculé ; irisation et métal limités aux parties holographiques (masque en fin de fichier)
   const boiteMat = new THREE.MeshPhysicalMaterial({
     map: atlasBoites.texture,
@@ -1937,7 +1943,7 @@ export function construireBibliotheque(scene: THREE.Scene) {
   caseAvecPhoto(atlasBoites, caseLogo.r, "flanc-logo", [52, 16, 156, 142], 3);
   const flancLogo = caseLogo.r;
   const flancZenith = caseZenith.r;
-  // Bouts côté fenêtre de la colonne de la fenêtre (vers_porte) : Ho-Oh bleu ciel au logo, puis la boîte
+  // Bouts côté fenêtre de la colonne de la fenêtre (vers_porte) : Rugit-Lune bleu ciel au logo, puis la boîte
   // verte, noire à deux chaînes violettes et logo vert
   const logoPokemon = (g: CanvasRenderingContext2D, x: number, y: number, taille: number, trait: string, fond: string) => {
     g.lineJoin = "round";
@@ -1948,7 +1954,7 @@ export function construireBibliotheque(scene: THREE.Scene) {
     g.fillStyle = fond;
     g.fillText("Pokémon", x, y);
   };
-  const caseHoOh = caseNette(atlasBoites, 176, 160, (g, w, h) => {
+  const caseRugitLune = caseNette(atlasBoites, 176, 160, (g, w, h) => {
     const f = g.createLinearGradient(0, 0, 0, h);
     f.addColorStop(0, "#9fcbea");
     f.addColorStop(0.55, "#c6e0f2");
@@ -1974,9 +1980,9 @@ export function construireBibliotheque(scene: THREE.Scene) {
     g.fillRect(w * 0.33, h * 0.18, w * 0.34, h * 0.28);
     logoPokemon(g, w * 0.35, h * 0.38, 15, "#2a5a2a", "#d9f5d0");
   });
-  caseAvecPhoto(atlasBoites, caseHoOh.r, "flanc-hooh", [30, 3, 168, 152], 3);
+  caseAvecPhoto(atlasBoites, caseRugitLune.r, "flanc-hooh", [30, 3, 168, 152], 3);
   caseAvecPhoto(atlasBoites, caseVert.r, "flanc-vert", [4, 3, 216, 153], 3);
-  // Bouts côté porte à image encadrée (Pikachu, vu de la porte ; Ho-Oh, vu du lit dans le jour entre les boîtes)
+  // Bouts côté porte à image encadrée (Pikachu, vu de la porte ; Rugit-Lune, vu du lit dans le jour entre les boîtes)
   const caseVignette = (n: number, part: [number, number, number, number], fond: string, trait: string) => {
     const c = caseNette(atlasBoites, 152, 150, (g, w, h) => {
       g.fillStyle = fond;
@@ -1990,7 +1996,7 @@ export function construireBibliotheque(scene: THREE.Scene) {
     return c;
   };
   const vignettePikachu = caseVignette(3, [92, 8, 178, 184], "#3a3428", "#7d682a");
-  const vignetteHoOh = caseVignette(2, [215, 62, 120, 124], "#7fa3b8", "#a98a3a");
+  const vignetteRugitLune = caseVignette(2, [215, 62, 120, 124], "#7fa3b8", "#a98a3a");
   /** Case unie (bords, intérieurs, cadres). */
   const uni = (c: string) =>
     caseNette(atlasBoites, 12, 12, (g, w, h) => {
@@ -2205,7 +2211,7 @@ export function construireBibliotheque(scene: THREE.Scene) {
     ecrire(g, "ENSEMBLE", -w * 0.26, h * 0.08, w * 0.52, "italic 900 %px Arial", 32, "rgba(60,170,150,0.9)", true);
     g.restore();
   }).r;
-  const dessusHoOh = caseNette(atlasBoites, 320, 262, (g, w, h) => {
+  const dessusRugitLune = caseNette(atlasBoites, 320, 262, (g, w, h) => {
     const f = g.createLinearGradient(0, h, w, 0);
     f.addColorStop(0, "#8fc3e6");
     f.addColorStop(1, "#b9dcf0");
@@ -2235,8 +2241,8 @@ export function construireBibliotheque(scene: THREE.Scene) {
   // Tour 17 : à leur vraie place et à leur vraie taille (biblio_gone, biblio_cosmos et vers_porte calées) : deux boîtes
   // égales, 19,4 cm de large, 11,2 de haut, 9 de profondeur, contre le mur ; la blanche avance d'un centimètre de plus.
   const boitesCouchees = [
-    boiteCartes(petitesBoites, 1, [0.004, 0.095], [yb2, yb2 + 0.112], [2.5095, 2.7035], 0.004, flancBlanc, { dessus: dessusEvoli, matiere: boiteRayon }),
-    boiteCartes(petitesBoites, 0, [0.002, 0.084], [yb2, yb2 + 0.112], [2.314, 2.508], -0.006, flancNuit, { dessus: dessusAventures, matiere: boiteRayon }),
+    boiteCartes(petiteEvoli, 1, [0.004, 0.095], [yb2, yb2 + 0.112], [2.5095, 2.7035], 0.004, flancBlanc, { dessus: dessusEvoli, matiere: boiteRayon }),
+    boiteCartes(petiteAventures, 0, [0.002, 0.084], [yb2, yb2 + 0.112], [2.314, 2.508], -0.006, flancNuit, { dessus: dessusAventures, matiere: boiteRayon }),
   ];
   // Reflet des deux boîtes dans la laque de leur planche (tour 15) : sur depuis_lit, la planche renvoie une image nette
   // et inversée de la figure claire d'« Aventures ensemble » ; ici, rien. Copie miroir des boîtes sous le plan de la
@@ -3025,7 +3031,7 @@ export function construireBibliotheque(scene: THREE.Scene) {
   });
 
   // ——— Dessus : neuf boîtes de cartes, pièce, dés, boîte ronde, support, Zweig, plante ———
-  const boites = objet(scene, "boites");
+  const COFFRETS = ["aventures", "evoli", "rugit-lune", "etincelles", "garde-de-fer", "fable", "zenith", "couronne", "mascarade"];
   const yh = N.haut + ep;
   // Reflets locaux des petits objets du dessus (boîte ronde, sachet de dés) : une seule caméra cube
   const pointDessus: Trio = [0.21, yh + 0.05, 2.5];
@@ -3040,14 +3046,14 @@ export function construireBibliotheque(scene: THREE.Scene) {
     [[0, 2.619, 2.807, 0.004], [1, 2.424, 2.612, -0.003], [2, 2.212, 2.4, 0.002]],
   ];
   const bleuN = uni("#1d2f6b");
-  const bleuHoOh = uni("#8fb9d2");
+  const bleuRugitLune = uni("#8fb9d2");
   const bordClair = uni("#a9a59c");
   const bordRouge = uni("#a5434f");
   // Bout côté porte, bout côté fenêtre, carton des bords et dessus (rangée du haut, les seuls visibles)
   const HABITS: Record<number, { flanc?: Rect; fenetre?: Rect; bord?: Rect; dessus?: Rect }> = {
     0: { flanc: flancLogo, fenetre: bleuN, bord: bleuN, dessus: dessusAventures },
     1: { flanc: flancBlanc, fenetre: uni("#8f9096"), bord: flancBlanc, dessus: dessusEvoli },
-    2: { flanc: bleuHoOh, fenetre: caseHoOh.r, bord: bleuHoOh, dessus: dessusHoOh },
+    2: { flanc: bleuRugitLune, fenetre: caseRugitLune.r, bord: bleuRugitLune, dessus: dessusRugitLune },
     3: { flanc: interieur },
     5: { flanc: interieur, fenetre: caseVert.r },
     6: { flanc: flancZenith, bord: interieur },
@@ -3057,9 +3063,9 @@ export function construireBibliotheque(scene: THREE.Scene) {
     rangee.forEach(([n, z0, z1, rot]) => {
       const y0 = yh + rang * (Hb + 0.0005);
       const h = HABITS[n] ?? {};
-      const b = boiteCartes(boites, n, [0.0012, 0.0012 + Db], [y0, y0 + Hb], [z0, z1], rot, h.flanc ?? interieur, { dessus: h.dessus, flancFenetre: h.fenetre, bord: h.bord });
+      const b = boiteCartes(objet(scene, `etb-${COFFRETS[n]}`), n, [0.0012, 0.0012 + Db], [y0, y0 + Hb], [z0, z1], rot, h.flanc ?? interieur, { dessus: h.dessus, flancFenetre: h.fenetre, bord: h.bord });
       if (n === 3) vignetteBout(b, Db, Hb, z1 - z0, vignettePikachu, bordClair, boiteMat);
-      if (n === 2) vignetteBout(b, Db, Hb, z1 - z0, vignetteHoOh, bordRouge, boiteMat);
+      if (n === 2) vignetteBout(b, Db, Hb, z1 - z0, vignetteRugitLune, bordRouge, boiteMat);
     }),
   );
 
@@ -4997,7 +5003,7 @@ const FEUILLES: Feuille[] = [
   // est déjà de la feuille, par `argent` : à `fond` 0,8, la face passait à 1,49)
   { argent: 0.55, or: 0.6, fond: 0.8, eclat: 0.4, relief: 0.4, froid: [0.98, 1, 1.03], flash: 0.2, encre: 0.8, argente: 0.35, traits: -0.05 }, // 1 Évoli : encre blanche sur feuille, gris argent neutre (biblio_cosmos)
   // (gain 0,88 retiré au tour 15 : il compensait la lumière rebondie comptée deux fois ; sans elle, 0,67 du mur contre 0,82)
-  { argent: 0, or: 0, fond: 0, eclat: 0.2, gain: 0.92 }, // 2 Ho-Oh : l'oiseau seulement, sans or (il sortait kaki terne, tour 9)
+  { argent: 0, or: 0, fond: 0, eclat: 0.2, gain: 0.92 }, // 2 Rugit-Lune : l'oiseau seulement, sans or (il sortait kaki terne, tour 9)
   // Tour 15 : sur depuis_lit, toute la face de Pikachu est une feuille d'argent martelée, fond rayé compris (fond 0,6, relief 0,9)
   // Tour 16 : fond 0,8 ; l'éclat couvre aussi le bleu nuit du fond (traits 0, encre 0,85), en argent neutre à 30 %
   { argent: 0.9, or: 0.9, fond: 0.8, eclat: 0.3, relief: 0.4, noir: 0.02, flash: 0.36, encre: 0.85, argente: 0.45, traits: -0.12 }, // 3 Pikachu : l'or et l'argent ; de face, le fond reste sombre (boites)
@@ -5017,12 +5023,13 @@ function eclatFigure(f: Feuille | undefined) {
 }
 
 function feuilleBoites(atlas: Atlas, faces: Rect[], materiaux: THREE.MeshPhysicalMaterial[]) {
-  const L = atlas.l;
-  const H = atlas.h;
+  const L = atlas.canvas.width;
+  const H = atlas.canvas.height;
+  const E = atlas.echelle;
   // Masque à demi-taille (tour 17) : il est flou par nature, et la mémoire gagnée paie les faces en 400 × 200
   const cMasque = document.createElement("canvas");
-  cMasque.width = L / 2;
-  cMasque.height = H / 2;
+  cMasque.width = L / 2 / E;
+  cMasque.height = H / 2 / E;
   const cRelief = document.createElement("canvas");
   cRelief.width = L;
   cRelief.height = H;
@@ -5119,7 +5126,7 @@ function feuilleBoites(atlas: Atlas, faces: Rect[], materiaux: THREE.MeshPhysica
         const x = x0 + (k % w);
         const y = y0 + Math.floor(k / w);
         // Épaisseur du film : suit le dessin, avec de larges bandes (l'arc-en-ciel tourne sur la feuille)
-        const ep = Math.min(1, Math.max(0, 0.5 * lum + 0.5 * bruit(x, y, 46)));
+        const ep = Math.min(1, Math.max(0, 0.5 * lum + 0.5 * bruit(x, y, 46 * E)));
         md[k * 4] = Math.round(255 * 0.4 * m);
         md[k * 4 + 1] = Math.round(255 * ep);
         md[k * 4 + 2] = Math.round(255 * 0.85 * m);
@@ -5155,11 +5162,11 @@ function feuilleBoites(atlas: Atlas, faces: Rect[], materiaux: THREE.MeshPhysica
       for (let k = 0; k < w * h; k++) {
         const x = x0 + (k % w);
         const y = y0 + Math.floor(k / w);
-        haut[k] = (f.relief ?? 0) * poids[k] * (0.65 * bruit(x, y, 7) + 0.35 * bruit(x + 91, y + 37, 3));
+        haut[k] = (f.relief ?? 0) * poids[k] * (0.65 * bruit(x, y, 7 * E) + 0.35 * bruit(x + 91, y + 37, 3 * E));
       }
       const relief = gr.createImageData(w, h);
       const rd = relief.data;
-      const force = 3.2;
+      const force = 3.2 * E;
       for (let j = 0; j < h; j++)
         for (let i = 0; i < w; i++) {
           const k = j * w + i;
@@ -5175,7 +5182,7 @@ function feuilleBoites(atlas: Atlas, faces: Rect[], materiaux: THREE.MeshPhysica
     });
     const gd = cMasque.getContext("2d")!;
     gd.imageSmoothingQuality = "high";
-    gd.drawImage(plein, 0, 0, L / 2, H / 2);
+    gd.drawImage(plein, 0, 0, L / 2 / E, H / 2 / E);
   };
   calculer(atlas.canvas);
   const masque = new THREE.CanvasTexture(cMasque);
