@@ -97,10 +97,12 @@ export function construireStructure(scene: THREE.Scene): Structure {
       clearcoatRoughness: 0.2,
       // Scan désaturé (cheneDesature) et un peu éclairci : le parquet des photos est un brun miel
       // clair (168, 133, 90 sur depuis_porte), pas un brun sombre.
-      color: new THREE.Color(1.08, 1.07, 1.08),
+      // (tour 10 : 1,18 et reflet à 0,7 ; avec les murs éclaircis du tour 8, le rapport sol / mur tombait à
+      // 0,53 sur yeux-depuis-porte, contre 0,83 sur depuis_porte)
+      color: new THREE.Color(1.18, 1.17, 1.18),
     });
     solMat.userData.refletLocal = [1.15, 0.2, 1.9];
-    solMat.userData.refletIntensite = 0.6;
+    solMat.userData.refletIntensite = 0.7;
   } else {
     const { map, bump } = parquet();
     solMat = new THREE.MeshPhysicalMaterial({ map, bumpMap: bump, bumpScale: 0.9, roughness: 0.4, clearcoat: 0.2, clearcoatRoughness: 0.3, color: "#ffffff" });
@@ -631,13 +633,18 @@ export function construireStructure(scene: THREE.Scene): Structure {
     // Position le long de l'hélice : hauteur jn (0 en bas, 1 en haut) et tour u (0 à 1).
     const decalage = (jn: number) => 0.011 * Math.sin(jn * 9 + 1.3) + 0.006 * Math.sin(jn * 23 + 0.4);
     const helice = (jn: number, u: number) => tours * (jn + decalage(jn)) + u;
+    // (tour 10 : hélice penchée d'environ 10°, 8 cm d'écart haut-bas sur un tour, pas de 3,7 à 5,3 cm,
+    // deux endroits où les tours se rapprochent ; même formule que le script Blender)
     const decalageModele = (jn: number, u: number) => {
-      const e = ((((u - 0.17 + 0.5) % 1) + 1) % 1) - 0.5;
+      const env = Math.sin(Math.PI * Math.min(1, Math.max(0, jn))) ** 1.3;
+      const e1 = ((((u - 0.17 + 0.5) % 1) + 1) % 1) - 0.5;
+      const e2 = ((((u - 0.8 + 0.5) % 1) + 1) % 1) - 0.5;
       return (
-        decalage(jn) +
-        0.009 * Math.sin(2 * Math.PI * u + 0.6) +
-        0.006 * Math.sin(2 * Math.PI * u + jn * 13 + 2.0) +
-        0.01 * Math.tanh((jn - 0.33) / 0.035) * Math.exp(-((e / 0.11) ** 2))
+        0.008 * Math.sin(jn * 9 + 1.3) +
+        0.004 * Math.sin(jn * 17 + 0.4) +
+        env * (0.065 * Math.sin(2 * Math.PI * u - 0.06) + 0.025 * Math.sin(2 * Math.PI * u + jn * 5 + 2.0)) +
+        0.02 * Math.tanh((jn - 0.33) / 0.02) * Math.exp(-((e1 / 0.1) ** 2)) +
+        0.016 * Math.tanh((jn - 0.66) / 0.02) * Math.exp(-((e2 / 0.09) ** 2))
       );
     };
     /** Hauteur jn du tour k au point u de l'hélice du modèle : jn + decalage(jn, u) = (k − u) / tours. */

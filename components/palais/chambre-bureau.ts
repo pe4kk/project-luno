@@ -1553,7 +1553,7 @@ export function construireBureau(scene: THREE.Scene) {
         const clair = alea() > 0.55;
         const d = g.createRadialGradient(x, y, 0, x, y, r);
         // (deux fois plus marqué au tour 9 : écart-type de 4,7 seulement, du caoutchouc moulé)
-        d.addColorStop(0, clair ? `rgba(255,225,228,${entre(0.25, 0.5) * 0.6})` : `rgba(150,140,140,${entre(0.12, 0.28) * 0.6})`);
+        d.addColorStop(0, clair ? `rgba(255,225,228,${entre(0.25, 0.5) * 1.0})` : `rgba(150,140,140,${entre(0.12, 0.28) * 1.0})`);
         d.addColorStop(1, clair ? "rgba(255,225,228,0)" : "rgba(150,140,140,0)");
         g.fillStyle = d;
         for (const ox of [-W, 0, W]) for (const oy of [-H, 0, H]) g.fillRect(x - r + ox, y - r + oy, 2 * r, 2 * r);
@@ -1573,7 +1573,7 @@ export function construireBureau(scene: THREE.Scene) {
     nuances.repeat.set(1 / 9, 1 / 13.5);
     // Rouge mesuré sur pc_caisse : (141, 39, 49) à (163, 44, 55) sur la face éclairée. L'albédo est plus
     // clair et moins saturé que la mesure : le rendu (tone mapping neutre) écrase le vert et le bleu.
-    const feutrine = tissu("#b6524f", { map: nuances, roughness: 1, sheen: 0.5, sheenRoughness: 0.45, sheenColor: new THREE.Color("#b04242"), bumpMap: fibres, bumpScale: 1.5 });
+    const feutrine = tissu("#b6524f", { map: nuances, roughness: 1, sheen: 0.7, sheenRoughness: 0.4, sheenColor: new THREE.Color("#c04848"), bumpMap: fibres, bumpScale: 1.5 });
     const interieur = tissu("#1f0c0f", { roughness: 1, sheen: 0.3 });
     const Lb = 0.196; // longueur au ras du bureau (le dos est presque aussi long : bouts verticaux)
     const A0 = 0.039; // demi-largeur en bas
@@ -2559,10 +2559,10 @@ export function construireBureau(scene: THREE.Scene) {
     // maintenant un dégradé, comme l'ombre : pleine en haut du dossier, plus faible au creux des reins
     // (78 %) et sous l'assise, qui ne voit que le parquet. Le même dégradé sert d'occlusion (aoMap, la
     // lumière rebondie). En v, 0 = bord avant de l'assise, 1 = haut du dossier (rangs de nappeCoque).
-    // Tour 9 : la coque modelée dans Blender a son propre profil (v = 0,57 à la taille, 0,75 aux reins) :
+    // Tour 9 : la coque modelée dans Blender a son propre profil (v = 0,55 à la taille, 0,73 aux reins) :
     // les arrêts du dégradé suivent sa forme ; celle dessinée ci-dessous reste en repli.
     const modeleChaise = enPlace("chaise");
-    const arrets = modeleChaise ? [0.25, 0.34, 0.43] : [0.29, 0.5, 0.6];
+    const arrets = modeleChaise ? [0.27, 0.36, 0.45] : [0.29, 0.5, 0.6];
     const degradeDos = (bas: number, reins: number) => {
       const c = document.createElement("canvas");
       c.width = 4;
@@ -2605,7 +2605,8 @@ export function construireBureau(scene: THREE.Scene) {
       // (0,05 avec la coque modelée : la lueur aplatissait le modelé gauche-droite)
       emissiveIntensity: modeleChaise ? 0.05 : 0.1,
       aoMap: ombreDos,
-      aoMapIntensity: 1,
+      // (0,4 avec la coque modelée : le dos sortait gris à 128 à côté d'une assise à 200, tour 9)
+      aoMapIntensity: modeleChaise ? 0.4 : 1,
     });
     const g = new THREE.Group();
     // Bien droite face au bureau, rentrée de 9 cm (chambre rangée) : l'avant de l'assise s'arrête à 4 cm

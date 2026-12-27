@@ -851,7 +851,8 @@ fiches de révision ; le slider règle la longueur de la fiche.
     `prune({ keepAttributes: true })`) ; `NOS_MODELES` et `enPlace()` de `modeles.ts` (pas de crédit ; casque refait dans Blender au tour 8, d'après les
     dimensions du BlackShark V2 Pro ; chaise et suspension au tour 9 : coque de 8 mm à taille de 29 cm, UV v = avant de
     l'assise → haut du dossier pour le dégradé d'ombre ; boule à 15 tours irréguliers dont le fil est redessiné sur la
-    texture par `jnModele()` ; un modèle dont plusieurs pièces sont fondues en un maillage porte `userData.sansContact`
+    texture par `jnModele()` (hélice penchée d'environ 10° au tour 10) ; ombre des plis de la couette et de l'oreiller cuite
+    dans Blender en couleur de sommet, lue par `habiller()` (`vertexColors` seulement si l'attribut existe : absent, il se lit en noir) ; un modèle dont plusieurs pièces sont fondues en un maillage porte `userData.sansContact`
     sur ses maillages et `userData.contacts` [[x, z]…] sur son groupe pour les ombres de contact), matières de Luno posées par
     nom de matériau (`habiller()` de `chambre-lit.ts`) ; sans le fichier, la nappe calculée reste. Scripts dans le dossier de travail
     (`agents/blender/`), pas dans le dépôt. Tour 5 (chambre rangée) : couette du lit fait et oreiller entier dans sa taie

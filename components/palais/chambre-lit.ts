@@ -1114,6 +1114,9 @@ function habiller(o: THREE.Object3D, matieres: Record<string, THREE.Material>) {
     if (!m.isMesh) return;
     const nom = (m.material as THREE.Material).name;
     if (matieres[nom]) m.material = matieres[nom];
+    // Ombre des plis cuite dans Blender en couleur de sommet (couette et oreiller, tour 10) ; jamais sans
+    // l'attribut (un attribut absent se lit en noir)
+    if (m.geometry.attributes.color) (m.material as THREE.MeshStandardMaterial).vertexColors = true;
     m.castShadow = m.receiveShadow = true;
     m.userData.garder = true;
   });
@@ -1131,7 +1134,8 @@ function couetteSimulee(lit: THREE.Object3D) {
   // outremer saturé (7, 14, 38 contre 34, 36, 43 sur lit_cote) : en lumière linéaire, un bleu sombre
   // s'exagère. Albédo presque neutre, plis plus marqués pour qu'ils prennent la lumière.
   habiller(modele, {
-    couette: tissu("#2b2d36", { roughness: 0.92, sheen: 0.2, sheenRoughness: 0.8, sheenColor: new THREE.Color("#55575e"), side: THREE.DoubleSide, normalMap: cotonRepasse(), normalScale: new THREE.Vector2(0.75, 0.75) }),
+    // (sheen 0,4 au tour 10 : les deux juges lisaient un feutre noir, sans reflet sur les plis)
+    couette: tissu("#2b2d36", { roughness: 0.92, sheen: 0.4, sheenRoughness: 0.7, sheenColor: new THREE.Color("#5a5e68"), side: THREE.DoubleSide, normalMap: cotonRepasse(), normalScale: new THREE.Vector2(0.75, 0.75) }),
   });
   // Pas d'ombre portée sur la couette : celle de l'armoire la barrait d'une bande droite (tours 6 et 7).
   modele.traverse((x) => (x.receiveShadow = false));
@@ -1146,7 +1150,7 @@ function oreillerSimule(scene: THREE.Scene) {
   if (!modele) return false;
   habiller(modele, {
     // Même coton que la couette ; relief propre à la taie : grain et petits plis aux coins pincés
-    taie: tissu("#2b2d36", { roughness: 0.92, side: THREE.DoubleSide, sheen: 0.2, sheenRoughness: 0.8, sheenColor: new THREE.Color("#55575e"), normalMap: reliefTaie().normales, normalScale: new THREE.Vector2(1, 1), aoMap: reliefTaie().ombres, aoMapIntensity: 1 }),
+    taie: tissu("#2b2d36", { roughness: 0.92, side: THREE.DoubleSide, sheen: 0.4, sheenRoughness: 0.7, sheenColor: new THREE.Color("#5a5e68"), normalMap: reliefTaie().normales, normalScale: new THREE.Vector2(1, 1), aoMap: reliefTaie().ombres, aoMapIntensity: 1 }),
     creme: tissu("#ebe5d3", { roughness: 0.95, side: THREE.DoubleSide, sheen: 0.4, sheenColor: new THREE.Color("#fffaf0"), bumpMap: trame(5), bumpScale: 0.05 }),
   });
   modele.traverse((x) => (x.receiveShadow = false));

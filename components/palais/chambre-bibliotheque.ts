@@ -3153,7 +3153,8 @@ export function construireBibliotheque(scene: THREE.Scene) {
   const matZ = new THREE.MeshStandardMaterial({ map: atlasZ.texture, roughness: 0.86 });
   {
     // Arêtes arrondies de 3 mm, en deux segments (un seul faisait un chanfrein : arêtes encore vives)
-    const b = paveAtlasArrondi(zweig, [-0.0625, 0.0625], [0, 0.018], [-0.099, 0.099], matZ, [tranchePages, dosZweig, couvBlanc, couvBlanc, tranchePages, tranchePages], tranchePages, 0.003, true, 2);
+    // (dos blanc : le livre du dessous n'est pas un second Zweig, tour 9)
+    const b = paveAtlasArrondi(zweig, [-0.0625, 0.0625], [0, 0.018], [-0.099, 0.099], matZ, [tranchePages, couvBlanc, couvBlanc, couvBlanc, tranchePages, tranchePages], tranchePages, 0.003, true, 2);
     b.position.set(0.193, yh + 0.009, 1.556);
     b.rotation.y = Math.PI / 2 + 0.02;
     const z = paveAtlasArrondi(zweig, [-0.055, 0.055], [0, 0.011], [-0.089, 0.089], matZ, [tranchePages, dosZweig, couvZweig, couvZweig, tranchePages, tranchePages], tranchePages, 0.0025, true, 2);
@@ -4515,7 +4516,7 @@ const FEUILLES: Feuille[] = [
   // Fonds sans feuille (tour 9) : sur boites, les fonds sombres sont des noirs et des bleus nuit neutres, mats
   { argent: 0.9, or: 0.6, fond: 0, eclat: 0.4, seuil: 0.34 }, // 0 « Aventures ensemble » : le personnage
   { argent: 0.55, or: 0.6, fond: 0.45, eclat: 0.4, relief: 0.6, froid: [0.92, 1, 1.08] }, // 1 Évoli : encre blanche sur feuille, gris argent neutre (biblio_cosmos)
-  { argent: 0, or: 0.5, fond: 0, eclat: 0.2 }, // 2 Ho-Oh : l'oiseau seulement (bleu mat)
+  { argent: 0, or: 0, fond: 0, eclat: 0.2 }, // 2 Ho-Oh : l'oiseau seulement, sans or (il sortait kaki terne, tour 9)
   { argent: 0.9, or: 0.9, fond: 0, eclat: 0.3, relief: 0.6, noir: 0.03 }, // 3 Pikachu : l'or et l'argent ; le fond reste un noir neutre (boites)
   { argent: 0.7, or: 0.6, fond: 0, eclat: 0.35 }, // 4 vert et rose
   { argent: 0.5, or: 0.6, fond: 0, eclat: 0.4 }, // 5 vert sombre
@@ -4589,7 +4590,8 @@ function feuilleBoites(atlas: Atlas, faces: Rect[], materiaux: THREE.MeshPhysica
           const l = 0.3 * R + 0.55 * V + 0.15 * B;
           // (sous la moyenne, l'écart s'éteint vers le noir : les fonds sombres ne sont pas écrasés)
           const l2 = l + 0.15 * (l - moyenne) * (l < moyenne ? l / Math.max(moyenne, 1) : 1);
-          for (let c = 0; c < 3; c++) src[k * 4 + c] = Math.max(0, Math.min(255, Math.round(l2 + 1.1 * (src[k * 4 + c] - l))));
+          // (gain de 10 % au tour 10 : à côté de boites, les neuf couvercles restaient un peu sombres)
+          for (let c = 0; c < 3; c++) src[k * 4 + c] = Math.max(0, Math.min(255, Math.round(1.1 * (l2 + 1.1 * (src[k * 4 + c] - l)))));
         }
       }
       const masque = gm.createImageData(w, h);
