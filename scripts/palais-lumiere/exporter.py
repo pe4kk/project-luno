@@ -5,12 +5,14 @@ def flou(a,s):
     for ax in(0,1):
         p=[(0,0)]*a.ndim; p[ax]=(r,r); b=np.pad(a,p); a=np.apply_along_axis(lambda v:np.convolve(v,k,'valid'),ax,b)
     return a
-OMBRES=1.0
+OMBRES=1.3
 if __name__=='__main__':
     d=np.load(sys.argv[1]); E=d['E'].astype(float); res=float(d['res']); gam=float(sys.argv[3]) if len(sys.argv)>3 else .7; kk=float(sys.argv[4]) if len(sys.argv)>4 else 1
     H,W=E.shape[:2]; o=np.zeros_like(E); plein=np.zeros((H,W),bool); sig=float(sys.argv[5]) if len(sys.argv)>5 else 1.2
     for n,(x0,y0,l,h) in CASES.items():
         i0,i1,j0,j1=int(round(y0/res)),int(round((y0+h)/res)),int(round(x0/res)),int(round((x0+l)/res)); b=E[i0:i1,j0:j1]
+        # Le bord des ombres du miroir, étalé par la grille de 2 cm : un peu plus de sa lumière là où il éclaire (juge B, tour 18)
+        if n=='biblio': b=.94*(b+.35*d['M'].astype(float)[i0:i1,j0:j1])
         lum=b.mean(-1); m=(lum>1e-5).astype(float)
         # grains isolés (chemins rares) : ramenés à la médiane des voisins
         v=np.stack([np.roll(np.roll(lum,a,0),c,1) for a in(-1,0,1) for c in(-1,0,1)]); med=np.median(v,0); f=np.where(lum>2.2*med+1e-4,med/np.maximum(lum,1e-6),1); b=b*f[...,None]
@@ -35,6 +37,9 @@ if __name__=='__main__':
         T=kk*np.exp(gam*l_+(OMBRES-gam)*np.minimum(d_,0)*np.clip(-d_/.12,0,1))
         # Blancs serrés près de la vitre (pc_caisse et depuis_lit : 207 et 222 au plus sur la photo)
         t_=T.max(-1,keepdims=True); T=T*np.where(t_>.72,.72+.6*(1-np.exp(-(t_-.72)/.6)),t_)/np.maximum(t_,1e-6)
+        # Dégradé des murs, plus sombres en haut (vers_lit : la clarté gagne 25 points de haut en bas sur la photo, 11 sans cela)
+        R_={'porte':1.15,'lit':1.15,'biblio':1.08}.get(n)
+        if R_: T=T*np.interp(np.linspace(0,1,T.shape[0]),[0,.3,1],[R_,R_*.98,1/R_])[:,None,None]
         o[i0:i1,j0:j1]=T; plein[i0:i1,j0:j1]=True
         print(n,'médiane',np.median(T[w>.5],0).round(3) if (w>.5).any() else None,'max',np.percentile(T,99).round(2))
     # marges : chaque texel vide prend la valeur de la case la plus proche (sinon l'ombre du sol débordait au bord du plafond)

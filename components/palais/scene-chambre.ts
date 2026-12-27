@@ -85,7 +85,7 @@ export const OBJETS: ObjetPalais[] = [
   { id: "penderie", nom: "La penderie", detail: "Pulls noirs et un pull crème sur des cintres blancs, la boîte Les Tropéziennes dessous.", vue: { camera: [1.1, 1.5, 2.3], cible: [2.1, 1.42, 2.02] } },
   { id: "lit", nom: "Le lit", detail: "Couette bleu nuit, tête et pied de lit blancs arrondis, deux grands tiroirs dessous.", vue: { camera: [0.5, 1.6, 2.1], cible: [1.9, 0.45, 3.45] } },
   { id: "oreiller", nom: "L'oreiller", detail: "Taie bleu nuit sur un oreiller crème." },
-  { id: "prises", nom: "Les prises", detail: "Deux prises au mur, entre la table de chevet et le lit." },
+  { id: "prises", nom: "Les prises", detail: "Deux prises au mur, entre la table de chevet et le lit.", vue: { camera: [1.25, 0.7, 3.5], cible: [1.25, 0.24, 4.45] } },
   { id: "gourde", nom: "La gourde rouge", detail: "Bouchon noir à anse, par terre à côté des prises.", vue: { camera: [1.05, 0.5, 3.65], cible: [1.275, 0.14, 4.2] } },
   { id: "chevet", nom: "La table de chevet", detail: "En bois aux coins arrondis, deux tiroirs tressés ; une pile de livres dessus, la tablette dedans." },
   { id: "interrupteur", nom: "L'interrupteur", detail: "Rond et blanc, entre la porte et la table de chevet." },

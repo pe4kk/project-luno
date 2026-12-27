@@ -3678,7 +3678,7 @@ export function construireBibliotheque(scene: THREE.Scene) {
   const potMat = new THREE.MeshPhysicalMaterial({ map: terreCuite, roughness: 0.96, bumpMap: grainPot, bumpScale: 0.3, sheen: 0.08, sheenRoughness: 0.85, sheenColor: new THREE.Color("#d9c2b6") });
   // Plus foncée et plus brune (juges A et B : × 0,65)
   // (tour 18, mesuré sur depuis_porte et biblio_gone : brun rouge, pas orange)
-  potMat.color.setRGB(0.62, 0.54, 0.6);
+  potMat.color.setRGB(0.72, 0.56, 0.46);
   // Plancher de lumière : côté mur, les points de mesure tombent dans le mur et donnent du noir (croissants du juge A)
   const potClair = <M extends THREE.Material>(m: M) => {
     const avant = m.onBeforeCompile;
@@ -3741,7 +3741,7 @@ export function construireBibliotheque(scene: THREE.Scene) {
       [0.078, 0.0068],
       [0.0001, 0.0068],
     ];
-    maille(plante, new THREE.LatheGeometry(sProfil.map(([r, y]) => new THREE.Vector2(r, y)), 48), potClair(mat("#8e6b66", { roughness: 1 }).clone()), [px, yh, pz]);
+    maille(plante, new THREE.LatheGeometry(sProfil.map(([r, y]) => new THREE.Vector2(r, y)), 48), potClair(mat("#97684f", { roughness: 1 }).clone()), [px, yh, pz]);
     // Terre, un peu sous le bord
     const terre = new THREE.CircleGeometry(0.0762, 24);
     terre.rotateX(-Math.PI / 2);
@@ -3803,7 +3803,7 @@ export function construireBibliotheque(scene: THREE.Scene) {
   });
   // Vert sauge un peu gris (depuis_lit) ; une feuille laisse passer un peu de la lumière de la fenêtre (biblio_gone,
   // depuis_porte : vert tendre à contre-jour) : seule lueur propre, la pièce calculée n'éclaire que la face vue
-  const vertsFeuilles = ["#888b82", "#97998e", "#7b7f77", "#a2a397"].map(
+  const vertsFeuilles = ["#7a7d70", "#88897b", "#6f7267", "#929382"].map(
     (c) => new THREE.MeshPhysicalMaterial({ color: c, map: feuilleTex, roughness: 0.5, clearcoat: 0.12, clearcoatRoughness: 0.35, side: THREE.DoubleSide, emissive: "#66744a", emissiveMap: feuilleTex, emissiveIntensity: 0.07 }),
   );
   const troncMat = mat("#41362e", { roughness: 0.95 });

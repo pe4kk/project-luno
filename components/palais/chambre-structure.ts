@@ -849,7 +849,7 @@ export function construireStructure(scene: THREE.Scene): Structure {
   // levier qui monte un peu puis redescend vers le bout ; entrée de clé couleur bronze.
   const hx = PORTE.x1 - 0.055;
   const nickel = mat("#a8a59e", { metalness: 0.95, roughness: 0.24 });
-  cylindre(porte, 0.026, 0.0265, 0.006, mat("#1c1c1e", { roughness: 0.35 }), [hx, 1.02, p - 0.035], 40, [Math.PI / 2, 0, 0]);
+  cylindre(porte, 0.0225, 0.023, 0.006, mat("#1c1c1e", { roughness: 0.35 }), [hx, 1.02, p - 0.035], 40, [Math.PI / 2, 0, 0]);
   cylindre(porte, 0.0185, 0.021, 0.009, nickel, [hx, 1.02, p - 0.041], 40, [Math.PI / 2, 0, 0]);
   cylindre(porte, 0.0105, 0.0125, 0.024, nickel, [hx, 1.02, p - 0.055], 24, [Math.PI / 2, 0, 0]);
   // Levier (tour 17, vers_porte en pleine résolution) : rond et épais au col, il s'affine, s'arque un peu, puis

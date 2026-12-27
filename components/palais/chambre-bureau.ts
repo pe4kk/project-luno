@@ -1862,7 +1862,7 @@ export function construireBureau(scene: THREE.Scene) {
             const dessus = (Math.floor(x / 4) + Math.floor(y / 4)) % 2 === 0;
             const long = Math.sin(((dessus ? y : x) % 4) * 0.785 + 0.39);
             let v = 0.7 + 0.2 * long * (dessus ? 1 : 0.8) + (ha() - 0.5) * 0.2;
-            v *= 0.76 + 0.3 * gros(x, y) + 0.22 * moyen(x, y);
+            v *= 0.85 + 0.12 * gros(x, y) + 0.22 * moyen(x, y);
             const k = (y * W + x) * 4;
             img.data[k] = Math.min(255, 245 * v ** 0.8);
             img.data[k + 1] = Math.min(255, 232 * v);
@@ -1880,7 +1880,7 @@ export function construireBureau(scene: THREE.Scene) {
       feutrineModele.map = auMetre(toileRouge, 15);
       if (veloursTrousse) {
         feutrineModele.normalMap = auMetre(veloursTrousse, 32);
-        feutrineModele.normalScale = new THREE.Vector2(1.5, 1.5);
+        feutrineModele.normalScale = new THREE.Vector2(0.6, 0.6);
       } else feutrineModele.bumpMap = auMetre(fibres, 40);
       const matieres: Record<string, THREE.Material> = {
         feutrine: feutrineModele,

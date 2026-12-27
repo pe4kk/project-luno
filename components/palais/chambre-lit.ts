@@ -1216,7 +1216,7 @@ function couetteSimulee(lit: THREE.Object3D) {
   const plis = carteDesPlis(modele);
   habiller(modele, { couette: m });
   ombreCuite(m, 1.3401, 1.753);
-  plisser(m, plis, 1.3401, 1.753, 1.7, 0.4, "couette-percale");
+  plisser(m, plis, 1.3401, 1.753, 2.2, 0.7, "couette-percale");
   // Pas d'ombre portée sur la couette : celle de l'armoire la barrait d'une bande droite (tours 6 et 7).
   modele.traverse((x) => (x.receiveShadow = false));
   groupe.add(modele);
@@ -2483,7 +2483,7 @@ export function construireLit(scene: THREE.Scene, telephone: boolean) {
   if (!imageScannee("bois-bureau-couleur")) bois.repeat.set(1.6, 1.6);
   // Tour 18, mesuré sur vers_porte : un bois gris brun mat, pas du chêne miel ; les trois couleurs corrigent le scan
   const boisHuile = dosClair(new THREE.MeshStandardMaterial({ map: bois, color: new THREE.Color(0.78, 0.86, 1.12), roughness: 0.68 }));
-  const fondBois = dosClair(new THREE.MeshStandardMaterial({ map: bois, color: new THREE.Color(0.25, 0.3, 0.52), roughness: 0.8 }));
+  const fondBois = dosClair(new THREE.MeshStandardMaterial({ map: bois, color: new THREE.Color(0.29, 0.3, 0.36), roughness: 0.8 }));
   // (son côté gauche est devant le ressaut du mur de la porte, 5 cm : `CHEVET_VRAI.dos` laisse 5 mm)
   const zc0 = p - C.prof - 0.028;
   const zc1 = p - 0.028;

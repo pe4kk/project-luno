@@ -183,7 +183,7 @@ export function bruitDeCapteur() {
   // deux tirages par pixel (hachage sans sinus, le même sur tous les téléphones), somme presque gaussienne
   highp vec3 bruitCapteur = fract( vec3( gl_FragCoord.xyx ) * vec3( 0.1031, 0.1030, 0.0973 ) );
   bruitCapteur += dot( bruitCapteur, bruitCapteur.yzx + 33.33 );
-  gl_FragColor.rgb += ( fract( ( bruitCapteur.x + bruitCapteur.y ) * bruitCapteur.z ) + fract( ( bruitCapteur.x + bruitCapteur.z ) * bruitCapteur.y ) - 1.0 ) * 0.016;
+  gl_FragColor.rgb += ( fract( ( bruitCapteur.x + bruitCapteur.y ) * bruitCapteur.z ) + fract( ( bruitCapteur.x + bruitCapteur.z ) * bruitCapteur.y ) - 1.0 ) * 0.02;
 }
 #endif
 `;
