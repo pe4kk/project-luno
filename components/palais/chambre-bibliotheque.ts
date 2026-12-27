@@ -732,7 +732,8 @@ export function construireBibliotheque(scene: THREE.Scene) {
   const ondule = froisse().clone();
   ondule.repeat.set(0.4, 1.2);
   dessusLaque.clearcoatNormalMap = ondule;
-  dessusLaque.clearcoatNormalScale = new THREE.Vector2(0.12, 0.12);
+  // (0,07 : à 0,12, les ondes longues faisaient des auréoles beiges, comme des traces d'eau séchée, juge B tour 14)
+  dessusLaque.clearcoatNormalScale = new THREE.Vector2(0.07, 0.07);
   const ECLAT_LAQUE = 60;
   // Le reflet local éclaire aussi la couleur diffuse (irradiance de la caméra cube) : multiplié par 2 ou 3, il
   // blanchissait tout le dessus et cachait le reflet du vernis. Intensité 1, et seul le vernis est renforcé (× 3,5).
@@ -746,7 +747,8 @@ export function construireBibliotheque(scene: THREE.Scene) {
         "#include <lights_fragment_maps>",
         THREE.ShaderChunk.lights_fragment_maps.replace(
           "clearcoatRadiance += getIBLRadiance( geometryViewDir, geometryClearcoatNormal, material.clearcoatRoughness );",
-          "clearcoatRadiance += 3.5 * getIBLRadiance( geometryViewDir, geometryClearcoatNormal, material.clearcoatRoughness );",
+          // reflet du vernis désaturé aux trois quarts : il reprenait le parquet et les boîtes en taches beiges
+          "{ vec3 rv = getIBLRadiance( geometryViewDir, geometryClearcoatNormal, material.clearcoatRoughness ); clearcoatRadiance += 3.5 * mix( vec3( dot( rv, vec3( 0.2126, 0.7152, 0.0722 ) ) ), rv, 0.25 ); }",
         ),
       );
       // Plage claire de la fenêtre, calculée (tour 14) : la caméra cube, à 3 cm du plateau, ne voit pas la vitre

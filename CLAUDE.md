@@ -889,7 +889,11 @@ fiches de révision ; le slider règle la longueur de la fiche.
     même éclat calculé vers la vitre (`FENETRE`, lobe autour de sa direction, avec la normale de la surface) sur les
     feuilles des boîtes (`ECLAT_FEUILLE`) et le dessus laqué (`ECLAT_LAQUE`), là où la caméra cube ne voit pas la vitre ;
     couleur diffuse de la feuille changée sur la feuille seule (avant, tout le carton était éclairci et désaturé) ;
-    intérieur des tiroirs assombri par le voile du verre (opacité 0,42). Outils de développement `__palais.quoi(x, y)` (ce qui est sous un point de l'image) et
+    intérieur des tiroirs assombri par le voile du verre (opacité 0,42) ; vernis du dessus laqué à relief 0,07 et reflet
+    désaturé (à 0,12, des auréoles beiges comme des traces d'eau). **Dans three.js 0.188, la diffuse passe par
+    `material.diffuseContribution`** (`material.diffuseColor` ne sert qu'au reflet du métal) : écrire là pour régler une
+    diffuse ; et retirer l'éclairement de la caméra cube partout où les sondes éclairent déjà (le carton des boîtes le
+    compte encore deux fois : pile à 0,82 du mur contre 0,49, à faire). Outils de développement `__palais.quoi(x, y)` (ce qui est sous un point de l'image) et
     `__palais.regler(x, y, { … })` (essai d'un matériau en direct). À faire : accrocher une notion à chaque objet, les
     autres pièces.
   - `ZoneAction` (`components/ui.tsx`) : entoure le bouton principal d'un écran ; s'il
