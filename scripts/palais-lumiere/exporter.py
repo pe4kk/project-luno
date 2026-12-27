@@ -5,6 +5,7 @@ def flou(a,s):
     for ax in(0,1):
         p=[(0,0)]*a.ndim; p[ax]=(r,r); b=np.pad(a,p); a=np.apply_along_axis(lambda v:np.convolve(v,k,'valid'),ax,b)
     return a
+OMBRES=1.0
 if __name__=='__main__':
     d=np.load(sys.argv[1]); E=d['E'].astype(float); res=float(d['res']); gam=float(sys.argv[3]) if len(sys.argv)>3 else .7; kk=float(sys.argv[4]) if len(sys.argv)>4 else 1
     H,W=E.shape[:2]; o=np.zeros_like(E); plein=np.zeros((H,W),bool); sig=float(sys.argv[5]) if len(sys.argv)>5 else 1.2
@@ -27,7 +28,13 @@ if __name__=='__main__':
         c=n0
         for d_,tau in niveaux[::-1]:
             r_=np.abs(d_).mean(-1,keepdims=True)/np.maximum(n0.mean(-1,keepdims=True),1e-5); r_=flou(r_,1.0); c=c+d_*(r_**2/(r_**2+tau**2))
-        T=kk*np.maximum(c,0)**gam
+        # Un téléphone resserre l'écart entre le coin de la fenêtre et le fond de la pièce, mais garde les ombres locales :
+        # la courbe (exposant gam) porte sur la lumière moyenne à 30 cm à la ronde, une ombre plus sombre que ses voisines
+        # reste entière (photo depuis_lit : le mur à côté des planches vaut 0,33 fois le mur voisin)
+        l_=np.log(np.maximum(c,2e-5)); s_=.3/res; pl=np.ones(lum.shape); b_=flou(l_,s_)/np.maximum(flou(pl,s_),1e-3)[...,None]; b_=b_.mean(-1,keepdims=True); d_=l_.mean(-1,keepdims=True)-b_
+        T=kk*np.exp(gam*l_+(OMBRES-gam)*np.minimum(d_,0)*np.clip(-d_/.12,0,1))
+        # Blancs serrés près de la vitre (pc_caisse et depuis_lit : 207 et 222 au plus sur la photo)
+        t_=T.max(-1,keepdims=True); T=T*np.where(t_>.72,.72+.6*(1-np.exp(-(t_-.72)/.6)),t_)/np.maximum(t_,1e-6)
         o[i0:i1,j0:j1]=T; plein[i0:i1,j0:j1]=True
         print(n,'médiane',np.median(T[w>.5],0).round(3) if (w>.5).any() else None,'max',np.percentile(T,99).round(2))
     # marges : chaque texel vide prend la valeur de la case la plus proche (sinon l'ombre du sol débordait au bord du plafond)

@@ -948,6 +948,18 @@ fiches de révision ; le slider règle la longueur de la fiche.
     (atlas privé v9, zone `dehors`) : elle glisse quand on marche. Bruit de capteur léger (`bruitDeCapteur()`), champ de
     vision d'un téléphone (54° en paysage, 71° en portrait). `fusionner()` fond tous les maillages d'un groupe : un maillage
     qu'on veut cacher ou garder à part porte `userData.garder = true`.
+    Tour 17 : juge A 8,50, juge B 8,23 ; `photo-vers_porte` et `photo-biblio_gone` « passent pour des photos ».
+    **Lumière du miroir (tour 18)** : Blender ne trouve pas la fenêtre reflétée dans le miroir de l'armoire (0,3 % des rayons),
+    alors qu'elle donne 60 % de la lumière du mur de la bibliothèque côté porte et toutes ses ombres nettes (longueurs mesurées
+    sur depuis_lit). `scripts/palais-lumiere/miroir.py` la calcule à part (lancer de rayons vers l'image de la fenêtre) ;
+    `cuire.py` en reçoit les rebonds ; le ciel a été réajusté ensuite. Points de mesure collés à une surface écartés à 6 cm
+    (tache brune sur la chaise), plinthes éclairées comme le bas du mur. `exporter.py` : la courbe du téléphone (exposant
+    0,7) porte sur la lumière moyenne à 30 cm, **les ombres locales gardent toute leur force**, les blancs sont serrés.
+    **Image de téléphone (tour 18)** : `courbeDeTelephone()` (`outils.ts`) remplace l'épaule de la courbe neutre de three.js,
+    mesurée en comparant photo et 3D point par point (médianes égales à quelques niveaux près, saturations égales ; le pied de
+    la courbe ne se touche pas) ; `ombresSansGrain()` (16 points, 9 sur téléphone, au lieu de 5) ; `lumiereRecue(m, force,
+    teinte)` pour un matériau dont le point de mesure voisin est faux (cadre de la fenêtre, dos contre un mur) ; la rue suit
+    l'exposition (`userData.vueDehors`) ; `JOUR_PAR_DEHORS` éclaire le dos des meubles dans la vue d'ensemble seulement.
     **Interface (critique de design du 2026-12-27)** : fiche d'un objet « Objet N sur 50 » avec Précédent / Suivant (le
     parcours se fait dans l'ordre), Échap la ferme ; sur téléphone la fiche prend toute la largeur, donc l'image remonte de
     la moitié de ce qu'elle cache (`setViewOffset`, ref `couvert` mesurée sur la fiche, glissé dans la boucle) et la caméra

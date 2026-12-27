@@ -135,15 +135,17 @@ export function courbeDeTelephone() {
 
 /**
  * Ombres portées sans grain (tour 18) : three.js prend 5 points tournés au hasard à chaque pixel, et la pénombre du casque
- * et de la trousse sortait en pointillé sur le bureau. 16 points ici ; les ombres ne sont calculées qu'une fois.
+ * et de la trousse sortait en pointillé sur le bureau. 16 points ici (9 sur téléphone, où la pénombre est plus étroite).
  */
-export function ombresSansGrain() {
+export function ombresSansGrain(points: number) {
   const chunk = THREE.ShaderChunk.shadowmap_pars_fragment;
   const cinq = /shadow = \(\s*texture\( shadowMap, vec3\( shadowCoord\.xy \+ vogelDiskSample\( 0, 5, phi \)[\s\S]*?\) \* 0\.2;/;
   if (!cinq.test(chunk)) return;
   THREE.ShaderChunk.shadowmap_pars_fragment = chunk.replace(
     cinq,
-    "shadow = 0.0;\n\t\t\t\tfor ( int i = 0; i < 16; i ++ ) shadow += texture( shadowMap, vec3( shadowCoord.xy + vogelDiskSample( i, 16, phi ) * radius, shadowCoord.z ) );\n\t\t\t\tshadow *= 0.0625;",
+    `shadow = 0.0;
+				for ( int i = 0; i < ${points}; i ++ ) shadow += texture( shadowMap, vec3( shadowCoord.xy + vogelDiskSample( i, ${points}, phi ) * radius, shadowCoord.z ) );
+				shadow *= ${(1 / points).toFixed(6)};`,
   );
 }
 

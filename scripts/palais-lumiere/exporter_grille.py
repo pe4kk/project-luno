@@ -2,7 +2,7 @@
 import sys,numpy as np
 from exporter import flou
 d=np.load(sys.argv[1]); gam=float(sys.argv[3]) if len(sys.argv)>3 else .7; k=float(sys.argv[4]) if len(sys.argv)>4 else 14.5
-nx,ny,nz=[int(v) for v in d['res']]; D=d['dir']; E=d['E'].astype(float); ded=d['dedans']
+nx,ny,nz=[int(v) for v in d['res']]; D=d['dir']; E=d['E'].astype(float)+(np.load(sys.argv[5])['M'] if len(sys.argv)>5 else 0); ded=d['dedans']
 c=np.array([0xf2,0xee,0xe8])/255; BL=((c+.055)/1.055)**2.4
 I=np.pi*k*np.maximum(E,0)**gam/BL
 ok=(ded<.3)&(E.sum((1,2))>1e-5)

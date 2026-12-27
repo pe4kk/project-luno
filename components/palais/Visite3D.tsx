@@ -155,7 +155,7 @@ export function Visite3D() {
     reglerDetail(lireDetail());
     sansRefletDuSpot();
     courbeDeTelephone();
-    ombresSansGrain();
+    ombresSansGrain(window.matchMedia("(pointer: coarse)").matches ? 9 : 16);
     bruitDeCapteur();
     Promise.all([
       prechargerMatieres(),
@@ -525,10 +525,10 @@ export function Visite3D() {
           const t = rayonPose.ray.intersectBox(BOITE_LIVRES, pointPose);
           if (t) livres += (1 - THREE.MathUtils.smoothstep(t.distanceTo(camera.position), 0.9, 2)) / 9;
         }
-        rendu.toneMappingExposure = THREE.MathUtils.clamp(0.88 * (1.3 / Math.max(recue, 0.1)) ** 0.49 * (1 + 0.35 * livres), 0.52, 1.25);
+        rendu.toneMappingExposure = THREE.MathUtils.clamp(0.92 * (1.3 / Math.max(recue, 0.1)) ** 0.49 * (1 + 0.35 * livres), 0.52, 1.25);
         // La rue suit la même pose : du fond de la pièce, le téléphone éclaircit et la vitre brûle (2,2 % de l'image sur
         // depuis_porte) ; de près, on voit l'immeuble d'en face (depuis_lit).
-        vueDehors?.color.setScalar(THREE.MathUtils.clamp(1.3 * (rendu.toneMappingExposure / 0.76) ** 2, 1.05, 2));
+        vueDehors?.color.setScalar(THREE.MathUtils.clamp(1.3 * (rendu.toneMappingExposure / 0.8) ** 2, 1.05, 2));
         return;
       }
       versFenetre.set(X_FENETRE, 1.45, -0.1).sub(camera.position).normalize();

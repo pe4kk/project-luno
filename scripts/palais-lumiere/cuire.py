@@ -6,14 +6,14 @@ t0=time.time()
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc=bpy.context.scene; sc.render.engine='CYCLES'; cy=sc.cycles
 cy.device='CPU'; sc.render.threads_mode='FIXED'; sc.render.threads=int(sys.argv[5]) if len(sys.argv)>5 else 3
-cy.samples=spp; cy.max_bounces=10; cy.diffuse_bounces=10; cy.glossy_bounces=4; cy.transparent_max_bounces=8; cy.sample_clamp_indirect=0; cy.use_adaptive_sampling=False; cy.caustics_reflective=False; cy.caustics_refractive=False
+cy.samples=spp; cy.max_bounces=10; cy.diffuse_bounces=10; cy.glossy_bounces=4; cy.transparent_max_bounces=8; cy.sample_clamp_indirect=0; cy.use_adaptive_sampling=False; cy.caustics_reflective=True; cy.caustics_refractive=False
 conv=lambda p:(p[0],-p[2],p[1]) # y en haut -> z en haut (Blender)
 mats={}
 def matiere(c,miroir=False,brillant=0):
     k=(tuple(round(float(x),3) for x in c),miroir,brillant)
     if k in mats: return mats[k]
     m=bpy.data.materials.new(str(len(mats))); m.use_nodes=True; nt=m.node_tree; nt.nodes.clear(); o=nt.nodes.new('ShaderNodeOutputMaterial')
-    if miroir: b=nt.nodes.new('ShaderNodeBsdfAnisotropic') if False else nt.nodes.new('ShaderNodeBsdfDiffuse'); b.inputs['Color'].default_value=(.6,.6,.6,1)
+    if miroir: b=nt.nodes.new('ShaderNodeBsdfAnisotropic'); b.distribution='GGX'; b.inputs['Roughness'].default_value=0; b.inputs['Color'].default_value=(.86,.86,.86,1)
     else: b=nt.nodes.new('ShaderNodeBsdfDiffuse'); b.inputs['Color'].default_value=(*[min(.86,max(0,float(x))) for x in c],1)
     nt.links.new(b.outputs[0],o.inputs[0]); mats[k]=m; return m
 MUR=(.80,.785,.75); PLAFOND=(.82,.81,.78); SOL=(.36,.235,.125); BOIS=(.43,.23,.10); LAQUE=(.8,.8,.78)
@@ -22,6 +22,7 @@ for li in open('scene.jsonl'):
     o=json.loads(li)
     pos=np.frombuffer(base64.b64decode(o['pos']),np.float32).reshape(-1,3); idx=np.frombuffer(base64.b64decode(o['idx']),np.uint32)
     mn,mx=pos.min(0),pos.max(0); t=mx-mn
+    if o['id']=='' and mx[1]<.1 and min(t[0],t[2])<.02: continue # plinthes : éclairées comme le bas du mur
     if o['id'] in('porte','prises','interrupteur'): continue # contre le mur : éclairés comme lui
     if o['forme']=='ShapeGeometry' and mn[2]>4.4: continue # ressaut du mur de la porte
     if o['forme'] in('ShapeGeometry','PlaneGeometry') and max(t[0]*t[1],t[1]*t[2],t[0]*t[2])>5: continue # murs, sol, plafond : refaits
@@ -52,7 +53,13 @@ me=bpy.data.meshes.new('piece'); me.from_pydata(vs,[],fs); uv=me.uv_layers.new(n
 for c in(MUR,PLAFOND,SOL,BOIS,LAQUE): me.materials.append(matiere(c).copy())
 me.polygons.foreach_set('material_index',mi); piece=bpy.data.objects.new('piece',me); sc.collection.objects.link(piece)
 im=bpy.data.images.new('cuit',W,Ht,alpha=False,float_buffer=True); im.colorspace_settings.name='Non-Color'
+# Le jour venu du miroir (miroir.py) : chaque surface le renvoie, donc le reste de la pièce en profite
+JOUR_M=np.load(sys.argv[6])['M'] if len(sys.argv)>6 else np.zeros((Ht,W,3),np.float32)
+imM=bpy.data.images.new('miroir',W,Ht,alpha=False,float_buffer=True); imM.colorspace_settings.name='Non-Color'; imM.pixels.foreach_set(np.concatenate([JOUR_M,np.ones((Ht,W,1),np.float32)],-1).astype(np.float32).ravel()); imM.update()
 for m in me.materials:
+    nt_=m.node_tree; dif=[q for q in nt_.nodes if q.type=='BSDF_DIFFUSE'][0]; so=[q for q in nt_.nodes if q.type=='OUTPUT_MATERIAL'][0]
+    tx=nt_.nodes.new('ShaderNodeTexImage'); tx.image=imM; mu=nt_.nodes.new('ShaderNodeMix'); mu.data_type='RGBA'; mu.blend_type='MULTIPLY'; mu.inputs[0].default_value=1; ca=[q for q in mu.inputs if q.type=='RGBA']; nt_.links.new(tx.outputs[0],ca[0]); ca[1].default_value=dif.inputs['Color'].default_value
+    em=nt_.nodes.new('ShaderNodeEmission'); nt_.links.new([q for q in mu.outputs if q.type=='RGBA'][0],em.inputs[0]); ad=nt_.nodes.new('ShaderNodeAddShader'); nt_.links.new(dif.outputs[0],ad.inputs[0]); nt_.links.new(em.outputs[0],ad.inputs[1]); nt_.links.new(ad.outputs[0],so.inputs[0]); m.cycles.emission_sampling='NONE'
     n=m.node_tree.nodes.new('ShaderNodeTexImage'); n.image=im; m.node_tree.nodes.active=n
 # Le dehors : boîte noire autour de la pièce (rien n'entre ailleurs que par la fenêtre), ciel par bandes de hauteur
 def boite(x0,x1,y0,y1,z0,z1):
@@ -67,6 +74,7 @@ w=bpy.data.worlds.new('w'); sc.world=w; w.use_nodes=True; nt=w.node_tree; nt.nod
 out=nt.nodes.new('ShaderNodeOutputWorld'); bg=nt.nodes.new('ShaderNodeBackground'); nt.links.new(bg.outputs[0],out.inputs[0])
 tc=nt.nodes.new('ShaderNodeTexCoord'); sx=nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(tc.outputs['Generated'],sx.inputs[0])
 rampe=nt.nodes.new('ShaderNodeValToRGB'); mp=nt.nodes.new('ShaderNodeMath'); mp.operation='MULTIPLY_ADD'; mp.inputs[1].default_value=.5; mp.inputs[2].default_value=.5; nt.links.new(sx.outputs[2],mp.inputs[0]); nt.links.new(mp.outputs[0],rampe.inputs[0]); nt.links.new(rampe.outputs[0],bg.inputs[0])
+lp=nt.nodes.new('ShaderNodeLightPath'); inv_=nt.nodes.new('ShaderNodeMath'); inv_.operation='SUBTRACT'; inv_.inputs[0].default_value=1; nt.links.new(lp.outputs['Is Glossy Ray'],inv_.inputs[1]); nt.links.new(inv_.outputs[0],bg.inputs[1])
 w.cycles.sampling_method='MANUAL'; w.cycles.sample_map_resolution=512
 # Portail : la lumière du ciel échantillonnée par la vitre
 l=bpy.data.lights.new('portail','AREA'); l.shape='RECTANGLE'; l.size=b['x1']-b['x0']; l.size_y=b['h1']-b['y0']; l.cycles.is_portal=True; lo=bpy.data.objects.new('portail',l); lo.location=conv(((b['x0']+b['x1'])/2,(b['y0']+b['h1'])/2,-.2)); lo.rotation_euler=(-math.pi/2,0,0); sc.collection.objects.link(lo)
@@ -133,6 +141,6 @@ elif sortie.startswith('grille'):
     # les facettes n'éclairent rien et ne se voient pas entre elles
     og.visible_diffuse=False; og.visible_glossy=False; og.visible_shadow=False; og.visible_transmission=False
     t=time.time(); bpy.ops.object.bake(type='DIFFUSE',pass_filter={'DIRECT','INDIRECT'},margin=0,use_clear=True); a=np.empty(C*C*4,np.float32); im2.pixels.foreach_get(a); print('grille',round(time.time()-t,1),'s',flush=True)
-    np.savez(sortie,E=a.reshape(-1,4)[:n,:3].reshape(len(PT),len(DIR),3),dir=DIR,res=np.array(GRILLE),dedans=dedans)
+    np.savez(sortie,E=a.reshape(-1,4)[:n,:3].reshape(len(PT),len(DIR),3),dir=DIR,res=np.array(GRILLE),dedans=dedans,pt=PT)
 else:
-    ciel([(a,z,tuple(c)) for a,z,c in json.loads(open(mode).read())]); np.savez(sortie,E=cuit(),res=res)
+    ciel([(a,z,tuple(c)) for a,z,c in json.loads(open(mode).read())]); e_=cuit(); np.savez(sortie,E=e_+JOUR_M,C=e_,M=JOUR_M,res=res)

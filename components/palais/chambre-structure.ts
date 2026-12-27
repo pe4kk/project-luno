@@ -174,7 +174,7 @@ export function construireStructure(scene: THREE.Scene): Structure {
       // Puis réglé zone par zone sur quatre photos, une fois la courbe de tons compensée sur la couleur finale : bleu / rouge
       // de 0,2 à 0,3 et vert / rouge de 0,5 à 0,6 (linéaires) ; il sortait gris rosé.
       // Tour 18 : plus orangé (vers_porte : 96, 66, 42 contre 102, 77, 52 ici)
-      color: new THREE.Color(0.77, 0.585, 0.36),
+      color: new THREE.Color(0.78, 0.6, 0.37),
     });
     // (7 au tour 16 : la traînée du vernis devant la chaise restait faible, 90e centile 0,78 du mur contre 0,96, juge A)
     const SATINE_SOL = 15;
