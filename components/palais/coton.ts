@@ -2,8 +2,10 @@
 // échelles, sans direction. La carte des plis froissés (`froisse()`) dessinait sur une couette tirée un
 // réseau régulier de rides diagonales, répété tous les 33 cm (moiré relevé par les deux juges).
 import * as THREE from "three";
+import { aOublier } from "./outils";
 
 let cache: THREE.CanvasTexture | null = null;
+aOublier(() => (cache = null));
 
 /** Bruit de valeur périodique (la texture se répète sans couture), lissé en cosinus. */
 function bruit(n: number, cellules: number, germe: number) {

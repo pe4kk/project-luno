@@ -4,7 +4,7 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { lienFichier } from "@/lib/liens";
-import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { mergeGeometries, mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 /** Dimensions de la chambre (mètres). x le long du mur de la fenêtre (0 = mur de la
  * bibliothèque), z vers la porte (0 = mur de la fenêtre), y vers le haut. */
@@ -28,8 +28,18 @@ export const choix = <T,>(liste: T[]) => liste[Math.floor(alea() * liste.length)
 
 // ——— Matériaux mis en commun (indispensable pour fusionner) ———
 const cache = new Map<string, THREE.Material>();
+const oublis: (() => void)[] = [];
+/**
+ * Une mémoire de module (texture ou matériaux gardés d'un appel à l'autre) à vider au début de chaque
+ * construction : les toiles des textures sont libérées une fois envoyées à la carte graphique, et une
+ * texture gardée d'une construction à l'autre n'aurait plus d'image (changement de détail, retour sur la page).
+ */
+export function aOublier(vider: () => void) {
+  oublis.push(vider);
+}
 export function viderCache() {
   cache.clear();
+  for (const vider of oublis) vider();
 }
 
 export function mat(couleur: THREE.ColorRepresentation, options: THREE.MeshStandardMaterialParameters = {}) {
@@ -42,6 +52,7 @@ export function mat(couleur: THREE.ColorRepresentation, options: THREE.MeshStand
 }
 
 let froisseCache: THREE.CanvasTexture | null = null;
+aOublier(() => (froisseCache = null));
 /**
  * Carte de normales de tissu froissé, commune à tous les tissus : plis fins dans tous les sens
  * (crêtes en |sin|), plus un grain. Les plis suivent la taille de l'objet (UV de 0 à 1).
@@ -529,7 +540,7 @@ export function fusionner(groupe: THREE.Object3D) {
   });
   for (const v of vides) v.parent?.remove(v);
   for (const lot of lots.values()) {
-    const geo = lot.geos.length === 1 ? lot.geos[0] : mergeGeometries(lot.geos, false);
+    let geo = lot.geos.length === 1 ? lot.geos[0] : mergeGeometries(lot.geos, false);
     if (!geo) continue;
     // Une normale nulle (triangle dégénéré) donne NaN dans le shader, et un seul pixel NaN abîme la
     // lumière indirecte de toute la pièce : on la remplace.
@@ -539,6 +550,13 @@ export function fusionner(groupe: THREE.Object3D) {
       if (!(x * x + y * y + z * z > 1e-12)) nrm.setXYZ(i, 0, 1, 0);
     }
     if (lot.geos.length > 1) lot.geos.forEach((x) => x.dispose());
+    // Sommets partagés (un sommet par coin identique, position, normale et UV égales à un millionième
+    // près) : même image, mémoire de la géométrie environ divisée par deux et moins de sommets à calculer.
+    const partagee = mergeVertices(geo, 1e-6);
+    if (partagee.attributes.position.count < geo.attributes.position.count * 0.9) {
+      geo.dispose();
+      geo = partagee;
+    } else partagee.dispose();
     const mesh = new THREE.Mesh(geo, lot.m);
     mesh.castShadow = lot.ombre;
     mesh.receiveShadow = lot.recoit;

@@ -816,7 +816,15 @@ fiches de révision ; le slider règle la longueur de la fiche.
     sont identiques à l'œil (les formes de Three.js sont déjà lisses) et coûtent 48, 78 et 191 Mo de géométrie
     (`__palais.geometrie()`), chargement +4 % et +9 % : défaut gardé à ×1. On peut donc monter le budget des modèles
     (moins de simplification, textures de 1024 au lieu de 512, tissus de Blender plus denses) ; les vraies limites sont la
-    mémoire (textures surtout) et le temps de chargement. Démarrage
+    mémoire (textures surtout) et le temps de chargement. **Optimisé le 2026-12-27 sans changer l'image** (60 captures identiques au pixel
+    près) : sommets partagés dans `fusionner()` (`mergeVertices` à 1e-6 : géométrie 48 → 26 Mo) ; une même image donnée à
+    plusieurs textures partage sa source (bandes de la caisse : 9 envois → 1) ; **toiles vidées après l'envoi à la carte
+    graphique** (104 Mo sur ordinateur, 76 Mo sur téléphone), sauf celles que les photos repeignent (et les textures de
+    leurs matériaux) : donc toute mémoire de module qui garde une texture ou un matériau d'une construction à l'autre doit
+    s'inscrire avec `aOublier()` d'`outils.ts` (vidée par `viderCache()`), et un contexte graphique perdu reconstruit la
+    pièce (`webglcontextrestored`). Corrigé au passage : après une reconstruction, les modèles téléchargés gardaient le
+    reflet effacé de la pièce précédente (barre des haltères foncée), `userData.refletPiece`. Panneau de test : durée du
+    dernier chargement (fichiers, construction, préparation). Démarrage
     (`preparer()` de `Visite3D.tsx`) : état final de la lumière posé avant de compiler (sinon chaque matériau était compilé
     deux fois), programmes compilés pour l'écran puis pour les rendus en texture et textures envoyées par tranches de 40 ms
     (« Préparation de ta chambre · N % ») ; 139 programmes ; sur téléphone, textures de 2048 px et cartes de relief divisées

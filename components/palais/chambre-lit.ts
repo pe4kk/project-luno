@@ -25,6 +25,7 @@ import {
   tissu,
   type Trio,
   anisotropeSur,
+  aOublier,
 } from "./outils";
 import { trame } from "./textures";
 import { enPlace } from "./modeles";
@@ -679,6 +680,7 @@ function geoLinge(o: OptionsLinge) {
 
 /** Rides douces du linge plié : la carte de plis commune, en mètres (une tuile de 30 cm). */
 let plisLinge: THREE.Texture | null = null;
+aOublier(() => (plisLinge = null));
 function ridesLinge() {
   if (plisLinge) return plisLinge;
   plisLinge = froisse().clone();
@@ -687,6 +689,7 @@ function ridesLinge() {
   return plisLinge;
 }
 const matieresLinge = new Map<string, THREE.Material>();
+aOublier(() => matieresLinge.clear());
 /** Coton ou maille d'un vêtement plié ; un sombre n'est jamais sous #2e2e30 (sinon les plis disparaissent). */
 function coton(c: string, motif?: THREE.Texture) {
   const cle = c + (motif ? motif.uuid : "");
@@ -779,6 +782,7 @@ function chaussette(parent: THREE.Object3D, pos: Trio, yaw: number, R: number, L
 
 /** Côtes d'un revers de chaussette (parallèles à l'axe) : 8 côtes par tuile. */
 let cotesChaussette: THREE.Texture | null = null;
+aOublier(() => (cotesChaussette = null));
 function cotesRevers() {
   if (cotesChaussette) return cotesChaussette;
   cotesChaussette = carteNormales(64, (x) => Math.pow(Math.abs(Math.sin(Math.PI * x * 8)), 0.6), 2.2);
@@ -966,6 +970,7 @@ function couetteBleue(lit: THREE.Object3D) {
  * La bande du tour (v entre 0,98 et 1) tombe au milieu de la tuile, hors des éventails.
  */
 let reliefTaieCache: { normales: THREE.CanvasTexture; ombres: THREE.CanvasTexture } | null = null;
+aOublier(() => (reliefTaieCache = null));
 function reliefTaie() {
   if (reliefTaieCache) return reliefTaieCache;
   const U0 = 1.66;

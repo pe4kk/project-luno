@@ -27,6 +27,7 @@ import {
   tube,
   type Bornes,
   type Trio,
+  aOublier,
 } from "./outils";
 import { boisMiel, ecranJeu, plisPapier } from "./textures";
 import { avecPhoto } from "./photos";
@@ -290,6 +291,7 @@ function barre(parent: THREE.Object3D, a: Trio, b: Trio, r1: number, r2: number,
 // ——— Câbles tressés (manette, tour) : brins croisés en losanges, gris anthracite ———
 const PAS_TRESSE = 0.012; // quatre losanges du motif tous les 12 mm le long du câble
 const tresses = new Map<string, THREE.MeshStandardMaterial>();
+aOublier(() => tresses.clear());
 function matTresse(couleur: string) {
   let m = tresses.get(couleur);
   if (m) return m;

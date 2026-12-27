@@ -140,20 +140,25 @@ function sous(r: Rect, u0: number, u1: number, v0: number, v1: number): Rect {
  * restent blancs). Pour les photos prises dans un coin sombre, plaquées sur des objets bien éclairés.
  */
 function eclaircir<M extends THREE.Material>(m: M, k: number, gain = 1, contraste = 1, teinte: [number, number, number] = [1, 1, 1], saturation = 1) {
-  const f = (x: number) => x.toFixed(3);
+  // Réglages passés en uniformes (et non écrits dans le code du shader) : un seul programme pour tous les
+  // matériaux éclaircis, au lieu d'un par jeu de réglages (moins de programmes à compiler au chargement).
   const glsl = `{
     vec3 c = sampledDiffuseColor.rgb;
-    c = c * ${f(k)} / (1.0 + ${f(k - 1)} * c);
+    c = c * eclaircirA.x / (1.0 + (eclaircirA.x - 1.0) * c);
     vec3 s = pow(max(c, vec3(0.0)), vec3(0.4545));
-    s = clamp(((s - 0.5) * ${f(contraste)} + 0.5) * ${f(gain)} * vec3(${teinte.map(f).join(", ")}), 0.0, 1.0);
-    s = clamp(mix(vec3(dot(s, vec3(0.299, 0.587, 0.114))), s, ${f(saturation)}), 0.0, 1.0);
+    s = clamp(((s - 0.5) * eclaircirA.z + 0.5) * eclaircirA.y * eclaircirT, 0.0, 1.0);
+    s = clamp(mix(vec3(dot(s, vec3(0.299, 0.587, 0.114))), s, eclaircirA.w), 0.0, 1.0);
     sampledDiffuseColor.rgb = pow(s, vec3(2.2));
   }
   diffuseColor *= sampledDiffuseColor;`;
+  const a = new THREE.Vector4(k, gain, contraste, saturation);
+  const t = new THREE.Vector3(...teinte);
   m.onBeforeCompile = (sh) => {
-    sh.fragmentShader = sh.fragmentShader.replace("#include <map_fragment>", THREE.ShaderChunk.map_fragment.replace("diffuseColor *= sampledDiffuseColor;", glsl));
+    sh.uniforms.eclaircirA = { value: a };
+    sh.uniforms.eclaircirT = { value: t };
+    sh.fragmentShader = "uniform vec4 eclaircirA;\nuniform vec3 eclaircirT;\n" + sh.fragmentShader.replace("#include <map_fragment>", THREE.ShaderChunk.map_fragment.replace("diffuseColor *= sampledDiffuseColor;", glsl));
   };
-  m.customProgramCacheKey = () => ["eclairci", k, gain, contraste, ...teinte, saturation].join(":");
+  m.customProgramCacheKey = () => "eclairci";
   return m;
 }
 

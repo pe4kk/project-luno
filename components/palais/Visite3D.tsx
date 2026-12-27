@@ -72,6 +72,7 @@ const lireMesures = (): Mesure[] => {
     return [];
   }
 };
+const secondes = (s: number) => `${s.toLocaleString("fr-FR", { maximumFractionDigits: 1, minimumFractionDigits: 1 })} s`;
 const milliers = (n: number) => (n >= 1e6 ? `${(n / 1e6).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} M` : `${Math.round(n / 1000)} k`);
 
 /**
@@ -92,11 +93,17 @@ export function Visite3D() {
   const api = useRef<{ choisir: (id: string | null) => void; changerMode: (m: Mode) => void; mesurer: () => Promise<Mesure | null> } | null>(null);
   // Test de fluidité : niveau de détail (segments des formes arrondies ×1, ×2, ×4), compteur, mesures.
   const [detail, setDetail] = useState<Detail>(lireDetail);
+  // Contexte graphique perdu puis rendu (iPhone sous pression mémoire) : on reconstruit la pièce, les toiles
+  // des textures ayant été vidées après leur envoi à la carte graphique.
+  const [relance, setRelance] = useState(0);
   const [triangles, setTriangles] = useState(0);
   const [compteur, setCompteur] = useState(false);
   const compteurRef = useRef(false);
   const [images, setImages] = useState<number | null>(null);
   const [mesures, setMesures] = useState<Mesure[]>(lireMesures);
+  /** Durées du dernier chargement (secondes) : fichiers, construction de la pièce, préparation (programmes et textures). */
+  const [chargement, setChargement] = useState<{ fichiers: number; construction: number; preparation: number } | null>(null);
+  const debutChargement = useRef(0);
   const [mesureEnCours, setMesureEnCours] = useState(false);
   const montrerCompteur = (oui: boolean) => {
     compteurRef.current = oui;
@@ -113,6 +120,8 @@ export function Visite3D() {
     let nettoyer: (() => void) | undefined;
     let lumiere: LumiereCuite | null = null;
     setPreparation(0);
+    setChargement(null);
+    debutChargement.current = performance.now();
     setLumiere(null);
     setChoisi(null);
     setMode("ensemble");
@@ -131,7 +140,7 @@ export function Visite3D() {
       annule = true;
       nettoyer?.();
     };
-  }, [detail]);
+  }, [detail, relance]);
 
   // Plein écran (demandé le 2026-12-26 : « le truc est trop petit »). Sur iPhone, Safari n'a pas
   // d'API plein écran pour une page : le cadre passe par-dessus tout (barres de Luno comprises), à la
@@ -182,12 +191,15 @@ export function Visite3D() {
   function demarrer(el: HTMLDivElement, lumiereCuite: LumiereCuite | null) {
     const telephone = window.matchMedia("(pointer: coarse)").matches;
     let arrete = false;
+    const t0 = performance.now();
     const jalon = (nom: string) => {
       if (process.env.NODE_ENV !== "production") console.info("[palais]", nom, Math.round(performance.now()));
     };
     jalon("démarrage");
 
     const rendu = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
+    const restaure = () => setRelance((n) => n + 1);
+    rendu.domElement.addEventListener("webglcontextrestored", restaure);
     rendu.setPixelRatio(Math.min(window.devicePixelRatio, telephone ? 2 : 1.75));
     rendu.shadowMap.enabled = true;
     // PCF à petit rayon : le filtre de three.js tourne 5 échantillons par un bruit différent à chaque
@@ -252,6 +264,7 @@ export function Visite3D() {
 
     const { murs, sol, dehorsLoin, dehorsPres, suspension } = construireChambre(scene, telephone);
     jalon("chambre construite");
+    const t1 = performance.now();
     {
       let n = 0;
       scene.traverse((o) => {
@@ -539,13 +552,16 @@ export function Visite3D() {
         if (!(o instanceof THREE.Mesh)) return;
         for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
           if (!(m instanceof THREE.MeshStandardMaterial) || m.userData?.refletLocal) continue;
-          if (m.envMap && m.envMap !== ancien) continue;
+          // (un modèle téléchargé garde ses matériaux d'une construction à l'autre : son ancien reflet,
+          // effacé avec la pièce précédente, est remplacé)
+          if (m.envMap && m.envMap !== ancien && !m.userData.refletPiece) continue;
           const metal = m.metalness >= 0.5;
           const brillant = m.roughness <= 0.3 || (m.transparent && m.opacity < 0.5);
           // Vernis (parquet, plateau du bureau) : reflet satiné de la fenêtre, surtout en rasant.
           const verni = m instanceof THREE.MeshPhysicalMaterial && m.clearcoat >= 0.15;
           if (!metal && !brillant && !verni) continue;
           m.envMap = refletsPiece;
+          m.userData.refletPiece = true;
           // Une laque épaisse (clearcoat ≥ 0,4 : plateau, seau) reflète franchement la pièce.
           const laque = verni && (m as THREE.MeshPhysicalMaterial).clearcoat >= 0.4;
           m.envMapIntensity = metal || m.transparent ? 1 : laque ? 0.6 : verni && !brillant ? 0.35 : 0.3;
@@ -590,11 +606,30 @@ export function Visite3D() {
               if (cle === "map" || cle === "emissiveMap") couleurs.add(v);
             }
       }
+      // Textures que les photos de la chambre repeignent plus tard (et celles de leurs matériaux : masques,
+      // reliefs refaits d'après la photo) : leur toile reste, et elles gardent leur propre source.
+      const gardees = new Set<THREE.Texture>();
+      for (const o of maillages) {
+        const m = (o as THREE.Mesh).material;
+        for (const x of Array.isArray(m) ? m : [m]) {
+          const siennes = Object.values(x).filter((v): v is THREE.Texture => v instanceof THREE.Texture);
+          const photo = siennes.some((t) => t.userData.photo || t.userData.cases || t.userData.apresPhotos || t.userData.irisation);
+          for (const t of siennes) {
+            if (photo || t.mipmaps?.length) gardees.add(t);
+            if (t.userData.irisation) gardees.add(t.userData.irisation as THREE.Texture);
+          }
+        }
+      }
       // Sur téléphone, textures plus petites (environ 250 Mo de mémoire graphique sinon) : 1024 px au
       // plus pour les images, moitié pour les cartes de relief et de rugosité de 1024 px et plus. Les
-      // atlas repeints plus tard par les photos gardent leur taille (coordonnées en pixels).
-      if (telephone)
+      // atlas repeints plus tard par les photos gardent leur taille (coordonnées en pixels). Une source
+      // partagée (copies d'une texture) et une même image donnée à plusieurs textures ne sont réduites qu'une fois.
+      if (telephone) {
+        const reduites = new Map<unknown, Map<number, HTMLCanvasElement>>();
+        const vues = new Set<THREE.Texture["source"]>();
         for (const t of textures) {
+          if (vues.has(t.source)) continue;
+          vues.add(t.source);
           const im = t.image as CanvasImageSource & { width?: number; height?: number };
           if (!im?.width || !im.height || t.userData.cases) continue;
           const dessinable =
@@ -603,15 +638,32 @@ export function Visite3D() {
           const max = Math.max(im.width, im.height);
           const k = couleurs.has(t) ? Math.min(1, 1024 / max) : max >= 1024 ? 0.5 : 1;
           if (k >= 1) continue;
-          const petite = document.createElement("canvas");
-          petite.width = Math.max(1, Math.round(im.width * k));
-          petite.height = Math.max(1, Math.round(im.height * k));
-          const g = petite.getContext("2d")!;
-          g.imageSmoothingQuality = "high";
-          g.drawImage(im, 0, 0, petite.width, petite.height);
+          const parTaille = reduites.get(im) ?? new Map<number, HTMLCanvasElement>();
+          reduites.set(im, parTaille);
+          let petite = parTaille.get(k);
+          if (!petite) {
+            petite = document.createElement("canvas");
+            petite.width = Math.max(1, Math.round(im.width * k));
+            petite.height = Math.max(1, Math.round(im.height * k));
+            const g = petite.getContext("2d")!;
+            g.imageSmoothingQuality = "high";
+            g.drawImage(im, 0, 0, petite.width, petite.height);
+            parTaille.set(k, petite);
+          }
           t.image = petite;
           t.needsUpdate = true;
         }
+      }
+      // Une même image donnée à plusieurs textures (répétitions ou décalages différents : les neuf bandes de
+      // la caisse, les tissus « au mètre ») n'est envoyée qu'une fois à la carte graphique : elles partagent
+      // leur source (three.js ne garde qu'une copie par source et par réglages de filtrage).
+      const parImage = new Map<unknown, THREE.Texture["source"]>();
+      for (const t of textures) {
+        if (gardees.has(t) || !t.image) continue;
+        const s = parImage.get(t.image);
+        if (!s) parImage.set(t.image, t.source);
+        else if (s !== t.source) t.source = s;
+      }
       jalon(`préparation : ${maillages.length} maillages, ${textures.size} textures, parallèle ${parallele}`);
       const cible = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
       const total = maillages.length * 2 + textures.size;
@@ -651,12 +703,35 @@ export function Visite3D() {
       }
       while (enAttente.some((p) => !p.isReady())) await prochaineImage();
       cible.dispose();
+      // Textures des shaders retouchés (uniformes ajoutées par onBeforeCompile) : connues après la compilation.
+      for (const o of maillages) {
+        const m = (o as THREE.Mesh).material;
+        for (const x of Array.isArray(m) ? m : [m]) {
+          const u = (rendu.properties.get(x) as { uniforms?: Record<string, { value?: unknown } | undefined> }).uniforms;
+          if (u)
+            for (const v of Object.values(u))
+              if (v?.value instanceof THREE.Texture && !(v.value as THREE.Texture & { isRenderTargetTexture?: boolean }).isRenderTargetTexture) textures.add(v.value);
+        }
+      }
       for (const t of textures) {
         if (arrete) return;
         rendu.initTexture(t);
         fait++;
         await souffler();
       }
+      // Une fois envoyées à la carte graphique, les toiles ne servent plus : on les vide (iOS compte la mémoire
+      // des toiles à part et recharge la page au-delà d'une limite). Celles que les photos repeignent restent.
+      // Si le contexte graphique est perdu, la pièce est reconstruite (voir `webglcontextrestored`).
+      const aGarder = new Set<unknown>([...gardees].map((t) => t.image));
+      let liberes = 0;
+      for (const t of textures) {
+        const im = t.image;
+        if (!(im instanceof HTMLCanvasElement) || aGarder.has(im) || im.width <= 1) continue;
+        if (t.userData.photo || t.userData.cases || t.userData.apresPhotos || t.mipmaps?.length) continue;
+        liberes += im.width * im.height * 4;
+        im.width = im.height = 1;
+      }
+      jalon(`toiles vidées : ${Math.round(liberes / 1e6)} Mo`);
     };
     preparer()
       .catch((e) => console.warn("Palais : préparation", e))
@@ -665,6 +740,8 @@ export function Visite3D() {
         pret = true;
         setPreparation(null);
         jalon("préparé");
+        const t2 = performance.now();
+        setChargement({ fichiers: (t0 - debutChargement.current) / 1000, construction: (t1 - t0) / 1000, preparation: (t2 - t1) / 1000 });
         exposer();
         rendu.render(scene, camera);
         jalon("première image");
@@ -1212,6 +1289,7 @@ export function Visite3D() {
       controles.dispose();
       rendu.domElement.removeEventListener("pointerdown", bas);
       rendu.domElement.removeEventListener("pointerup", haut);
+      rendu.domElement.removeEventListener("webglcontextrestored", restaure);
       scene.traverse((o) => {
         if (o instanceof THREE.Mesh) {
           o.geometry.dispose();
@@ -1423,6 +1501,12 @@ export function Visite3D() {
             Afficher les images par seconde
           </label>
         </div>
+        {chargement && (
+          <p className="mt-2 text-[12.5px] tabular-nums text-muted">
+            Chargement : <span className="font-semibold text-ink">{secondes(chargement.fichiers + chargement.construction + chargement.preparation)}</span> (fichiers{" "}
+            {secondes(chargement.fichiers)}, construction {secondes(chargement.construction)}, préparation {secondes(chargement.preparation)})
+          </p>
+        )}
         {mesures.length > 0 && (
           <div className="mt-3 overflow-x-auto" data-defile>
             <table className="w-full min-w-[420px] text-left text-[12.5px] tabular-nums">
