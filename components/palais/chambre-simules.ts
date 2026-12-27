@@ -7,7 +7,7 @@ import { enPlace } from "./modeles";
 
 /** Latex des super bandes : satiné, un peu de vernis (vp_elast). */
 function latex(couleur: THREE.ColorRepresentation) {
-  return new THREE.MeshPhysicalMaterial({ color: couleur, roughness: 0.5, clearcoat: 0.25, clearcoatRoughness: 0.4 });
+  return new THREE.MeshPhysicalMaterial({ color: couleur, roughness: 0.4, clearcoat: 0.35, clearcoatRoughness: 0.35 });
 }
 
 export function poserElastiques(scene: THREE.Object3D) {
@@ -19,10 +19,10 @@ export function poserElastiques(scene: THREE.Object3D) {
   // sous-groupe, on le garde.
   for (const o of [...groupe.children]) if ((o as THREE.Mesh).isMesh) groupe.remove(o);
   const matieres: Record<string, THREE.Material> = {
-    // (couleurs relevées sur vp_elast, un peu désaturées)
-    rose: latex("#d08990"),
-    vert: latex("#8fc9a6"),
-    violet: latex("#9686c2"),
+    // (couleurs relevées sur vp_elast ; plus claires au tour 7 : le vert sortait à 40 % sous la photo)
+    rose: latex("#e39aa1"),
+    vert: latex("#a3dcb9"),
+    violet: latex("#a898d2"),
     // (noir chaud un peu relevé : à #232428, il sortait d'un noir absolu, 2, 2, 4 contre 14, 10, 9 sur vp_elast)
     sac: tissu("#3a3634", { roughness: 0.8, sheen: 0.4, sheenRoughness: 0.45, sheenColor: new THREE.Color("#5a5654") }),
   };

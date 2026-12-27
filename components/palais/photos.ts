@@ -12,7 +12,7 @@ export type Zone = [x: number, y: number, largeur: number, hauteur: number];
 
 /** Image publiée et ses zones en pixels. Changer le nom du fichier à chaque nouvelle image. */
 export const PHOTOS_CHAMBRE = {
-  fichier: "palais/chambre-photos-v4.jpg",
+  fichier: "palais/chambre-photos-v5.jpg",
   zones: {
     poster: [0, 0, 750, 1050],
     "boite-0": [760, 0, 400, 200],
@@ -45,6 +45,11 @@ export const PHOTOS_CHAMBRE = {
     "flanc-hooh": [986, 1832, 224, 160],
     "flanc-vert": [1216, 1832, 224, 160],
     "dos-encyclo": [1934, 1062, 90, 405],
+    // Tour 7 : The Hawthorne Legacy (biblio_cosmos), dos et couverture (case du dessus, tournée)
+    "hawthorne-dos": [760, 840, 512, 78],
+    "hawthorne-couv": [1464, 1736, 200, 292],
+    // Face de la Vault X plus grande, taches de lumière de la photo atténuées
+    "vault-face-hd": [1680, 1732, 300, 314],
   } satisfies Record<string, Zone>,
 };
 export type NomPhoto = keyof typeof PHOTOS_CHAMBRE.zones;
@@ -212,6 +217,9 @@ export function appliquerPhotos(scene: THREE.Object3D, image: CanvasImageSource)
         masqueIrisation(toile, iris.image as HTMLCanvasElement);
         iris.needsUpdate = true;
       }
+      // Cartes tirées de l'image repeinte (métal, rugosité, relief des boîtes) : recalculées par l'objet
+      const apres = tex.userData.apresPhotos as ((toile: HTMLCanvasElement) => void) | undefined;
+      if (apres) apres(toile);
     }
   }
   return textures.size;

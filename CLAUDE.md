@@ -797,7 +797,8 @@ fiches de révision ; le slider règle la longueur de la fiche.
     cuisson, vérifier que le fichier n'a **aucune valeur NaN** : un seul pixel NaN dans une sonde s'étend de rebond en
     rebond (marches nettes sur les murs au tour 6, à cause du métal brossé de l'armoire : tout matériau `anisotropy` passe
     par `anisotropeSur()` d'`outils.ts`). Avec le fichier, appeler `grille.updateBoundingBox()` (sinon le volume reste
-    centré sur l'origine).
+    centré sur l'origine). Cadrage au toucher : `vue` d'un objet de `OBJETS` impose caméra et cible quand le calcul
+    tombe derrière un meuble (multiprise, ordinateur).
     **Test de fluidité** (2026-12-26, demandé : « on peut tester plus de triangles, pour voir si je bug ») : panneau sous la
     visite, détails ×1 / ×2 / ×4 (`reglerDetail()` : `fusionner()` refait avec plus de segments les formes de Three.js
     restées intactes ; 561 k triangles en ×1, 852 k en ×2), « Mesurer (10 s) » (tour sur soi-même en plein écran : images

@@ -809,6 +809,8 @@ export function Visite3D() {
         dansLaPiece(pos).setY(YEUX);
         return { camera: pos, cible: regard(pos, centre.clone().sub(pos)) };
       }
+      const impose = OBJETS.find((o) => o.id === id)?.vue;
+      if (impose) return { camera: new THREE.Vector3(...impose.camera), cible: new THREE.Vector3(...impose.cible) };
       const rayon = Math.max(0.18, boite.getSize(new THREE.Vector3()).length() / 2);
       // On regarde l'objet depuis l'intérieur de la pièce, du côté de la caméra actuelle.
       const depuis = OBJETS.find((o) => o.id === id)?.depuis;

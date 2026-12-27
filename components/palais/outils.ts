@@ -495,6 +495,13 @@ export function fusionner(groupe: THREE.Object3D) {
   for (const lot of lots.values()) {
     const geo = lot.geos.length === 1 ? lot.geos[0] : mergeGeometries(lot.geos, false);
     if (!geo) continue;
+    // Une normale nulle (triangle dégénéré) donne NaN dans le shader, et un seul pixel NaN abîme la
+    // lumière indirecte de toute la pièce : on la remplace.
+    const nrm = geo.attributes.normal as THREE.BufferAttribute;
+    for (let i = 0; i < nrm.count; i++) {
+      const x = nrm.getX(i), y = nrm.getY(i), z = nrm.getZ(i);
+      if (!(x * x + y * y + z * z > 1e-12)) nrm.setXYZ(i, 0, 1, 0);
+    }
     if (lot.geos.length > 1) lot.geos.forEach((x) => x.dispose());
     const mesh = new THREE.Mesh(geo, lot.m);
     mesh.castShadow = lot.ombre;

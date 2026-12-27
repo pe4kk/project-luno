@@ -21,7 +21,14 @@ export type { Murs };
 
 /** `depuis` : point (x, z) du côté duquel on regarde l'objet quand on le touche (par défaut le milieu
  * de la pièce, qui place parfois un meuble devant : le lit vu à travers la chaise). */
-export type ObjetPalais = { id: string; nom: string; detail: string; depuis?: [number, number] };
+export type ObjetPalais = {
+  id: string;
+  nom: string;
+  detail: string;
+  depuis?: [number, number];
+  /** Cadrage imposé au toucher (vue d'ensemble), quand le calcul tombe derrière un meuble. */
+  vue?: { camera: [number, number, number]; cible: [number, number, number] };
+};
 
 /** Les lieux du parcours, dans l'ordre : on part de la porte et on fait le tour de la chambre. */
 export const OBJETS: ObjetPalais[] = [
@@ -49,7 +56,8 @@ export const OBJETS: ObjetPalais[] = [
   { id: "classeur", nom: "La pochette bleu marine", detail: "Appuyée contre le bas de la bibliothèque, côté fenêtre." },
   { id: "caisse", nom: "La caisse de cahiers", detail: "Une caisse en bois dans le coin, pleine de cahiers." },
   { id: "sac", nom: "Le sac à dos", detail: "Noir, debout par terre entre la caisse et la chaise." },
-  { id: "pc", nom: "L'ordinateur", detail: "La tour aux trois ventilateurs violets, la vitre côté bureau." },
+  // (la caisse est juste devant sa façade : vue d'en haut, côté sac, comme pc_caisse)
+  { id: "pc", nom: "L'ordinateur", detail: "La tour aux trois ventilateurs violets, la vitre côté bureau.", vue: { camera: [0.9, 1.2, 1.5], cible: [0.15, 0.24, 0.6] } },
   { id: "fenetre", nom: "La fenêtre", detail: "Un seul battant, poignée à droite, un panneau fixe en bas ; dehors, les toits en zinc et les cheminées orange.", depuis: [0.75, 3.2] },
   { id: "rideaux", nom: "Les rideaux bleu nuit", detail: "À œillets : un pan à gauche de la fenêtre, le grand rideau fermé jusqu'à l'armoire.", depuis: [1.0, 3.2] },
   { id: "bureau", nom: "Le bureau", detail: "Un plateau en bois sur deux tréteaux blancs." },
@@ -64,7 +72,9 @@ export const OBJETS: ObjetPalais[] = [
   { id: "lampe", nom: "La lampe boule", detail: "Une petite boule en papier au bout du bureau, contre l'armoire." },
   { id: "chaise", nom: "La chaise blanche", detail: "Coque blanche, pieds en bois." },
   { id: "suspension", nom: "La suspension", detail: "Une grosse boule en papier blanc, au milieu du plafond." },
-  { id: "multiprise", nom: "La multiprise", detail: "Par terre sous le bureau, interrupteur rouge.", depuis: [1.45, 1.7] },
+  // (sa boîte englobe tout le cordon, jusqu'à l'armoire : le cadrage calculé la montait au-dessus du bureau,
+  // derrière la chaise, tour 6) : caméra à 0,75 m, devant le tréteau de droite, chaise hors champ.
+  { id: "multiprise", nom: "La multiprise", detail: "Par terre sous le bureau, interrupteur rouge.", depuis: [1.45, 1.7], vue: { camera: [1.8, 0.7, 1.22], cible: [1.64, 0.03, 0.42] } },
   { id: "poubelle", nom: "La poubelle", detail: "Un seau blanc sous le bout droit du bureau." },
   { id: "armoire", nom: "L'armoire à miroir", detail: "La porte coulissante reflète toute la chambre." },
   { id: "tiroirs", nom: "Les tiroirs", detail: "Quatre tiroirs à façade vitrée, dans l'armoire." },

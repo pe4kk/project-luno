@@ -372,9 +372,17 @@ export function construireStructure(scene: THREE.Scene): Structure {
     // Lignes resserrées vers le bas (la cassure de l'ourlet demande des lignes fines).
     const serre = (v: number) => 1 - (1 - v) ** 1.8;
     const { smoothstep, lerp } = THREE.MathUtils;
+    /** Position entre deux œillets, de 0 (œillet) à 1 (œillet suivant). */
+    const entreOeillets = (u: number) => {
+      let k = 0;
+      while (k < n - 1 && u > bords[k + 1]) k++;
+      return (u - bords[k]) / Math.max(1e-6, bords[k + 1] - bords[k]);
+    };
     const forme = (u: number, vGrille: number): [number, number, number] => {
         const v = serre(vGrille);
-        const y = haut - v * (haut - 0.004);
+        const y0 = haut - v * (haut - 0.004);
+        // Entre deux œillets, le haut du tissu plonge de 2 à 3 cm (c1, c2) ; l'effet s'éteint sur 12 cm.
+        const y = y0 - 0.025 * Math.sin(Math.PI * entreOeillets(u)) ** 2 * (1 - smoothstep(haut - y0, 0, 0.12));
         // Les plis glissent un peu sur la hauteur, et s'ouvrent vers le bas ; l'ourlet (4 cm) est raide.
         const vo = Math.min(v, 0.984);
         const uu = THREE.MathUtils.clamp(u + Math.sin(vo * 3.1 + graineRideau * 2) * 0.012 + Math.sin(vo * 7.3 + graineRideau) * 0.004, 0, 1);
@@ -405,7 +413,8 @@ export function construireStructure(scene: THREE.Scene): Structure {
       const [xa, , za] = forme(Math.max(0, u - 0.01), 0.012);
       const [xb, , zb] = forme(Math.min(1, u + 0.01), 0.012);
       const pente = (zb - za) / Math.max(1e-4, xb - xa);
-      anneau(rideaux, 0.02, 0.0045, oeillet, [x, tringleY, z], [0, -Math.atan(pente), 0]);
+      // (angle borné : un œillet vu de face, en « O », au milieu des autres vus par la tranche, tour 6)
+      anneau(rideaux, 0.02, 0.0045, oeillet, [x, tringleY, z], [0, -THREE.MathUtils.clamp(Math.atan(pente), -1, 1), 0]);
     }
     // Ombre de contact sous l'ourlet : une bande floue sur le parquet qui suit la ligne du bas.
     {
@@ -539,9 +548,10 @@ export function construireStructure(scene: THREE.Scene): Structure {
   // ——— Prises (entre la table de chevet et le lit) ———
   const prises = objet(scene, "prises");
   // Plastique blanc franc et brillant (chevet : plus blanc que le mur), joint d'ombre autour.
-  const plastique = new THREE.MeshPhysicalMaterial({ color: "#fdfdfc", roughness: 0.3, clearcoat: 0.2, clearcoatRoughness: 0.25 });
+  // (une pointe d'émissif : au fond de la pièce, la plaque sortait de la même valeur que le mur, tour 6)
+  const plastique = new THREE.MeshPhysicalMaterial({ color: "#fdfdfc", roughness: 0.3, clearcoat: 0.2, clearcoatRoughness: 0.25, emissive: "#ffffff", emissiveIntensity: 0.06 });
   const px0 = 1.43;
-  pave(prises, [px0 - 0.0006, px0 + 0.1586], [0.2594, 0.3426], [p - 0.0012, p - 0.0002], mat("#8c8a85", { roughness: 0.9 }), false);
+  pave(prises, [px0 - 0.0011, px0 + 0.1591], [0.2589, 0.3431], [p - 0.0012, p - 0.0002], mat("#8c8a85", { roughness: 0.9 }), false);
   // Plaque percée de deux puits (d'environ 1 cm de profondeur), comme sur chevet.jpg.
   const forme = rectArrondi(0.158, 0.082, 0.01);
   for (const dx of [0.04, 0.118]) {
@@ -623,14 +633,15 @@ export function construireStructure(scene: THREE.Scene): Structure {
           if (i) g.lineTo(x, y);
           else g.moveTo(x, y);
         }
-        g.strokeStyle = "rgba(130,118,98,0.3)";
-        g.lineWidth = 1.4;
+        // (plus épais et plus foncé : au tour 6, les nervures étaient presque effacées, la boule lisse et grise)
+        g.strokeStyle = "rgba(120,108,88,0.4)";
+        g.lineWidth = 2.6;
         g.stroke();
       }
       // Raccords verticaux des lés de papier
       // (bandes d'environ 1,5 cm où deux lés se recouvrent : à 4 px, on ne les voyait pas)
       for (const u of [0.08, 0.33, 0.61, 0.86]) {
-        g.fillStyle = "rgba(150,138,118,0.17)";
+        g.fillStyle = "rgba(150,138,118,0.22)";
         g.fillRect(u * L, 0, 11, H);
       }
     });
@@ -659,7 +670,7 @@ export function construireStructure(scene: THREE.Scene): Structure {
       // nettement (3 à 5 mm, plus ou moins selon le côté) : de loin, des bandes d'ombre douces.
       const fr = f - Math.floor(f);
       const dFil = Math.min(fr, 1 - fr);
-      const creux = 0.015 + 0.006 * Math.sin(phi * 3 + jn * 5) + 0.004 * Math.sin(phi * 7 - jn * 11);
+      const creux = 0.02 + 0.006 * Math.sin(phi * 3 + jn * 5) + 0.004 * Math.sin(phi * 7 - jn * 11);
       let k = 1 + 0.002 * Math.exp(-((dFil / 0.04) ** 2)) - creux * Math.sin(fr * Math.PI) ** 0.7;
       for (const p0 of plis) {
         const d = Math.atan2(Math.sin(phi - p0), Math.cos(phi - p0));
