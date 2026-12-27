@@ -47,7 +47,7 @@ export const PORTE = { x0: 0.036, x1: 0.767, h: 2.04 };
 /** Hauteur des plinthes. */
 const PLINTHE = 0.086;
 /** Hauteur de la traverse entre le panneau fixe du bas et le battant. */
-const TRAVERSE = 0.866;
+const TRAVERSE = { bas: 0.86, haut: 0.92 };
 
 /** Un mur : le maillage, ce qu'on y accroche (caché avec lui) et de quoi cuire ses ombres. */
 export type MurInfo = {
@@ -93,8 +93,8 @@ function contreJour(m: THREE.MeshStandardMaterial, force: number) {
   {
     vec3 nC = inverseTransformDirection( normal, viewMatrix );
     vec3 pC = cameraPosition - vViewPosition * mat3( viewMatrix );
-    vec3 recu = mix( vec3( 0.625, 0.556, 0.455 ), vec3( 0.418, 0.408, 0.372 ), smoothstep( 0.8, 1.5, pC.y ) );
-    recu *= mix( 0.86, 1.0, smoothstep( 0.2, 0.42, pC.x ) );
+    vec3 recu = mix( vec3( 0.72, 0.65, 0.545 ), vec3( 0.5, 0.495, 0.462 ), smoothstep( 0.8, 1.5, pC.y ) );
+    recu *= mix( 0.74, 1.0, smoothstep( 0.24, 0.56, pC.x ) );
     float chantC = nC.y > 0.0 ? mix( 1.12, 1.9, nC.y ) : mix( 1.12, 0.8, - nC.y );
     recu *= mix( chantC, 1.0, smoothstep( 0.25, 0.95, nC.z ) );
     reflectedLight.indirectDiffuse = material.diffuseContribution * recu * ${force.toFixed(3)};
@@ -425,18 +425,21 @@ export function construireStructure(scene: THREE.Scene): Structure {
   const paumelle = mat("#d9d9d6", { metalness: 0.6, roughness: 0.3 });
   const sousFenetre = (x0: number, x1: number, gauche: boolean) => {
     // Dormant
-    pave(fenetre, [x0, x1], [e.y0, e.y0 + 0.05], [zf[0], zf[1] + 0.01], cadre);
+    // (tour 18, pc_caisse calibrée : la vitre du bas descend jusque derrière le bureau, de 0,745 à 0,84 m ; la traverse va
+    // de 0,86 à 0,92 m, et la vitre du battant commence à 0,995 m)
+    pave(fenetre, [x0, x1], [e.y0, e.y0 + 0.025], [zf[0], zf[1] + 0.01], cadre);
     pave(fenetre, [x0, x1], [e.y1 - 0.05, e.y1], zf, cadre);
     pave(fenetre, [x0, x0 + 0.05], [e.y0, e.y1], zf, cadre);
     pave(fenetre, [x1 - 0.05, x1], [e.y0, e.y1], zf, cadre);
     // Traverse du dormant entre le panneau fixe et le battant
-    pave(fenetre, [x0 + 0.05, x1 - 0.05], [TRAVERSE - 0.03, TRAVERSE + 0.03], [-0.16, -0.095], cadre);
+    pave(fenetre, [x0 + 0.05, x1 - 0.05], [TRAVERSE.bas, TRAVERSE.haut], [-0.16, -0.0965], cadre);
+    pave(fenetre, [x0 + 0.05, x1 - 0.05], [TRAVERSE.bas + 0.016, TRAVERSE.haut], [-0.1, -0.095], cadre);
     // Panneau fixe du bas : parcloses et vitre
     {
       const a = x0 + 0.05;
       const b = x1 - 0.05;
-      const y0 = e.y0 + 0.05;
-      const y1 = TRAVERSE - 0.03;
+      const y0 = e.y0 + 0.025;
+      const y1 = TRAVERSE.bas;
       for (const [x0, x1, ya, yb] of [
         [a, b, y0, y0 + 0.02],
         [a, b, y1 - 0.02, y1],
@@ -445,11 +448,13 @@ export function construireStructure(scene: THREE.Scene): Structure {
       ])
         pave(fenetre, [x0, x1], [ya, yb], [-0.135, -0.11], cadre, false);
       vitre(a + 0.02, b - 0.02, y0 + 0.02, y1 - 0.02, -0.13);
+      // Joint fin entre la parclose du haut et la traverse
+      pave(fenetre, [a, b], [y1 - 0.0055, y1 - 0.004], [-0.115, -0.1095], jointFranc, false);
     }
     // Battant ouvrant
     const a = x0 + 0.05;
     const b = x1 - 0.05;
-    const y0 = TRAVERSE + 0.03;
+    const y0 = TRAVERSE.haut;
     const y1 = e.y1 - 0.05;
     const [MG, MD, MB, MH] = [0.06, 0.066, 0.075, 0.06];
     pave(fenetre, [a, b], [y0, y0 + MB], [-0.15, -0.088], cadre);
@@ -472,7 +477,7 @@ export function construireStructure(scene: THREE.Scene): Structure {
     pave(fenetre, [a - 0.0015, b + 0.0015], [y1, y1 + 0.0025], [-0.11, -0.0885], jointFranc, false);
     pave(fenetre, [b, b + 0.0015], [y0, y1], [-0.11, -0.0865], jointClair, false);
     pave(fenetre, [a - 0.0015, a], [y0, y1], [-0.11, -0.0885], jointClair, false);
-    pave(fenetre, [a, b], [y0 - 0.0015, y0], [-0.11, -0.0865], jointFranc, false);
+    pave(fenetre, [a, b], [y0 - 0.0015, y0], [-0.11, -0.0878], jointFranc, false);
     // Crémone en applique (tour 17, lue sur depuis_porte et c1) : fine tringle blanche le long du joint, capots ovales en
     // haut, au milieu et en bas, poignée courte tournée vers la vitre à 1,12 m
     const s = gauche ? 1 : -1;
@@ -627,8 +632,8 @@ export function construireStructure(scene: THREE.Scene): Structure {
     float gauche = step( pR.x, 0.5 );
     vec3 versVitre = normalize( vec3( mix( 0.24, 0.72, gauche ) - pR.x, 0.0, -0.1 - pR.z ) );
     float ecart = mix( pR.x - 0.74, 0.3 - pR.x, gauche );
-    float jourR = pow( saturate( dot( nR, versVitre ) + 0.06 ), mix( 1.6, 2.6, gauche ) ) * exp( -max( ecart, 0.0 ) / 0.07 ) * smoothstep( 0.55, 1.0, pR.y ) * ( 1.0 - smoothstep( 2.0, 2.28, pR.y ) );
-    totalEmissiveRadiance += jourR * mix( 0.35, 1.0, gauche ) * vec3( 0.092, 0.132, 0.2 );
+    float jourR = pow( saturate( dot( nR, versVitre ) + 0.06 ), mix( 1.6, 2.4, gauche ) ) * exp( -max( ecart, 0.0 ) / mix( 0.07, 0.17, gauche ) ) * smoothstep( 0.55, 1.0, pR.y ) * ( 1.0 - smoothstep( 2.0, 2.28, pR.y ) );
+    totalEmissiveRadiance += jourR * mix( 0.35, 0.95, gauche ) * vec3( 0.092, 0.132, 0.19 );
   }`,
       );
     };
@@ -699,8 +704,8 @@ export function construireStructure(scene: THREE.Scene): Structure {
         const x = x0 + u * largeur + lerp(fuite[0], fuite[1], u) * v + Math.sin(v * 2.4 + graineRideau) * 0.004;
         // Derrière le bureau
         const dansX = smoothstep(x, BUREAU.x0 - 0.06, BUREAU.x0 + 0.01) * (1 - smoothstep(x, BUREAU.x1 - 0.01, BUREAU.x1 + 0.06));
-        // (le petit pan, au bout du plateau, garde ses plis dès 15 cm au-dessus)
-        const presse = dansX * (1 - smoothstep(y, BUREAU.y + (sousPlis ? 0.02 : 0.2), BUREAU.y + (sousPlis ? 0.3 : 0.85)));
+        // (le petit pan, au bout du plateau, revient en avant plus tôt)
+        const presse = dansX * (1 - smoothstep(y, BUREAU.y + (sousPlis ? 0.02 : 0.2), BUREAU.y + (sousPlis ? 0.7 : 0.85)));
         const sous = y < BUREAU.y ? (BUREAU.y - y) / BUREAU.y : 0;
         const centre = lerp(tringleZ, 0.014 + sous * 0.014, presse);
         const echelle = lerp(1, 0.25 + sous * 0.25, presse);
@@ -715,7 +720,7 @@ export function construireStructure(scene: THREE.Scene): Structure {
           ? (Math.sin(Math.PI * 2 * (sousPlis * u + 0.09 * Math.sin(v * 3.4 + 0.6))) * 0.0145 + Math.sin(Math.PI * 2 * (sousPlis * 1.83 * u + 0.12 * v) + 1.3) * 0.0055) *
             smoothstep(v, 0.015, 0.22) *
             Math.min(1, 4 * u, 6 * (1 - u)) *
-            lerp(1, 0.6, presse)
+            lerp(1, 0.95, presse)
           : 0;
         const casse = v > 0.9385 ? ((v - 0.9385) / 0.0615) ** 2 * 0.03 * (1 - presse * 0.6) : 0;
         // Contre le mur, sous l'appui (saillant de 18 mm) : le fond des plis s'aplatit au lieu de passer dans le mur
@@ -794,7 +799,7 @@ export function construireStructure(scene: THREE.Scene): Structure {
   // jusqu'à l'armoire.
   // Tour 17, depuis_porte et depuis_lit en pleine résolution : un œillet tous les 14 cm (8 à 9 avant), donc de larges
   // panneaux presque plats ; entre deux œillets, on voit tantôt la tringle, tantôt le tissu.
-  rideau(0.02, 0.33, 1, 0.036, 0.3, [0, -0.1], -1, null, 3.2);
+  rideau(0.02, 0.33, 1, 0.036, 0.3, [0, -0.065], -1, null, 3.2);
   // (les deux pans se chevauchent de 3 cm : bord à bord, leurs ondulations différentes laissaient une
   // colonne de petits jours par où passait la fenêtre, tour 8)
   rideau(0.84, 1.545, 2.5, 0.045, 1.1, [-0.11, 0], -1, "fin");

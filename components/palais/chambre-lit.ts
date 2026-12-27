@@ -1212,11 +1212,11 @@ function couetteSimulee(lit: THREE.Object3D) {
   // 0,12 ; vers_porte : 0,16 à 0,21), jamais sur la valeur seule : l'exposition des photos varie de 30 %.
   // Le rendu (tone mapping neutre) retire la même part aux trois couleurs dans les sombres : un bleu y sort bien plus
   // saturé que dans l'albédo. Presque neutre ici, bleu nuit à l'écran.
-  const m = tissu("#303237", { roughness: 0.92, sheen: 0.22, sheenRoughness: 0.3, sheenColor: new THREE.Color("#6b7183"), side: THREE.DoubleSide });
+  const m = tissu("#33343c", { roughness: 0.92, sheen: 0.22, sheenRoughness: 0.3, sheenColor: new THREE.Color("#6b7183"), side: THREE.DoubleSide });
   const plis = carteDesPlis(modele);
   habiller(modele, { couette: m });
   ombreCuite(m, 1.3401, 1.753);
-  plisser(m, plis, 1.3401, 1.753, 1, 1.1, "couette-percale");
+  plisser(m, plis, 1.3401, 1.753, 1.7, 0.4, "couette-percale");
   // Pas d'ombre portée sur la couette : celle de l'armoire la barrait d'une bande droite (tours 6 et 7).
   modele.traverse((x) => (x.receiveShadow = false));
   groupe.add(modele);
@@ -1229,11 +1229,11 @@ function oreillerSimule(scene: THREE.Scene) {
   const modele = enPlace("oreiller");
   if (!modele) return false;
   // Même coton que la couette, un peu plus sombre (vers_lit : 0,09 du mur ; vers_porte : 0,11)
-  const m = tissu("#2f3037", { roughness: 0.92, side: THREE.DoubleSide, sheen: 0.22, sheenRoughness: 0.35, sheenColor: new THREE.Color("#666b7b") });
+  const m = tissu("#313239", { roughness: 0.92, side: THREE.DoubleSide, sheen: 0.22, sheenRoughness: 0.35, sheenColor: new THREE.Color("#666b7b") });
   const plis = carteDesPlis(modele);
   habiller(modele, { taie: m });
   ombreCuite(m, 0.69, 0.47);
-  plisser(m, plis, 0.69, 0.47, 1, 1, "taie-percale");
+  plisser(m, plis, 0.69, 0.47, 1.5, 0.5, "taie-percale");
   modele.traverse((x) => (x.receiveShadow = false));
   objet(scene, "oreiller").add(modele);
   return true;
@@ -1508,9 +1508,8 @@ export function construireLit(scene: THREE.Scene, telephone: boolean) {
   // Profil d'alu sur le chant de la joue (la ligne claire de haut en bas sur depuis_porte), et ses deux vis
   // (alu mat : en plein métal, il renvoyait un bout de la pièce, et sortait vert d'eau sur vers_lit)
   pave(armoire, [xi - 0.006, xi + 0.001], [0.02, A.h - 0.045], [A.z1 - 0.021, A.z1 + 0.0015], mat("#e4e4e1", { metalness: 0.1, roughness: 0.38 }));
-  // (tour 18 : une bande gris bleu plate, juge B ; sur depuis_porte, un profil presque blanc, sa gorge et son ombre)
-  pave(armoire, [xi - 0.0064, xi - 0.0058], [0.02, A.h - 0.045], [A.z1 - 0.0125, A.z1 - 0.0113], mat("#8b8c8b", { roughness: 0.6 }), false);
-  pave(armoire, [xi - 0.0025, xi + 0.0008], [0.02, A.h - 0.045], [A.z1 - 0.0222, A.z1 - 0.021], mat("#6d6e6e", { roughness: 0.7 }), false);
+  // (tour 18 : une bande gris bleu plate, juge B ; sur depuis_porte, un profil presque blanc et sa gorge)
+  pave(armoire, [xi - 0.0066, xi - 0.0058], [0.02, A.h - 0.045], [A.z1 - 0.0135, A.z1 - 0.0095], mat("#bdbebc", { roughness: 0.6 }), false);
   for (const y of [0.735, 1.535]) cylindre(armoire, 0.0028, 0.0028, 0.0012, mat("#55565a", { roughness: 0.5, metalness: 0.5 }), [xi + 0.012, y, A.z1 + 0.0018], 10, [Math.PI / 2, 0, 0]);
   pave(armoire, [xi, A.x1], [A.h - 0.02, A.h], [A.z0, A.z1], dosClair(blancMeuble));
   pave(armoire, [A.x1 - 0.012, A.x1], [0, A.h], [A.z0, A.z1], dosClair(mat("#efeee9", { roughness: 0.6 })));
@@ -2058,7 +2057,7 @@ export function construireLit(scene: THREE.Scene, telephone: boolean) {
   const tricotCreme = carteNormales(256, reliefCotes, 7);
   // Côtes du pull noir dans la couleur (tour 18, les deux juges : un aplat noir sans côtes) : à la lumière du ciel, un
   // relief noir sur noir ne se voit pas ; sur depuis_porte, les crêtes sont gris foncé et les creux noirs
-  const couleurNoir = couleurMaille(256, reliefGrosseMaille, [10, 10, 10], [44, 43, 42], 0.36, 0.85);
+  const couleurNoir = couleurMaille(256, reliefGrosseMaille, [8, 8, 9], [47, 47, 49], 0.36, 0.86);
   const pullCreme = tissu("#e4dccb", { roughness: 0.96, side: THREE.DoubleSide, normalMap: tricotCreme, normalScale: new THREE.Vector2(0.4, 0.4), sheen: 0.5, sheenColor: new THREE.Color("#fff6e6") });
   // rentre : les manches tombent un peu devant le corps au lieu de pendre au bord
   type Habit = { x: number; dz?: number; m: THREE.Material; larg: number; long: number; ep: number; manche: number; brasLarg: number; graine: number; tuile: number; revers?: boolean; fin?: boolean; rentre?: number };
@@ -2565,7 +2564,19 @@ export function construireLit(scene: THREE.Scene, telephone: boolean) {
     maille(chevet, geo, new THREE.MeshStandardMaterial({ map: bois, vertexColors: true, roughness: 0.72, side: THREE.DoubleSide }), [0, 0, 0], undefined, false).userData.garder = true;
   }
   // Fond plus sombre, tablette au-dessus des tiroirs, traverse entre eux
-  uvMetres(pave(chevet, [C.x0 + ep - 0.003, C.x1 - ep + 0.003], [ep - 0.003, C.h - ep + 0.003], [zc1 - 0.012, zc1], fondBois, false));
+  {
+    // (coins arrondis comme le caisson : au carré, ils perçaient à l'arrière)
+    const f = new THREE.Shape();
+    const [xa, xb, ya, yb, rc] = [ep - 0.003, largC - ep + 0.003, ep - 0.003, C.h - ep + 0.003, 0.051];
+    f.moveTo(xa, ya);
+    f.lineTo(xb, ya);
+    f.lineTo(xb, yb - rc);
+    f.quadraticCurveTo(xb, yb, xb - rc, yb);
+    f.lineTo(xa + rc, yb);
+    f.quadraticCurveTo(xa, yb, xa, yb - rc);
+    f.closePath();
+    uvMetres(extrusion(chevet, f, 0.012, fondBois, [C.x0, 0, zc1 - 0.012])).castShadow = false;
+  }
   uvMetres(pave(chevet, [C.x0 + ep, C.x1 - ep], [yTab - 0.011, yTab], [zc0 + 0.004, zc1 - 0.012], boisHuile));
   // Derrière les tiroirs : le noir du caisson, qu'on voit dans leurs jours de 2 à 3 mm (tour 18 : ils touchent le cadre)
   pave(chevet, [C.x0 + ep, C.x1 - ep], [ep, yTab - 0.011], [zc0 + 0.018, zc0 + 0.03], mat("#17120e", { roughness: 1 }), false);
@@ -2581,7 +2592,7 @@ export function construireLit(scene: THREE.Scene, telephone: boolean) {
       c.needsUpdate = true;
       return c;
     };
-    const m = new THREE.MeshStandardMaterial({ map: rep(vannerie.couleur), normalMap: rep(vannerie.normales), normalScale: new THREE.Vector2(1.6, 1.6), roughnessMap: rep(vannerie.rugosite), roughness: 1, color: "#dcd5cd" });
+    const m = new THREE.MeshStandardMaterial({ map: rep(vannerie.couleur), normalMap: rep(vannerie.normales), normalScale: new THREE.Vector2(1.6, 1.6), roughnessMap: rep(vannerie.rugosite), roughness: 1, color: new THREE.Color(1.02, 0.88, 0.8) });
     arrondi(chevet, [C.x0 + ep + 0.0025, C.x1 - ep - 0.0025], [y0, y1], [zc0 + 0.002, zc0 + 0.02], 0.006, m);
   };
   tiroirTresse(0.1185, 0.2125);

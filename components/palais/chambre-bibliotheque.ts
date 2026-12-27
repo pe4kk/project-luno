@@ -446,7 +446,7 @@ export function construireBibliotheque(scene: THREE.Scene) {
           const k = cleLivre(l);
           const dec = (hasard(k + 5) - 0.5) * h * 0.025;
           const noir = 22 + Math.round(hasard(k + 6) * 8);
-          g.fillStyle = `rgb(${noir},${noir},${noir + 3})`;
+          g.fillStyle = `rgb(${noir + 3},${noir + 1},${noir - 2})`;
           g.fillRect(0, 0, w, h);
           g.filter = "blur(0.7px)";
           g.globalAlpha = 0.88;
@@ -499,7 +499,8 @@ export function construireBibliotheque(scene: THREE.Scene) {
             // Titre et auteur d'un dos trop sombre pour être lu sur les photos : des lettres devinées, aucun mot (tour 18)
             const k = cleLivre(l);
             g.fillStyle = encre;
-            for (const [y0, y1, taille, a] of [[0.2, 0.62, 0.42, 0.8], [0.68, 0.84, 0.24, 0.55]]) {
+            g.filter = "blur(0.6px)";
+            for (const [y0, y1, taille, a] of [[0.24, 0.6, 0.24, 0.6], [0.68, 0.82, 0.15, 0.45]]) {
               g.globalAlpha = a;
               const large = w * taille;
               for (let y = y0 * h, n = 0; y < y1 * h; n++) {
@@ -513,6 +514,7 @@ export function construireBibliotheque(scene: THREE.Scene) {
                 y += lettre;
               }
             }
+            g.filter = "none";
             g.globalAlpha = 1;
           }
         }
@@ -2843,9 +2845,9 @@ export function construireBibliotheque(scene: THREE.Scene) {
   rangee(cherub, 2.404, 2.15, yBas, 0.195, [
     // Tomes un peu inégaux (épaisseur, hauteur ±2 mm), alignés
     ...titresCherub.slice(0, 6).map((c, i): Livre => ({ ep: 0.0174 + ((i * 7) % 4) * 0.0006, h: 0.178 + (((i * 3) % 5) - 2) * 0.001, fond: "#121214", texte: sousTitres[i], encre: c, haut: String(i + 1), style: "cherub", prof: 0.11, rayon: 0.0022, seg: 2, sorti: -0.0015 * i })),
-    { ep: 0.0145, h: 0.177, fond: "#17161a", encre: "#a9a8a2", illisible: true, prof: 0.11, sorti: -0.006 },
-    { ep: 0.0205, h: 0.192, fond: "#16161b", texte: "LA VOIE LACTÉE", encre: "#d9d6d2", style: "serif", prof: 0.14, sorti: -0.004 },
-    { ep: 0.0275, h: 0.187, fond: "#121317", encre: "#8a8b90", illisible: true, prof: 0.13, sorti: -0.008 },
+    { ep: 0.0145, h: 0.177, fond: "#1c1a16", encre: "#a9a8a2", illisible: true, prof: 0.11, sorti: -0.006 },
+    { ep: 0.0205, h: 0.192, fond: "#1c1a17", texte: "LA VOIE LACTÉE", encre: "#d9d6d2", style: "serif", prof: 0.14, sorti: -0.004 },
+    { ep: 0.0275, h: 0.187, fond: "#191714", encre: "#8a8b90", illisible: true, prof: 0.13, sorti: -0.008 },
     { ep: 0.0088, h: 0.186, fond: "#b9ab7e", encre: "#5a5038", prof: 0.12, sorti: -0.014 },
     { ep: 0.0205, h: 0.18, fond: "#221a17", encre: "#b9b2a4", illisible: true, prof: 0.11, sorti: -0.015 },
     { ep: 0.021, h: 0.176, fond: "#1b1519", encre: "#c9c4bb", illisible: true, prof: 0.11, sorti: -0.016 },
@@ -3097,8 +3099,23 @@ export function construireBibliotheque(scene: THREE.Scene) {
   }, false);
   // Plastique noir propre, deux ou trois rayures très fines
   const couleurJeton = texture(256, 256, (g, l, h) => {
-    g.fillStyle = "#303236";
+    g.fillStyle = "#373532";
     g.fillRect(0, 0, l, h);
+    // Reliefs blanchis par l'usage : cercles et branches un peu plus clairs (boites, tour 18)
+    g.strokeStyle = "rgba(168,166,160,0.3)";
+    g.lineWidth = 3;
+    for (const k of [0.39, 0.43, 0.185, 0.0375]) {
+      g.beginPath();
+      g.arc(l / 2, h / 2, l * k, 0, Math.PI * 2);
+      g.stroke();
+    }
+    for (let k = 0; k < 3; k++) {
+      const a = (k * 2 * Math.PI) / 3 + 0.5;
+      g.beginPath();
+      g.moveTo(l / 2 + Math.cos(a) * l * 0.075, h / 2 + Math.sin(a) * l * 0.075);
+      g.lineTo(l / 2 + Math.cos(a) * l * 0.37, h / 2 + Math.sin(a) * l * 0.37);
+      g.stroke();
+    }
     g.strokeStyle = "rgba(190,190,186,0.08)";
     g.lineWidth = 1;
     for (let k = 0; k < 3; k++) {
@@ -3149,7 +3166,7 @@ export function construireBibliotheque(scene: THREE.Scene) {
   const atlasDes = new Atlas(512, 256);
   const marbrer = (g: CanvasRenderingContext2D, w: number, h: number) => {
     // Turquoise marbré plus soutenu (boites : dés vert d'eau sombre, veinés de clair)
-    g.fillStyle = "#5fa59a";
+    g.fillStyle = "#64a097";
     g.fillRect(0, 0, w, h);
     for (let k = 0; k < 11; k++) {
       g.strokeStyle = `rgba(${choix(["44,108,102", "44,108,102", "184,222,214", "82,142,134"])},${entre(0.3, 0.7)})`;
@@ -3233,7 +3250,7 @@ export function construireBibliotheque(scene: THREE.Scene) {
   });
   // Sachet zip autour du tas (tour 17, juges A et B : plus de dôme, film à 5 %, reflets blancs étroits) : 7,8 × 10,8 cm
   // (depuis_porte), les dés au bout côté porte, le reste vide et froissé côté fenêtre, où passe la fermeture.
-  // Le film ne se voit que par ses facettes (maillage grossier, chacune son éclat), huit reflets blancs et ses soudures.
+  // Tour 18 : film un peu laiteux, froissé en pans, qui se voit par ses plis blanchis, huit reflets et ses soudures.
   {
     // (trois tirages gardés : la suite du hasard des objets suivants ne bouge pas)
     alea();
@@ -3261,7 +3278,7 @@ export function construireBibliotheque(scene: THREE.Scene) {
     const [nx, nz] = [30, 42];
     // Plis du film (tour 18) : arêtes entre cellules irrégulières (Voronoï), comme un plastique froissé puis relâché.
     // 1 sur l'arête, 0 à 3 mm d'elle ; `pan` : cellule, pour donner à chaque pan sa pente.
-    const cellules = Array.from({ length: 30 }, (_, k) => ({ x: (hache(k, 3) - 0.5) * lx * 1.1, z: (hache(k, 17) - 0.5) * lz * 1.1, a: hache(k, 29) - 0.5, b: hache(k, 41) - 0.5 }));
+    const cellules = Array.from({ length: 19 }, (_, k) => ({ x: (hache(k, 3) - 0.5) * lx * 1.1, z: (hache(k, 17) - 0.5) * lz * 1.1, a: hache(k, 29) - 0.5, b: hache(k, 41) - 0.5 }));
     const pliEn = (x: number, z: number) => {
       const d = cellules.map((c, k) => ({ k, d: Math.hypot(x - c.x, (z - c.z) * 0.8) })).sort((p, q) => p.d - q.d);
       const c = cellules[d[0].k];
@@ -3297,7 +3314,7 @@ export function construireBibliotheque(scene: THREE.Scene) {
     // Le film se voit par ses plis : l'arête blanchit (plastique marqué), le pan reste presque invisible (transparence en
     // couleur de sommet)
     const voile = new Float32Array(p.count * 4);
-    for (let k = 0; k < p.count; k++) voile.set([1, 1, 1, 0.55 + 2.6 * Math.pow(aretes[k], 1.6)], k * 4);
+    for (let k = 0; k < p.count; k++) voile.set([1, 1, 1, 0.8 + 1.9 * Math.pow(aretes[k], 1.6)], k * 4);
     plan.setAttribute("color", new THREE.BufferAttribute(voile, 4));
     const geoSac = plan.toNonIndexed();
     geoSac.computeVertexNormals();
@@ -3660,9 +3677,9 @@ export function construireBibliotheque(scene: THREE.Scene) {
   // Terre cuite poudrée : voile clair en rasant (sheen), aucune brillance
   const potMat = new THREE.MeshPhysicalMaterial({ map: terreCuite, roughness: 0.96, bumpMap: grainPot, bumpScale: 0.3, sheen: 0.08, sheenRoughness: 0.85, sheenColor: new THREE.Color("#d9c2b6") });
   // Plus foncée et plus brune (juges A et B : × 0,65)
-  // (tour 17, sous la lumière calculée : il sortait vieux rose ; vert et bleu baissés, rouge / bleu mesuré sur vers_lit)
-  potMat.color.setRGB(0.68, 0.53, 0.42);
-  // Plancher de lumière : jamais moins de 45 % de ce que reçoit la planche à cet endroit (0,42 : mesuré par __palais)
+  // (tour 18, mesuré sur depuis_porte et biblio_gone : brun rouge, pas orange)
+  potMat.color.setRGB(0.62, 0.54, 0.6);
+  // Plancher de lumière : côté mur, les points de mesure tombent dans le mur et donnent du noir (croissants du juge A)
   const potClair = <M extends THREE.Material>(m: M) => {
     const avant = m.onBeforeCompile;
     m.onBeforeCompile = (sh, rendu) => {
@@ -3724,7 +3741,7 @@ export function construireBibliotheque(scene: THREE.Scene) {
       [0.078, 0.0068],
       [0.0001, 0.0068],
     ];
-    maille(plante, new THREE.LatheGeometry(sProfil.map(([r, y]) => new THREE.Vector2(r, y)), 48), potClair(mat("#966e61", { roughness: 1 }).clone()), [px, yh, pz]);
+    maille(plante, new THREE.LatheGeometry(sProfil.map(([r, y]) => new THREE.Vector2(r, y)), 48), potClair(mat("#8e6b66", { roughness: 1 }).clone()), [px, yh, pz]);
     // Terre, un peu sous le bord
     const terre = new THREE.CircleGeometry(0.0762, 24);
     terre.rotateX(-Math.PI / 2);
@@ -4030,31 +4047,25 @@ export function construireBibliotheque(scene: THREE.Scene) {
   }
   // Quatre montants carrés aux coins, à l'intérieur
   for (const x of [cx[0] + el, cx[1] - el - 0.022]) for (const z of [cz[0] + el, cz[1] - el - 0.022]) latteC([x, x + 0.022], [0.0, 0.262], [z, z + 0.022], sapinBout, false);
-  // Lattes de la face (vers la pièce) : loin de la fenêtre, le parquet les éclaire en orangé ; bleu relevé pour rester
-  // dans le brun du pin (tour 18), et deux teintes voisines d'une latte à l'autre
+  // Lattes de la face (vers la pièce) : pin brun peu saturé, la même teinte pour les trois, mesurée sur pc_caisse
+  // (tour 18 ; un bleu plus relevé les rendait mauves sous la lumière calculée)
   const latteFace = (k: number, m: THREE.Material) => {
     const f = (m as THREE.MeshStandardMaterial).clone();
-    f.color.b *= 1.8;
-    f.color.g *= 1.04;
-    f.color.multiplyScalar([1, 0.95, 1.04][k]);
-    return lumiereRecue(f, 1, 0.55);
+    f.color.multiplyScalar([0.79, 0.75, 0.77][k]);
+    f.color.g *= 0.95;
+    f.color.b *= 0.95;
+    return lumiereRecue(f, 1.04, 0.82);
   };
   // Trois lattes de 8 cm par côté, jours de 1 cm où l'on voit les cahiers (pc_caisse) ; chacune un peu
-  // décalée (assemblage à la main). Une latte d'une autre planche, plus foncée et plus rousse. Les petits côtés vont
+  // décalée (assemblage à la main). Les petits côtés vont
   // d'un bout à l'autre et montent 4 mm plus haut : de la pièce, on voit leur bois de bout au coin (pc_caisse).
-  const latteFoncee = (() => {
-    const m = latte(10).clone();
-    // 10 à 15 % plus foncée, un peu plus rousse
-    m.color.multiply(new THREE.Color("#e6d6c0"));
-    return m;
-  })();
   for (let k = 0; k < 3; k++) {
     const y0 = 0.004 + k * 0.0922 + entre(-0.001, 0.001);
     const y1 = y0 + 0.081 + entre(-0.0008, 0.0008);
     latteC(cx, [y0 + 0.004, y1 + 0.004], [cz[0] + entre(-0.0008, 0.0004), cz[0] + el], latte(k));
     latteC(cx, [y0 + 0.004, y1 + 0.004], [cz[1] - el, cz[1] + entre(-0.0004, 0.0008)], latte(k + 3));
     latteC([cx[0] + entre(-0.0008, 0.0004), cx[0] + el], [y0, y1], [cz[0] + el, cz[1] - el], latte(k + 6));
-    latteC([cx[1] - el, cx[1] + entre(-0.0004, 0.0008)], [y0, y1], [cz[0] + el, cz[1] - el], latteFace(k, k === 1 ? latteFoncee : latte(k + 9)));
+    latteC([cx[1] - el, cx[1] + entre(-0.0004, 0.0008)], [y0, y1], [cz[0] + el, cz[1] - el], latteFace(k, latte(k + 9)));
   }
   // Cahiers et livres (tour 17, relevés un par un sur pc_caisse, de la porte vers la fenêtre) : debout, le haut penché de
   // 12 à 15° vers la fenêtre, tournés de quelques degrés, les cahiers souples bombés ; ils dépassent de la caisse de 0 à
@@ -4230,8 +4241,8 @@ export function construireBibliotheque(scene: THREE.Scene) {
       g.fillRect(x, 0, 3, h);
     }
   });
-  // (tour 18 : la lumière qu'il reçoit derrière la caisse, renvoyée par le parquet, à demi désaturée : il sortait orange vu du bas)
-  const kraft = lumiereRecue(new THREE.MeshStandardMaterial({ map: texKraft, color: new THREE.Color(0.97, 0.97, 1.12), roughness: 0.92 }), 1, 0.45);
+  // (tour 18 : la lumière qu'il reçoit derrière la caisse, renvoyée par le parquet, désaturée d'un cinquième : il sortait orange vu du bas)
+  const kraft = lumiereRecue(new THREE.MeshStandardMaterial({ map: texKraft, color: new THREE.Color(1.14, 1.1, 0.95), roughness: 0.92 }), 1, 0.8);
   // Étiquette d'expédition (pc_caisse de près) : code-barres et lignes à gauche, cadre rouge au tampon à droite, trait noir
   const etiquetteC = texture(160, 128, (g, l, h) => {
     g.fillStyle = "#e9e7e2";
@@ -4270,7 +4281,7 @@ export function construireBibliotheque(scene: THREE.Scene) {
       [1.374, 0.009],
       [1.356, 0.004],
     ];
-    const tranche = lumiereRecue(mat("#b99a68", { roughness: 0.95 }).clone(), 1, 0.45);
+    const tranche = lumiereRecue(mat("#b99a68", { roughness: 0.95 }).clone(), 1.08, 0.8);
     for (let k = 0; k < plis.length - 1; k++) {
       const [z0, x0] = plis[k];
       const [z1, x1] = plis[k + 1];
@@ -4399,7 +4410,7 @@ export function construireBibliotheque(scene: THREE.Scene) {
   };
   // (tour 18 : toile × 0,6 et sheen 0,22 ; vue de la porte, en rasant, elle sortait gris clair au lieu d'anthracite)
   // (sheen 0,5 au tour 15 : sur biblio_gone, le suédé a un reflet doux plus clair vers le haut ; à 0,3, une dalle égale)
-  const faceM = new THREE.MeshPhysicalMaterial({ map: avecPhoto(faceVx, "vault-face-hd"), color: new THREE.Color(0.6, 0.6, 0.6), roughness: 0.9, normalMap: serge, normalScale: new THREE.Vector2(0.3, 0.3), sheen: 0.22, sheenColor: new THREE.Color("#a3a8b0"), sheenRoughness: 0.6 });
+  const faceM = new THREE.MeshPhysicalMaterial({ map: avecPhoto(faceVx, "vault-face-hd"), color: new THREE.Color(0.64, 0.62, 0.59), roughness: 0.9, normalMap: serge, normalScale: new THREE.Vector2(0.3, 0.3), sheen: 0.22, sheenColor: new THREE.Color("#a3a8b0"), sheenRoughness: 0.6 });
   // Reflet doux plus clair vers le haut (biblio_gone : 0,49 du mur en haut de la face, 0,45 au milieu, plus sombre vers
   // le bas) ; la photo de la face a perdu ses grandes taches (tour 12) et la lumière de la pièce ne le donne pas
   faceM.onBeforeCompile = (sh) => {
@@ -4425,7 +4436,7 @@ export function construireBibliotheque(scene: THREE.Scene) {
   // Dents dessinées aussi en couleur (tour 15) : en relief seul, à 2,5 mm, elles faisaient moins d'un pixel ; à 5 mm
   // et plus claires que le creux, la fermeture se lit
   // (rugosité 0,8 au tour 16 : le ruban est en textile, juge A)
-  const railZip = mat("#5a606b", { map: dents, roughness: 0.8, bumpMap: dents, bumpScale: 1.5 });
+  const railZip = mat("#5a5a5b", { map: dents, roughness: 0.8, bumpMap: dents, bumpScale: 1.5 });
   // Tour 17 : sur biblio_gone, vers_porte, depuis_porte et depuis_lit, la Vault X est posée à plat en haut d'une
   // pile, sur la planche du bas, entre la caisse et le montant de l'étagère du milieu (mesures sur les photos calées :
   // coins du dessus à (0,378 ; 0,455 ; 1,925) et (0,363 ; 0,453 ; 1,697), tranche de 3,5 cm, elle dépasse de la
@@ -4543,9 +4554,9 @@ export function construireBibliotheque(scene: THREE.Scene) {
     const c: Contour = { x0: xM, x1: xA, z0, z1, r: [0.025, 0.025, 0.005, 0.005] };
     const sergeM = serge.clone();
     sergeM.repeat.set(78, 78);
-    const coque = new THREE.MeshPhysicalMaterial({ color: "#34363b", roughness: 0.88, normalMap: sergeM, normalScale: new THREE.Vector2(0.3, 0.3), sheen: 0.2, sheenColor: new THREE.Color("#80848d"), sheenRoughness: 0.7 });
-    const noirZip = mat("#141518", { roughness: 0.8 });
-    const passepoil = mat("#17181a", { roughness: 0.6 });
+    const coque = new THREE.MeshPhysicalMaterial({ color: "#373633", roughness: 0.88, normalMap: sergeM, normalScale: new THREE.Vector2(0.3, 0.3), sheen: 0.2, sheenColor: new THREE.Color("#80848d"), sheenRoughness: 0.7 });
+    const noirZip = mat("#191816", { roughness: 0.8 });
+    const passepoil = mat("#1b1a18", { roughness: 0.6 });
     const H = 0.0335;
     plaque(vx, c, 0, 0.0042, coque, 0.0014);
     plaque(vx, c, H - 0.0042, H, coque, 0.0014);
@@ -4659,7 +4670,7 @@ export function construireBibliotheque(scene: THREE.Scene) {
       const ombre = new THREE.MeshBasicMaterial({
         color: "#000000",
         transparent: true,
-        opacity: 0.42,
+        opacity: 0.14,
         depthWrite: false,
         alphaMap: texture(256, 330, (g, W, H) => {
           g.fillStyle = "#000";
@@ -4799,7 +4810,7 @@ export function construireBibliotheque(scene: THREE.Scene) {
         m.metalness = 0;
         m.roughnessMap = null;
         m.roughness = 0.4;
-        m.color.setRGB(1.3, 1.22, 1.3);
+        m.color.setRGB(2.1, 2.03, 1.8);
       } else {
         // Barre chromée satinée par l'usage, pas un miroir
         m.roughness = 0.5;
@@ -4833,7 +4844,7 @@ export function construireBibliotheque(scene: THREE.Scene) {
       geo.addGroup(0, barre.length, 0);
       geo.addGroup(barre.length, ecrou.length, 1);
       m.geometry = geo;
-      m.material = [m.material, new THREE.MeshStandardMaterial({ name: "ecrou", color: "#141415", roughness: 0.32, metalness: 0 })];
+      m.material = [m.material, new THREE.MeshStandardMaterial({ name: "ecrou", color: "#272624", roughness: 0.28, metalness: 0 })];
     });
     halteres.add(h);
     // Taille au sommet près : la boîte du glb, trop large, donnait des disques de 13 cm au lieu de 17,4 (vers_porte)
