@@ -20,7 +20,7 @@ export function poserElastiques(scene: THREE.Object3D) {
   for (const o of [...groupe.children]) if ((o as THREE.Mesh).isMesh) groupe.remove(o);
   const matieres: Record<string, THREE.Material> = {
     // (couleurs relevées sur vp_elast ; plus claires au tour 7 : le vert sortait à 40 % sous la photo)
-    rose: latex("#e39aa1"),
+    rose: latex("#e07a72"),
     vert: latex("#a3dcb9"),
     violet: latex("#a898d2"),
     // (noir chaud un peu relevé : à #232428, il sortait d'un noir absolu, 2, 2, 4 contre 14, 10, 9 sur vp_elast)

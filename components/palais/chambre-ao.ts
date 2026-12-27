@@ -6,6 +6,8 @@ import { PIECE } from "./outils";
 import type { MurInfo } from "./chambre-structure";
 
 const PPM = 170; // pixels par mètre
+/** Position du projecteur « jour » de Visite3D.tsx (au-dessus de la fenêtre, dehors) : à garder égales. */
+const SPOT_JOUR = new THREE.Vector3(0.685, 3.28, -1.5);
 
 /** Ce qui ne fait pas d'ombre sur le mur : posé contre un autre meuble, ou dans le mur lui-même. */
 const SANS_OMBRE_MURALE = new Set(["porte", "fenetre", "prises", "interrupteur", "rideaux", "oreiller", "suspension"]);
@@ -53,6 +55,20 @@ function tacheSansCumul(g: CanvasRenderingContext2D, x: number, y: number, l: nu
   g.restore();
 }
 
+/** Disque flou (en mètres) : la tache ronde sous un pied. */
+function disque(g: CanvasRenderingContext2D, x: number, y: number, r: number, flou: number, force: number) {
+  const decal = 100000;
+  g.save();
+  g.shadowColor = `rgba(0,0,0,${force})`;
+  g.shadowBlur = flou * PPM;
+  g.shadowOffsetX = decal;
+  g.fillStyle = "#000";
+  g.beginPath();
+  g.arc(x * PPM - decal, y * PPM, r * PPM, 0, Math.PI * 2);
+  g.fill();
+  g.restore();
+}
+
 function degrade(g: CanvasRenderingContext2D, x0: number, y0: number, x1: number, y1: number, force: number, rect: [number, number, number, number]) {
   const d = g.createLinearGradient(x0 * PPM, y0 * PPM, x1 * PPM, y1 * PPM);
   d.addColorStop(0, `rgba(0,0,0,${force})`);
@@ -69,7 +85,25 @@ function enTexture(c: HTMLCanvasElement) {
   return t;
 }
 
-type Boite = { b: THREE.Box3; id: string };
+type Boite = { b: THREE.Box3; id: string; m?: THREE.Mesh };
+
+/**
+ * Emprise au sol d'une pièce : la boîte de ses seuls sommets à moins de 2 cm du sol. Un pied penché (tréteau) ne touche
+ * le sol que par son bout : la boîte entière dessinait une bande d'ombre sous toute sa longueur, et rien de plus sombre
+ * sous le patin (juge A, tours 13 et 14).
+ */
+function empriseAuSol(m: THREE.Mesh, b: THREE.Box3) {
+  const pos = m.geometry.getAttribute("position");
+  if (!pos) return b;
+  const e = new THREE.Box3();
+  const v = new THREE.Vector3();
+  const seuil = b.min.y + 0.02;
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld);
+    if (v.y <= seuil) e.expandByPoint(v);
+  }
+  return e.isEmpty() ? b : e;
+}
 
 export function cuireOmbres(scene: THREE.Scene, sol: THREE.Mesh, plafond: THREE.Mesh, murs: MurInfo[]) {
   const { l, p, h } = PIECE;
@@ -87,7 +121,7 @@ export function cuireOmbres(scene: THREE.Scene, sol: THREE.Mesh, plafond: THREE.
       if (!m.isMesh || !m.castShadow || m.userData.sansContact) return;
       const mat = m.material as THREE.Material;
       if (mat.transparent) return;
-      pieces.push({ b: new THREE.Box3().setFromObject(m), id });
+      pieces.push({ b: new THREE.Box3().setFromObject(m), id, m });
     });
   }
 
@@ -106,18 +140,35 @@ export function cuireOmbres(scene: THREE.Scene, sol: THREE.Mesh, plafond: THREE.
       if (haut < 0.25) continue;
       tache(g, b.min.x, b.min.z, b.max.x - b.min.x, b.max.z - b.min.z, 0.09, haut > 1.5 ? 0.55 : 0.3);
     }
+    // Un pied fin et haut (chaise, tréteau) : tache nette au contact, et ombre douce allongée de 12 cm vers la porte,
+    // à l'opposé de la fenêtre (depuis_porte : chaque pied de la chaise pose une petite tache sombre et une ombre
+    // allongée ; juge A, tour 14). Le sol applique ces ombres aussi à la lumière directe, à 0,6.
+    // Pied d'un meuble dans la lumière directe du sol (juge A, tour 14 : chaque pied de la chaise pose sur depuis_porte
+    // une petite tache sombre et une ombre douce allongée, à l'opposé de la fenêtre) : disque flou qui déborde du pied,
+    // puis une traînée de 13 cm vers la porte.
+    const pied = (x: number, z: number, r: number, marge = r * 0.15) => {
+      disque(g, x, z, r + marge, 0.012, 1);
+      tache(g, x - r * 0.8, z - r * 0.3, 1.6 * r, 0.13, 0.03, 0.5);
+    };
     // Contact de chaque pièce qui touche le sol
-    for (const { b, id } of pieces) {
-      if (b.min.y > 0.03 || id === "porte" || id === "rideaux") continue;
+    for (const { b: boite, id, m } of pieces) {
+      // (la butée de porte, posée au sol, garde son ombre de contact)
+      if (boite.min.y > 0.03 || (id === "porte" && !m?.userData.auSol) || id === "rideaux") continue;
+      const b = m ? empriseAuSol(m, boite) : boite;
       const lx = b.max.x - b.min.x;
       const lz = b.max.z - b.min.z;
-      const haut = Math.min(0.6, b.max.y - b.min.y);
+      const haut = Math.min(0.6, boite.max.y - boite.min.y);
+      if (haut > 0.3 && Math.max(lx, lz) < 0.07) {
+        // (pieds des tréteaux : une emprise rectangulaire, dont le disque doit déborder franchement)
+        pied((b.min.x + b.max.x) / 2, (b.min.z + b.max.z) / 2, Math.max(lx, lz) / 2, 0.016);
+        continue;
+      }
       const flou = THREE.MathUtils.clamp(Math.min(lx, lz) * 0.35 + 0.012, 0.012, 0.06);
       tache(g, b.min.x, b.min.z, lx, lz, flou, 0.25 + haut * 0.6);
     }
     // Points de contact donnés par l'objet (pieds d'un modèle fondu en un seul maillage)
     for (const groupe of scene.children)
-      for (const [x, z] of (groupe.userData.contacts as [number, number][] | undefined) ?? []) tache(g, x - 0.02, z - 0.02, 0.04, 0.04, 0.03, 0.85);
+      for (const [x, z] of (groupe.userData.contacts as [number, number][] | undefined) ?? []) pied(x, z, 0.019);
     const ao = enTexture(c);
     const m = sol.material as THREE.MeshStandardMaterial;
     m.aoMap = ao;
@@ -231,6 +282,58 @@ export function cuireOmbres(scene: THREE.Scene, sol: THREE.Mesh, plafond: THREE.
           // Feuillage : tache ronde et floue de 25 cm ; pot : plus nette, en bas
           tacheSansCumul(gPortee, s0, h - b.max.y + 0.02, s1 - s0, (b.max.y - b.min.y) * 0.6, 0.12, 0.3);
           tacheSansCumul(gPortee, s0 + (s1 - s0) * 0.2, h - b.min.y - 0.14, (s1 - s0) * 0.6, 0.14, 0.05, 0.28);
+          portees++;
+        }
+      }
+    }
+    // Bord vertical de l'ombre de l'armoire sur le mur du lit : la carte d'ombre du projecteur le dessine net
+    // (de 0,95 à 1 du mur en 3 cm, yeux-vers-lit), alors que sous un ciel couvert il se fond sur 30 à 40 cm.
+    // Côté éclairé, le mur est un peu assombri au ras du bord, puis de moins en moins sur 40 cm : la marche
+    // devient une pente. Le bord se calcule comme l'ombre : les pièces de l'armoire qui portent ombre (le
+    // miroir n'en porte pas), vues du projecteur ; on garde le grand panneau debout qui la pousse le plus loin vers
+    // la porte (le rail du haut, plus avancé, ne fait qu'un trait).
+    if (n.x < 0) {
+      let zBord = -Infinity;
+      let yHaut = 0;
+      for (const { b, id } of pieces) {
+        if (id !== "armoire" || b.min.x <= SPOT_JOUR.x + 0.1 || b.max.y - b.min.y < 1) continue;
+        const t = (l - SPOT_JOUR.x) / (b.min.x - SPOT_JOUR.x);
+        const z = SPOT_JOUR.z + (b.max.z - SPOT_JOUR.z) * t;
+        if (z > zBord) {
+          zBord = z;
+          // Haut de l'ombre : l'arête du dessus, projetée de même
+          yHaut = SPOT_JOUR.y + (b.max.y - SPOT_JOUR.y) * t;
+        }
+      }
+      if (zBord > 0 && zBord < p && yHaut > 0.2) {
+        const s = mur.abscisse(new THREE.Vector3(l, 0, zBord));
+        const sens = Math.sign(mur.abscisse(new THREE.Vector3(l, 0, zBord + 0.1)) - s);
+        {
+          // (de 6,5 cm avant le bord, dans la pénombre de la carte d'ombre, à 40 cm après ; commencé plus tard, il
+          // laissait un liseré clair au bout de la pénombre)
+          const d = gPortee.createLinearGradient((s - sens * 0.065) * PPM, 0, (s + sens * 0.4) * PPM, 0);
+          const k = (v: number) => `rgb(${Math.round(255 * v)},${Math.round(255 * v)},${Math.round(255 * v)})`;
+          d.addColorStop(0, k(1));
+          d.addColorStop(0.15, k(0.955));
+          d.addColorStop(0.22, k(0.948));
+          d.addColorStop(0.5, k(0.972));
+          d.addColorStop(1, k(1));
+          // (fondu en haut, là où l'ombre s'arrête)
+          const bande = document.createElement("canvas");
+          bande.width = cPortee.width;
+          bande.height = cPortee.height;
+          const gb = bande.getContext("2d")!;
+          gb.fillStyle = d;
+          gb.fillRect(0, 0, bande.width, bande.height);
+          const fondu = gb.createLinearGradient(0, (h - yHaut - 0.15) * PPM, 0, (h - yHaut + 0.15) * PPM);
+          fondu.addColorStop(0, "rgba(255,255,255,1)");
+          fondu.addColorStop(1, "rgba(255,255,255,0)");
+          gb.fillStyle = fondu;
+          gb.fillRect(0, 0, bande.width, (h - yHaut + 0.15) * PPM);
+          gPortee.save();
+          gPortee.globalCompositeOperation = "darken";
+          gPortee.drawImage(bande, 0, 0);
+          gPortee.restore();
           portees++;
         }
       }

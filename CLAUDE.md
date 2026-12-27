@@ -875,7 +875,7 @@ fiches de révision ; le slider règle la longueur de la fiche.
     nom de matériau (`habiller()` de `chambre-lit.ts`) ; sans le fichier, la nappe calculée reste. Scripts dans le dossier de travail
     (`agents/blender/`), pas dans le dépôt. Tour 5 (chambre rangée) : couette du lit fait et oreiller entier dans sa taie
     **dessinés** dans Blender (la simulation froissait le coin ou donnait une taie vide), élastiques enroulés et sac
-    (`chambre-simules.ts`, qui retire les tracés dessinés du groupe `elastiques`), chiffon plié de la BD. Deux mécanismes de
+    (`chambre-simules.ts`, qui retire les tracés dessinés du groupe `elastiques`) ; le chiffon de la BD est fait dans le code depuis le tour 15. Deux mécanismes de
     `Visite3D.tsx` : `materiau.userData.refletLocal = [x, y, z]` (caméra cube en ce point : laque de la bibliothèque, parquet
     vu au ras du sol) et `objet.userData.horsCuisson` (caché pendant la cuisson ; une lumière est éteinte, pas cachée, sinon tout
     recompile) pour les lueurs du PC. Ciel couvert gris (un ciel bleu teintait rideaux et couette par les sondes) ; projecteur
@@ -914,6 +914,11 @@ fiches de révision ; le slider règle la longueur de la fiche.
     compte encore deux fois : corrigé au tour 15, pile à 0,60). Outils de développement `__palais.quoi(x, y)` (ce qui est sous un point de l'image) et
     `__palais.regler(x, y, { … })` (essai d'un matériau en direct). `SPOT_JOUR` de `chambre-ao.ts` recopie la place du
     projecteur `jour` de `Visite3D.tsx` (bord d'ombre de l'armoire peint sur le mur) : changer les deux ensemble.
+    **Tour 15** : parquet en lames d'environ 18 cm (le scan Poly Haven posé sur 2,4 m), joints longs repérés dans la texture
+    et joints de bout dans le shader (`lamesDuParquet()` : morceaux de 1 à 1,5 m décalés, teinte et veinage par morceau) ;
+    couette refaite dans Blender (garnie, plis obliques, trois drapés, arrêtée avant le pied) ; trousse en modèle Blender
+    (`trousse` de `NOS_MODELES`) ; ombre des tiroirs selon la profondeur (`ombreTiroir()`) ; boîtes de cartes sans double
+    comptage de la lumière rebondie, éclat propre à chaque figure (`flash` dans `FEUILLES`).
     **Interface (critique de design du 2026-12-27)** : fiche d'un objet « Objet N sur 50 » avec Précédent / Suivant (le
     parcours se fait dans l'ordre), Échap la ferme ; sur téléphone la fiche prend toute la largeur, donc l'image remonte de
     la moitié de ce qu'elle cache (`setViewOffset`, ref `couvert` mesurée sur la fiche, glissé dans la boucle) et la caméra

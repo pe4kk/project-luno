@@ -82,10 +82,12 @@ export function construireStructure(scene: THREE.Scene): Structure {
   const laque = mat("#f6f5f2", { roughness: 0.35 });
 
   // ——— Sol ———
-  // Chêne verni satiné : reflet doux de la fenêtre. Matière scannée (vrai chêne, lames de
-  // 17 cm, carreau de 1,2 m tourné pour que les lames aillent vers la fenêtre), sinon le
-  // parquet dessiné par le code.
-  const rep: [number, number] = [p / 1.2, l / 1.2];
+  // Chêne verni satiné : reflet doux de la fenêtre. Matière scannée (vrai chêne, carreau tourné pour que les
+  // lames aillent vers la fenêtre), sinon le parquet dessiné par le code.
+  // Tour 15 : le scan (« Oak Wood Planks », 1,2 m) a 13 lames de 7,5 à 10,5 cm ; les lames de la chambre en font
+  // environ 18 (depuis_porte : deux lames et demie entre les pieds avant de la chaise, 45 cm). Carreau posé sur
+  // 2,4 m. Joints de bout, teinte et veinage par morceau de lame : voir `lamesDuParquet`.
+  const rep: [number, number] = [p / TUILE_PARQUET, l / TUILE_PARQUET];
   const chene = cheneDesature(rep);
   let solMat: THREE.MeshPhysicalMaterial;
   if (chene) {
@@ -104,7 +106,11 @@ export function construireStructure(scene: THREE.Scene): Structure {
       // reflet de la fenêtre au sol, alors qu'il fait une grande tache claire sur depuis_porte)
       // (0,08 et vitre × 10 au tour 13 : la traînée claire de la vitre manquait encore devant la chaise, juge B)
       // (0,14 au tour 14 : à 0,08, la vitre faisait un rectangle à bords droits sous la chaise, juge A tour 13)
-      clearcoatRoughness: 0.14,
+      // (0,2 au tour 15 : à 0,14, la bande claire de la vitre sous la chaise montait de 22 niveaux en 12 px, juge A)
+      clearcoatRoughness: 0.2,
+      // Reflet du bois teinté miel (blanc, la fenêtre reflétée grisait le sol devant la chaise : bleu / rouge 0,60
+      // contre 0,48 sur depuis_porte ; 0,55 ainsi)
+      specularColor: new THREE.Color("#ffdcb4"),
       // Scan désaturé (cheneDesature) et un peu éclairci : le parquet des photos est un brun miel
       // clair (168, 133, 90 sur depuis_porte), pas un brun sombre.
       // (1,18 au tour 10 pour le rapport sol / mur vers la fenêtre ; le juge A a montré au tour 10 que le
@@ -146,6 +152,7 @@ export function construireStructure(scene: THREE.Scene): Structure {
       // Satiné tourné vers la fenêtre : sur depuis_porte, le sol vu vers la fenêtre est un miel clair (0,75 du mur) par
       // le brillant large du vernis, et plus sombre dos à elle. La caméra cube ne le rend pas (les rideaux sombres et le
       // dessous du bureau lui cachent la vitre) : reflet de Fresnel ajouté selon la direction du reflet vers la fenêtre.
+      lamesDuParquet(sh);
       sh.fragmentShader = sh.fragmentShader.replace(
         "#include <lights_fragment_end>",
         `#include <lights_fragment_end>
@@ -156,12 +163,23 @@ export function construireStructure(scene: THREE.Scene): Structure {
     float fresnel = 0.04 + 0.96 * pow( 1.0 - clamp( -vueM.y, 0.0, 1.0 ), 5.0 );
     // teinté par le bois (un brillant blanc grisait le parquet : la pièce qu'il reflète est chaude)
     // (teinte du bois seul au tour 14 : un peu de blanc donnait un gris rosé, bleu / rouge 0,58 contre 0,47 ; juge B)
+    // (la teinte « miel » proposée au tour 14, moins saturée que le bois, bleuissait le sol : 0,65 contre 0,60)
     vec3 teinteSatine = diffuseColor.rgb * 2.2;
-    reflectedLight.indirectSpecular += teinteSatine * versFenetre * fresnel * ${SATINE_SOL.toFixed(2)};
+    // le vernis s'interrompt aux joints (tour 15)
+    reflectedLight.indirectSpecular += teinteSatine * versFenetre * fresnel * ${SATINE_SOL.toFixed(2)} * ( 1.0 - lameJoint );
   }`,
       );
+      // Vernis ambré : ce que le vernis renvoie de la pièce passe par sa teinte (sur depuis_porte, la traînée de la
+      // fenêtre au sol est miel, bleu / rouge 0,65 ; elle sortait gris rosé, 0,76)
+      sh.fragmentShader = sh.fragmentShader.replace(
+        "#include <lights_fragment_end>",
+        `#ifdef USE_CLEARCOAT
+  clearcoatRadiance *= vec3( 1.0, 0.86, 0.66 );
+#endif
+#include <lights_fragment_end>`,
+      );
     };
-    solMat.customProgramCacheKey = () => "reflet-en-boite+contact-direct+bois-mat";
+    solMat.customProgramCacheKey = () => "reflet-en-boite+contact-direct+bois-mat+lames";
   } else {
     const { map, bump } = parquet();
     solMat = new THREE.MeshPhysicalMaterial({ map, bumpMap: bump, bumpScale: 0.9, roughness: 0.4, clearcoat: 0.2, clearcoatRoughness: 0.3, color: "#ffffff" });
@@ -398,8 +416,10 @@ export function construireStructure(scene: THREE.Scene): Structure {
         // traits clairs le long des crêtes, en colonnes de pointillés vues de loin, tour 7)
         { normalMap: veloursNormale, normalScale: new THREE.Vector2(0.45, 0.45) }
       : { bumpMap: trame(3), bumpScale: 0.35 }),
-    // Occultant mat (c1) : presque pas de reflet satiné sur les crêtes.
-    roughness: 0.93,
+    // Occultant mat (c1) : presque pas de reflet satiné sur les crêtes. Rugosité variée en grandes plaques
+    // (0,84 à 1, moyenne 0,93) : un velours d'un seul ton faisait tissu imprimé (juge A, tour 14).
+    roughness: 1,
+    roughnessMap: plaquesVelours(),
     // Teinte presque neutre : un albédo bleuté sortait bleu roi (5, 12, 29 contre 14, 15, 21 sur c1).
     sheen: 0.12,
     sheenColor: new THREE.Color("#27282b"),
@@ -418,8 +438,9 @@ export function construireStructure(scene: THREE.Scene): Structure {
    */
   const rideau = (x0: number, x1: number, plis: number, ampleur: number, graineRideau: number) => {
     const largeur = x1 - x0;
-    // Rideau à œillets (c1) : la tringle passe dans les œillets, le tissu dépasse de 3 cm au-dessus.
-    const haut = tringleY + 0.03;
+    // Rideau à œillets (c1) : la tringle passe dans les œillets, le tissu dépasse de 4,5 cm au-dessus (sur c1, il
+    // reste 3 à 4 cm de tissu au-dessus de chaque œillet ; à 3 cm, les anneaux affleuraient le haut, juge A tour 14).
+    const haut = tringleY + 0.045;
     let germe = Math.floor(graineRideau * 1000) + 7;
     const hasard = () => (germe = (germe * 9301 + 49297) % 233280) / 233280;
     const n = plis * 2;
@@ -467,9 +488,10 @@ export function construireStructure(scene: THREE.Scene): Structure {
         const sous = y < BUREAU.y ? (BUREAU.y - y) / BUREAU.y : 0;
         const centre = lerp(0.125, 0.036 + sous * 0.014, presse);
         const echelle = lerp(1, 0.25 + sous * 0.25, presse);
-        // Sous les œillets, le tissu ondule profondément (c1) ; au sol sous le bureau, l'ourlet s'aplatit.
-        // (× 1,4 en haut au tour 13 au lieu de 1,9 : vues d'en bas, ces vagues profondes faisaient des bosses ; juge A)
-        const sousOeillets = 1 + 0.4 * (1 - smoothstep(haut - y, 0, 0.18));
+        // La tête (bande raide où passent les œillets) ondule moins que le reste : vagues réduites de moitié sur les
+        // 3 cm du haut, puis qui s'ouvrent jusqu'à 25 cm (tour 15 ; à × 1,4 en haut, le bord faisait des bosses
+        // régulières entre les anneaux, juge A tours 13 et 14). Au sol sous le bureau, l'ourlet s'aplatit.
+        const sousOeillets = 0.55 + 0.45 * smoothstep(haut - y, 0.03, 0.25);
         const auSol = 1 - 0.5 * presse * (1 - smoothstep(y, 0, 0.1));
         const amp = ampleur * (0.95 + vo * 0.3) * echelle * sousOeillets * auSol;
         const ondule = Math.sin(v * 4.2 + u * 6 + graineRideau) * 0.005 * echelle;
@@ -482,15 +504,17 @@ export function construireStructure(scene: THREE.Scene): Structure {
     for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - serre(1 - uv.getY(i)));
     // Gros œillets blanc argenté, un à chaque passage du tissu devant puis derrière la tringle, dans le
     // plan du tissu (vus de biais, comme sur c1).
+    // (ligne de la grille à la hauteur de la tringle : serre(v) = (haut − tringleY) / (haut − 4 mm))
+    const vT = 1 - (1 - (haut - tringleY) / (haut - 0.004)) ** (1 / 1.8);
     for (let k = 0; k <= n; k++) {
       const u = bords[k];
-      const [x, , z] = forme(u, 0.012);
-      const [xa, , za] = forme(Math.max(0, u - 0.01), 0.012);
-      const [xb, , zb] = forme(Math.min(1, u + 0.01), 0.012);
+      const [x, , z] = forme(u, vT);
+      const [xa, , za] = forme(Math.max(0, u - 0.01), vT);
+      const [xb, , zb] = forme(Math.min(1, u + 0.01), vT);
       let pente = (zb - za) / Math.max(1e-4, xb - xa);
       // Œillet du bord : la pente du pan jusqu'à l'œillet voisin (seul, il se tenait de face, en « O »)
       if (k === 0 || k === n) {
-        const [xv, , zv] = forme(bords[k === 0 ? 1 : n - 1], 0.012);
+        const [xv, , zv] = forme(bords[k === 0 ? 1 : n - 1], vT);
         pente = (zv - z) / (xv - x || 1e-4);
       }
       // (angle borné : un œillet vu de face, en « O », au milieu des autres vus par la tranche, tour 6)
@@ -611,8 +635,19 @@ export function construireStructure(scene: THREE.Scene): Structure {
   // Butée de porte au sol
   // (posée au sol : elle ne suit pas le ressaut du mur ; contre la plinthe côté bibliothèque, comme sur vers_porte,
   // juges A et B tours 12 et 13)
-  cylindre(porte, 0.02, 0.024, 0.028, mat("#ece6dc", { roughness: 0.5 }), [0.06, 0.014, 3.36], 20).userData.auSol = true;
-  cylindre(porte, 0.016, 0.016, 0.006, mat("#5a4a3c", { roughness: 0.9 }), [0.06, 0.031, 3.36], 20).userData.auSol = true;
+  // Tour 15 : petit dôme bas blanc cassé (3,2 cm de diamètre, 1,5 cm de haut) à 1,5 cm de la plinthe et à 11 cm du
+  // ressaut, un anneau à peine plus sombre au pied et un petit centre creux, comme sur vers_porte (plus de chapeau brun).
+  {
+    const [bx, bz] = [0.043, 3.315];
+    const dome = new THREE.SphereGeometry(0.016, 24, 10, 0, Math.PI * 2, 0, Math.PI / 2);
+    const m = maille(porte, dome, mat("#ebe6dc", { roughness: 0.45 }), [bx, 0.003, bz]);
+    m.scale.set(1, 0.78, 1);
+    m.userData.auSol = true;
+    const pied = cylindre(porte, 0.0165, 0.017, 0.004, mat("#d3ccc0", { roughness: 0.6 }), [bx, 0.002, bz], 24);
+    pied.userData.auSol = true;
+    const centre = cylindre(porte, 0.0042, 0.0042, 0.0012, mat("#9b958b", { roughness: 0.8 }), [bx, 0.0151, bz], 16, undefined, false);
+    centre.userData.auSol = true;
+  }
   murPorte.avec.push(porte);
 
   // ——— Interrupteur, entre la porte et la table de chevet : plaque carrée de 8 cm, gros bouton
@@ -640,25 +675,57 @@ export function construireStructure(scene: THREE.Scene): Structure {
     const xr = PORTE.x1 + 0.2; // tranche du ressaut
     for (const o of [porte, interrupteur]) for (const c of o.children) if (!c.userData.auSol) c.position.z -= RESSAUT;
     // Repère du mur : x local = l / 2 − x, z local = p − z (vers la pièce)
+    // Arête vive arrondie d'un biseau de 3 mm (le devant commence après lui)
+    const BISEAU = 0.003;
     const devant = new THREE.Shape();
-    devant.moveTo(l / 2 - xr, 0);
+    devant.moveTo(l / 2 - xr + BISEAU, 0);
     devant.lineTo(l / 2, 0);
     devant.lineTo(l / 2, h);
-    devant.lineTo(l / 2 - xr, h);
+    devant.lineTo(l / 2 - xr + BISEAU, h);
     devant.closePath();
     const face = new THREE.Mesh(new THREE.ShapeGeometry(devant), murPorte.mesh.material);
     face.position.z = RESSAUT;
     face.receiveShadow = true;
     face.userData.garder = true;
     murPorte.groupe.add(face);
-    // Tranche un ton plus sombre que le mur (elle ne voit pas la fenêtre de face) : sur vers_lit, l'arête du ressaut
-    // est nette, saut de valeur de 3 à 6 % ; ici, un trait d'un pixel (juge A, tour 12)
-    const tranche = new THREE.Mesh(new THREE.PlaneGeometry(RESSAUT, h), mat("#bdb8b1", { roughness: 0.92 }));
+    // Tranche : sur vers_porte, un liseré sombre contre le mur (0,59 du mur), puis un dégradé de 0,67 à 0,80 jusqu'à
+    // l'arête, qui accroche la lumière. Au tour 14 (#bdb8b1, d'un seul ton), une bande grise de 0,52, « comme un
+    // tuyau » (juge A). Blanc du mur, assombri par couleur de sommet vers le mur (le liseré vient de l'ombre de contact
+    // des angles), et biseau clair sur l'arête vive.
+    const geoTranche = new THREE.PlaneGeometry(RESSAUT - BISEAU, h, 4, 1);
+    {
+      const pos = geoTranche.attributes.position as THREE.BufferAttribute;
+      const teinte: number[] = [];
+      // (de 0 contre le mur à 1 contre l'arête, par quart de la largeur)
+      const profil = [0.62, 0.84, 0.92, 0.97, 1];
+      for (let i = 0; i < pos.count; i++) {
+        // x de la plaque : −largeur / 2 contre le mur, +largeur / 2 côté arête
+        const k = profil[Math.round((pos.getX(i) / (RESSAUT - BISEAU) + 0.5) * 4)];
+        teinte.push(k, k, k);
+      }
+      geoTranche.setAttribute("color", new THREE.Float32BufferAttribute(teinte, 3));
+    }
+    const blancTranche = new THREE.MeshStandardMaterial({ color: "#f2eee8", roughness: 0.92, vertexColors: true });
+    const tranche = new THREE.Mesh(geoTranche, blancTranche);
     tranche.rotation.y = -Math.PI / 2;
-    tranche.position.set(l / 2 - xr, h / 2, RESSAUT / 2);
+    tranche.position.set(l / 2 - xr, h / 2, (RESSAUT - BISEAU) / 2);
     tranche.receiveShadow = true;
     tranche.userData.garder = true;
     murPorte.groupe.add(tranche);
+    // Biseau à 45° entre la tranche et le devant : il voit à moitié la fenêtre
+    const geoBiseau = new THREE.PlaneGeometry(BISEAU * Math.SQRT2, h);
+    {
+      // Coordonnées de texture en mètres dans le repère du mur, comme le devant (ombres cuites du mur)
+      const pos = geoBiseau.attributes.position as THREE.BufferAttribute;
+      const uv = geoBiseau.attributes.uv as THREE.BufferAttribute;
+      for (let i = 0; i < uv.count; i++) uv.setXY(i, l / 2 - xr + BISEAU / 2, pos.getY(i) + h / 2);
+    }
+    const biseau = new THREE.Mesh(geoBiseau, murPorte.mesh.material);
+    biseau.rotation.y = -Math.PI / 4;
+    biseau.position.set(l / 2 - xr + BISEAU / 2, h / 2, RESSAUT - BISEAU / 2);
+    biseau.receiveShadow = true;
+    biseau.userData.garder = true;
+    murPorte.groupe.add(biseau);
     // Plinthe : devant le ressaut, du chambranle à la tranche, puis son retour
     const largP = xr - (PORTE.x1 + 0.045);
     const plintheR = new THREE.Mesh(new THREE.BoxGeometry(largP, 0.07, 0.012), laque);
@@ -962,7 +1029,126 @@ export function construireStructure(scene: THREE.Scene): Structure {
   return { sol, plafond, murs, dehorsLoin, dehorsPres, suspension };
 }
 
-/** Le chêne scanné, désaturé d'un quart (ses bruns sortaient orange sous la lumière de la pièce). */
+/** Côté du carreau du parquet scanné (mètres) : 13 lames de 18 cm en moyenne. */
+/**
+ * Rugosité du velours en grandes plaques douces (une dizaine par pan), de 0,84 à 1 : hasard local, pour ne pas
+ * décaler la suite d'`alea()` des autres objets.
+ */
+function plaquesVelours() {
+  let germe = 4242;
+  const hasard = () => (germe = (germe * 9301 + 49297) % 233280) / 233280;
+  const t = texture(
+    64,
+    64,
+    (g, l, h) => {
+      g.fillStyle = "rgb(237,237,237)";
+      g.fillRect(0, 0, l, h);
+      for (let i = 0; i < 14; i++) {
+        const x = hasard() * l;
+        const y = hasard() * h;
+        const r = (0.18 + hasard() * 0.22) * l;
+        const v = Math.round(214 + hasard() * 41);
+        // dessinée aussi décalée d'une largeur et d'une hauteur, pour que la texture se raccorde
+        for (const dx of [-l, 0, l])
+          for (const dy of [-h, 0, h]) {
+            const d = g.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, r);
+            d.addColorStop(0, `rgba(${v},${v},${v},0.8)`);
+            d.addColorStop(1, `rgba(${v},${v},${v},0)`);
+            g.fillStyle = d;
+            g.fillRect(0, 0, l, h);
+          }
+      }
+    },
+    false,
+  );
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(1, 3);
+  return t;
+}
+
+const TUILE_PARQUET = 2.4;
+/** Joints entre les lames du scan : lignes de l'image (sur 2048, depuis le haut), relevées au tour 15. */
+const JOINTS_SCAN = [170, 320, 470, 631, 792, 953, 1127, 1291, 1430, 1573, 1728, 1910, 2040];
+
+/**
+ * Lames du parquet dans le shader du sol (tour 15, juge A : « absence de joints et de teinte qui change d'une lame à
+ * l'autre », demandé depuis le tour 11). Chaque rangée du scan est coupée en morceaux de 1 à 1,5 m, décalés d'une
+ * rangée à l'autre ; chaque morceau a sa teinte (×0,86 à ×1,15 en linéaire, un peu plus ambrée ou plus grise) et son
+ * propre veinage (le scan lu plus loin dans le sens des lames), un joint de bout sombre, et le vernis s'arrête aux
+ * joints (longs : canal alpha de la couleur, peint par `cheneDesature` ; de bout : ici). Rien de plus en mémoire.
+ */
+function lamesDuParquet(sh: THREE.WebGLProgramParametersWithUniforms) {
+  const joints = JOINTS_SCAN.map((j) => (j / 2048).toFixed(5)).join(", ");
+  sh.fragmentShader = sh.fragmentShader.replace(
+    "void main() {",
+    `const float JOINTS_LAMES[13] = float[13]( ${joints} );
+float lameHasard( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
+// Trait de largeur l (m) à la distance d (m), filtré par la taille du pixel f (m) : il pâlit au loin au lieu de scintiller.
+float lameTrait( float d, float l, float f ) {
+  float w = max( f, 1e-5 );
+  return clamp( ( 0.5 * l + 0.5 * w - d ) / w, 0.0, 1.0 ) * min( 1.0, l / w );
+}
+void main() {`,
+  );
+  sh.fragmentShader = sh.fragmentShader.replace(
+    "#include <map_fragment>",
+    `// Rangée du scan : y de vMapUv va en travers des lames (une unité = un carreau), x le long.
+  float lameTuile = floor( vMapUv.y );
+  float lameY = 1.0 - fract( vMapUv.y );
+  int lameK = 12;
+  for ( int i = 0; i < 12; i ++ ) if ( lameY >= JOINTS_LAMES[ i ] && lameY < JOINTS_LAMES[ i + 1 ] ) lameK = i;
+  float lameRang = lameTuile * 13.0 + float( lameK ) + ( lameY < JOINTS_LAMES[ 0 ] ? 13.0 : 0.0 );
+  // Morceaux de 1 à 1,5 m, joints de bout décalés d'une rangée à l'autre
+  float lameL = ( 1.0 + 0.5 * lameHasard( vec2( lameRang, 3.7 ) ) ) / ${TUILE_PARQUET.toFixed(2)};
+  float lameS = vMapUv.x / lameL + lameHasard( vec2( lameRang, 9.1 ) );
+  float lameMorceau = floor( lameS );
+  float lameT = fract( lameS );
+  float lameBout = lameTrait( min( lameT, 1.0 - lameT ) * lameL * ${TUILE_PARQUET.toFixed(2)}, 0.0024, fwidth( lameS ) * lameL * ${TUILE_PARQUET.toFixed(2)} );
+  vec2 lameId = vec2( lameRang, lameMorceau );
+  float lameH1 = lameHasard( lameId );
+  float lameH2 = lameHasard( lameId + 17.3 );
+  // Veinage du morceau : le scan lu ailleurs le long de la lame (les dérivées restent celles du point, sinon le
+  // changement de lecture ferait choisir la plus petite image de la pyramide au bord du morceau)
+  vec2 lameDecal = vec2( lameHasard( lameId + 41.9 ) * 7.0, 0.0 );
+  vec3 lameTeinte = mix( 0.86, 1.15, lameH1 ) * mix( vec3( 0.97, 1.0, 1.05 ), vec3( 1.03, 1.0, 0.94 ), lameH2 );
+  float lameLong = 0.0;
+#ifdef USE_MAP
+  vec4 sampledDiffuseColor = textureGrad( map, vMapUv + lameDecal, dFdx( vMapUv ), dFdy( vMapUv ) );
+  lameLong = 1.0 - sampledDiffuseColor.a;
+  diffuseColor.rgb *= sampledDiffuseColor.rgb * lameTeinte * ( 1.0 - 0.55 * lameBout );
+#endif
+  float lameJoint = max( lameLong, lameBout );`,
+  );
+  sh.fragmentShader = sh.fragmentShader.replace(
+    "#include <roughnessmap_fragment>",
+    `float roughnessFactor = roughness;
+#ifdef USE_ROUGHNESSMAP
+  roughnessFactor *= textureGrad( roughnessMap, vRoughnessMapUv + lameDecal, dFdx( vRoughnessMapUv ), dFdy( vRoughnessMapUv ) ).g;
+#endif`,
+  );
+  sh.fragmentShader = sh.fragmentShader.replace(
+    "#include <normal_fragment_maps>",
+    THREE.ShaderChunk.normal_fragment_maps.replace(
+      "vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;",
+      "vec3 mapN = textureGrad( normalMap, vNormalMapUv + lameDecal, dFdx( vNormalMapUv ), dFdy( vNormalMapUv ) ).xyz * 2.0 - 1.0;",
+    ),
+  );
+  // Vernis : il s'arrête aux joints, et chaque morceau brille un peu plus ou un peu moins (depuis_porte)
+  sh.fragmentShader = sh.fragmentShader.replace(
+    "#include <lights_physical_fragment>",
+    `#include <lights_physical_fragment>
+#ifdef USE_CLEARCOAT
+  material.clearcoat *= 1.0 - 0.9 * lameJoint;
+  material.clearcoatRoughness = min( 1.0, material.clearcoatRoughness * mix( 0.85, 1.2, lameH2 ) );
+#endif`,
+  );
+}
+
+/**
+ * Le chêne scanné, désaturé d'un quart (ses bruns sortaient orange sous la lumière de la pièce). Tour 15 : les joints
+ * longs du scan sont repassés en sombre (on les voyait à peine) et marqués dans le canal alpha, que le shader du sol lit
+ * pour interrompre le vernis.
+ */
 function cheneDesature(rep: [number, number]) {
   const img = imageScannee("parquet-chene-couleur");
   if (!img) return null;
@@ -979,6 +1165,50 @@ function cheneDesature(rep: [number, number]) {
     px[i] = gris + (px[i] - gris) * 0.72;
     px[i + 1] = gris + (px[i + 1] - gris) * 0.72;
     px[i + 2] = gris + (px[i + 2] - gris) * 0.72;
+  }
+  // Joints longs : chaque joint du scan ondule de quelques pixels ; on suit son creux, bloc de 64 colonnes par bloc.
+  {
+    const W = toile.width;
+    const H = toile.height;
+    const ligne = (y: number) => ((Math.round(y) % H) + H) % H;
+    const BLOC = 64;
+    const nb = Math.ceil(W / BLOC);
+    for (const j of JOINTS_SCAN) {
+      const y0 = (j / 2048) * H;
+      const creux: number[] = [];
+      for (let b = 0; b < nb; b++) {
+        let mieux = 0;
+        let min = Infinity;
+        for (let dy = -8; dy <= 8; dy++) {
+          let s = 0;
+          const o = ligne(y0 + dy) * W * 4;
+          for (let x = b * BLOC; x < Math.min(W, (b + 1) * BLOC); x++) s += px[o + x * 4 + 1];
+          // (un peu de préférence pour la position relevée : une veine sombre voisine ne doit pas attirer le trait)
+          s += Math.abs(dy) * BLOC * 0.6;
+          if (s < min) {
+            min = s;
+            mieux = dy;
+          }
+        }
+        creux.push(mieux);
+      }
+      // Médiane de trois blocs voisins, puis interpolation d'une colonne à l'autre
+      const lisse = creux.map((_, b) => [creux[(b + nb - 1) % nb], creux[b], creux[(b + 1) % nb]].sort((a, c) => a - c)[1]);
+      for (let x = 0; x < W; x++) {
+        const t = x / BLOC - 0.5;
+        const b0 = Math.floor(t);
+        const f = t - b0;
+        const yc = y0 + lisse[(b0 + nb) % nb] * (1 - f) + lisse[(b0 + 1) % nb] * f;
+        for (let dy = -3; dy <= 3; dy++) {
+          const y = Math.round(yc) + dy;
+          const w = Math.max(0, 1 - Math.abs(y - yc) / 1.7);
+          if (!w) continue;
+          const i = (ligne(y) * W + x) * 4;
+          for (let c = 0; c < 3; c++) px[i + c] *= 1 - 0.32 * w;
+          px[i + 3] = Math.min(px[i + 3], Math.round(255 * (1 - 0.85 * w)));
+        }
+      }
+    }
   }
   g.putImageData(d, 0, 0);
   const t = new THREE.CanvasTexture(toile);

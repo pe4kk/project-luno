@@ -591,7 +591,10 @@ export function construireBureau(scene: THREE.Scene) {
   // Tour 6 : encore un peu plus jaune (vert + 6 %), le plateau tirait sur le rouge à côté du chêne miel de pc_caisse.
   // Tour 7 : chêne miel clair de c1 et pc_caisse (albédo visé ≈ 140, 104, 64, soit #c8935a en teinte) : plus
   // clair, nettement moins rouge. Le bleu de la texture est très faible, d'où le fort coefficient.
-  plateau.color.setRGB(1.1, 1.75, 3.4);
+  // Tour 15 (juge A, n° 28) : devant, le bois était un peu moins saturé que sur pc_caisse (0,45 contre 0,57) :
+  // vert 1,75 → 1,65 et bleu 3,4 → 2,9, environ +8 % de saturation (avec 1,68 et 3,1, conseillés, la saturation
+  // mesurée ne montait que de 3 % : 0,438 → 0,45 sur objet-trousse).
+  plateau.color.setRGB(1.1, 1.65, 2.9);
   // Chant : le même bois, fil serré ; bouts du plateau plus sombres (bois de bout).
   const mielChant = miel.clone();
   mielChant.repeat.set(1, 0.07);
@@ -1566,7 +1569,8 @@ export function construireBureau(scene: THREE.Scene) {
       g.fillRect(0, H - 22, 30, 22);
     });
     imprime.anisotropy = 8;
-    const jaune = new THREE.MeshStandardMaterial({ map: imprime, roughness: 0.48 });
+    // (tour 15, juge A, n° 29 : jaune parfaitement mat ; vernis léger de couverture imprimée, clearcoat 0,15)
+    const jaune = new THREE.MeshPhysicalMaterial({ map: imprime, roughness: 0.48, clearcoat: 0.15, clearcoatRoughness: 0.35 });
     const dosJaune = mat("#e2b123", { roughness: 0.55 });
     // Livret agrafé : il bombe de 2 mm au milieu (le dos agrafé le tient gonflé) et sa couverture souple se
     // relève de 4 mm au bord du fond (pc_caisse : le bord arrière du livret jaune remonte) ; le dessous suit
@@ -1683,16 +1687,62 @@ export function construireBureau(scene: THREE.Scene) {
     // (#c76d7d au tour 13 : 40 % trop sombre, 0,45 du plateau contre 0,79 sur c1, et trop saturée ; juge A)
     // (#c9566a au tour 14 : #c76d7d tirait sur le rose bonbon, saturation 0,56 contre 0,65 sur pc_caisse, où elle est
     // cramoisie ; juge A tour 13)
-    const feutrine = tissu("#c9566a", {
+    // (#d2606e au tour 15, d'après le #d26064 conseillé : #c9566a était trop saturé et framboise, bleu 21 points
+    // au-dessus du vert contre 9 sur pc_caisse ; avec #d26064, le bleu passait 4 points sous la cible (161, 51, 55
+    // contre 160, 52, 63) ; reflet du poil moins fort et plus rasant, 0,5 et 0,22 : l'éclat va sur les bords)
+    const feutrine = tissu("#d2606e", {
       map: nuances,
       roughness: 1,
-      sheen: 0.85,
-      sheenRoughness: 0.38,
-      sheenColor: new THREE.Color("#dc8a98"),
+      sheen: 0.5,
+      sheenRoughness: 0.22,
+      sheenColor: new THREE.Color("#e3a0a6"),
       ...(veloursTrousse ? { normalMap: veloursTrousse, normalScale: new THREE.Vector2(1.5, 1.5) } : { bumpMap: fibres, bumpScale: 1.5 }),
     });
     // 1 / 0,578 : le gris #c8c8c8 de la carte vaut 0,578 en linéaire
     feutrine.color.multiplyScalar(1.73);
+    // Tour 15 : la trousse faite dans Blender (fond plat de 6,4 × 20 cm, bouts pincés en éventail, pli en long creusé
+    // de 6 mm de part et d'autre du zip, plis mous, zip à vraies dents, curseur et tirette), déjà à sa place ; ombre
+    // des plis cuite en couleur de sommet sur un maillage dense (1,5 à 2,5 mm). La trousse dessinée ci-dessous reste
+    // en repli si le modèle manque. Ses UV sont en mètres : u le long du tour vu de dessus, v le long de la coupe.
+    const modeleTrousse = enPlace("trousse");
+    if (modeleTrousse) {
+      const auMetre = (t: THREE.Texture, rx: number, ry = rx) => {
+        const c = t.clone();
+        c.wrapS = c.wrapT = THREE.RepeatWrapping;
+        c.repeat.set(rx, ry);
+        c.needsUpdate = true;
+        return c;
+      };
+      // Mêmes nuances (une plaque couvre 20 cm : taches de 0,5 à 2 cm, comme la suédine de pc_caisse) et même
+      // velours, en plaques de 1,4 cm : à 7 mm, le poil écrasé ne se lisait plus et la trousse paraissait satinée
+      const feutrineModele = feutrine.clone();
+      // L'ombre des plis cuite assombrit la médiane des flancs d'environ 5 % : on le rend à la couleur
+      feutrineModele.color.multiplyScalar(1.05);
+      feutrineModele.map = auMetre(nuances, 5);
+      if (veloursTrousse) {
+        feutrineModele.normalMap = auMetre(veloursTrousse, 70);
+        feutrineModele.normalScale = new THREE.Vector2(1.3, 1.3);
+      } else feutrineModele.bumpMap = auMetre(fibres, 40);
+      const matieres: Record<string, THREE.Material> = {
+        feutrine: feutrineModele,
+        zip: mat("#18181a", { roughness: 0.55 }),
+        // Curseur en métal (il accroche la lumière)
+        curseur: mat("#8d8e92", { metalness: 0.85, roughness: 0.3 }),
+        tirette: mat("#121214", { roughness: 0.8 }),
+      };
+      modeleTrousse.traverse((x) => {
+        const m = x as THREE.Mesh;
+        if (!m.isMesh) return;
+        const nom = (m.material as THREE.Material).name;
+        if (matieres[nom]) m.material = matieres[nom];
+        // Jamais de couleur de sommet sans l'attribut (un attribut absent se lit en noir)
+        if (m.geometry.attributes.color) (m.material as THREE.MeshStandardMaterial).vertexColors = true;
+        m.castShadow = m.receiveShadow = true;
+        m.userData.garder = true;
+      });
+      trousse.add(modeleTrousse);
+    }
+    if (!modeleTrousse) {
     const interieur = tissu("#1f0c0f", { roughness: 1, sheen: 0.3 });
     const Lb = 0.196; // longueur au ras du bureau (le dos est presque aussi long : bouts verticaux)
     const A0 = 0.039; // demi-largeur en bas
@@ -1918,6 +1968,7 @@ export function construireBureau(scene: THREE.Scene) {
       }
     });
     trousse.add(gT);
+    }
   }
 
   // ——— Manette Xbox gris-vert chiné ———
@@ -2484,7 +2535,8 @@ export function construireBureau(scene: THREE.Scene) {
     };
     // 21 nervures fines (armoire_etageres : une vingtaine, serrées), au pas presque régulier (±6 %) :
     // le papier est tendu de l'une à l'autre et ne se creuse que de 0,9 mm entre deux (pli net sur le fil)
-    const nervures = 21;
+    // (30 au tour 15 : tours un peu espacés par rapport à c1, environ 1 cm entre deux ; juge A tour 14)
+    const nervures = 30;
     let germeL = 913;
     const hasardL = () => (germeL = (germeL * 9301 + 49297) % 233280) / 233280;
     // (pas variable de ±10 % au tour 9 : à ±6 %, les nervures semblaient équidistantes)
@@ -2500,7 +2552,8 @@ export function construireBureau(scene: THREE.Scene) {
     };
     // Hélice inclinée d'environ 4° (armoire_etageres) : d'un côté de la boule, le fil passe une bande et
     // demie plus haut que de l'autre ; sans cela, les nervures faisaient des anneaux horizontaux.
-    const incline = (u: number) => 0.7 * Math.sin(2 * Math.PI * u + 0.8);
+    // (1,0 bande au tour 15 : avec 30 bandes au lieu de 21, la même pente demande plus de bandes)
+    const incline = (u: number) => 1.0 * Math.sin(2 * Math.PI * u + 0.8);
     // Tour 12 (juge A : « une vingtaine de tours parfaitement parallèles ») : le fil n'est pas tendu pareil
     // d'un tour à l'autre ; l'écart entre deux tours varie de ±25 % autour de la boule (sans jamais se
     // croiser : la dérivée en `ph` reste positive). Position du fil, en bandes, au point (u, ph).
@@ -2541,6 +2594,22 @@ export function construireBureau(scene: THREE.Scene) {
         g.quadraticCurveTo(x + (hasardL() - 0.5) * 6, l * 0.5, x + (hasardL() - 0.5) * 10, l);
         g.stroke();
       }
+      // Tour 15 (juge A) : papier fibreux et mat, pas un plastique froissé : fibres de 2 à 6 mm dans la couleur,
+      // à 3 % de contraste. La toile fait 1,1 mm par pixel autour et 0,2 mm en hauteur : une fibre est étirée en y.
+      for (let k = 0; k < 2600; k++) {
+        const x = hasardL() * W;
+        const y = hasardL() * H;
+        const t = hasardL() * Math.PI;
+        const l = 2 + hasardL() * 4;
+        const dx = (Math.cos(t) * l) / 1.07;
+        const dy = (Math.sin(t) * l) / 0.2;
+        g.strokeStyle = hasardL() > 0.5 ? "rgba(255,255,250,0.1)" : "rgba(150,138,118,0.07)";
+        g.lineWidth = 0.6 + hasardL() * 0.8;
+        g.beginPath();
+        g.moveTo(x, y);
+        g.quadraticCurveTo(x + dx * 0.5 + (hasardL() - 0.5) * 2, y + dy * 0.5 + (hasardL() - 0.5) * 6, x + dx, y + dy);
+        g.stroke();
+      }
       // Coutures des six bandes de papier : double épaisseur, un peu plus opaque, bord net d'un côté
       for (let k = 0; k < 6; k++) {
         const x0 = (k / 6 + 0.03) * W;
@@ -2554,7 +2623,8 @@ export function construireBureau(scene: THREE.Scene) {
     // décaler le hasard des objets suivants (chaise, multiprise, poubelle, sac, ordinateur).
     for (let k = 0; k < 3876; k++) alea();
     const nu = 72;
-    const nv = nervures * 8;
+    // (7 rangs par bande au tour 15, 30 bandes : 210 rangs au lieu de 168)
+    const nv = nervures * 7;
     const geoL = surface(nu, nv, (u, v) => {
       const s = sDe(v);
       const phi = u * Math.PI * 2;
@@ -2591,12 +2661,14 @@ export function construireBureau(scene: THREE.Scene) {
     // (répétées 4 fois autour et 2 fois en hauteur) : plis de 1,5 à 4 cm, plutôt dans le sens des nervures.
     // Ils remplacent le grain en bumpMap, que three.js ignore dès qu'il y a une carte de normales.
     // Pas de cuisson en couleur de sommet (juge A, n° 39) : l'ombre des plis vient de la carte de normales.
+    // Tour 15 (juge A, n° 37) : le froissé dessinait de fins traits blancs en diagonale, brillants, comme un plastique
+    // froissé : relief divisé par deux et papier tout à fait mat (roughness 1).
     const plisLampe = plisPapier(260, [0.07, 0.24], 0.6);
     plisLampe.repeat.set(4, 2);
     maille(
       lampe,
       geoL,
-      new THREE.MeshStandardMaterial({ map: papier, roughness: 0.93, side: THREE.DoubleSide, emissive: "#fff3e2", emissiveIntensity: 0.35, emissiveMap: traverse, normalMap: plisLampe, normalScale: new THREE.Vector2(0.85, 0.85) }),
+      new THREE.MeshStandardMaterial({ map: papier, roughness: 1, side: THREE.DoubleSide, emissive: "#fff3e2", emissiveIntensity: 0.35, emissiveMap: traverse, normalMap: plisLampe, normalScale: new THREE.Vector2(0.42, 0.42) }),
       [lx, yc, lz],
     );
     const fil = mat("#f3f3f0", { roughness: 0.4 });
@@ -3402,10 +3474,12 @@ export function construireBureau(scene: THREE.Scene) {
       const r = rayon(hP - 0.03) + 0.003;
       const cx = px + Math.cos(a) * r;
       const cz = pz + Math.sin(a) * r;
-      const patte = arrondi(poubelle, [-0.009, 0.009], [hP - 0.042, hP - 0.012], [-0.002, 0.002], 0.002, tole);
-      patte.position.set(cx, hP - 0.027, cz);
+      // (tour 15, juge A, n° 41 : oreille un peu grosse, réduite d'un tiers : 1,2 × 2 cm au lieu de 1,8 × 3 cm ;
+      // l'anneau remonte d'autant)
+      const patte = arrondi(poubelle, [-0.006, 0.006], [hP - 0.032, hP - 0.012], [-0.0017, 0.0017], 0.0017, tole);
+      patte.position.set(cx, hP - 0.022, cz);
       patte.rotation.y = -a + Math.PI / 2;
-      const anse = maille(poubelle, new THREE.TorusGeometry(0.011, 0.0013, 5, 20, Math.PI * 1.75), tole, [px + Math.cos(a) * (r + 0.006), hP - 0.034, pz + Math.sin(a) * (r + 0.006)]);
+      const anse = maille(poubelle, new THREE.TorusGeometry(0.011, 0.0013, 5, 20, Math.PI * 1.75), tole, [px + Math.cos(a) * (r + 0.005), hP - 0.027, pz + Math.sin(a) * (r + 0.005)]);
       anse.rotation.set(0.25, -a, Math.PI * 1.1);
     }
     // Papiers froissés : boules aux pans irréguliers, normales lisses, plis fins dans la carte de normales
@@ -3484,7 +3558,8 @@ export function construireBureau(scene: THREE.Scene) {
           const u = i / N;
           const v = j / N;
           // Ondulation douce de la trame à 2 mm (deux familles croisées), à peine
-          let z = 0.035 * Math.sin(u * Math.PI * 2 * 128 + v * Math.PI * 2 * 9) * Math.sin(v * Math.PI * 2 * 128);
+          // (0,06 au tour 15 au lieu de 0,035 : corps d'un noir égal, sans grain de toile ; juge A, n° 24)
+          let z = 0.06 * Math.sin(u * Math.PI * 2 * 128 + v * Math.PI * 2 * 9) * Math.sin(v * Math.PI * 2 * 128);
           for (const q of plis) {
             let dx = u - q.x;
             let dy = v - q.y;
@@ -3568,7 +3643,7 @@ export function construireBureau(scene: THREE.Scene) {
     );
     trameSac.wrapS = trameSac.wrapT = THREE.RepeatWrapping;
     trameSac.repeat.set(40, 40);
-    const nylon = tissu("#1d1d20", { roughness: 1, roughnessMap: trameSac, sheen: 0.3, sheenRoughness: 0.55, sheenColor: new THREE.Color("#55575e"), normalMap: toile, normalScale: new THREE.Vector2(0.8, 0.8) });
+    const nylon = tissu("#1d1d20", { roughness: 1, roughnessMap: trameSac, sheen: 0.3, sheenRoughness: 0.55, sheenColor: new THREE.Color("#55575e"), normalMap: toile, normalScale: new THREE.Vector2(1, 1) });
     const sangle = mat("#101114", { roughness: 0.75 });
     const zip = mat("#2a2b2f", { roughness: 0.45, metalness: 0.2 });
     const zb = -0.058; // dos plat
@@ -3634,9 +3709,11 @@ export function construireBureau(scene: THREE.Scene) {
     // environ 25 cm dans les deux sens (la toile n'est plus étirée en hauteur).
     const geoSac = implicite(champ, [-0.19, -0.004, -0.085], [0.19, 0.43, 0.13], 0.0078, (x, y, z) => [((Math.atan2(x, z - (zb + decalSac(y) + bombeSac(y)) + 0.0001) + Math.PI) / (Math.PI * 2)) * 3, y * 4]);
     const pose = new THREE.Group();
-    // Dos (bretelles comprises) à 5 mm de la barre d'écartement du tréteau de gauche, face à la pièce
-    pose.position.set(0.5, 0, 0.7);
-    pose.rotation.y = 0.015;
+    // Tour 15 (juge A, n° 24) : vu de dos depuis la pièce, comme sur pc_caisse (les bretelles descendent sur la
+    // face qu'on voit, la poche est contre le tréteau) : tourné d'un demi-tour. Le haut affaissé penche vers la
+    // barre d'écartement du tréteau de gauche et s'arrête à 4 mm d'elle.
+    pose.position.set(0.5, 0, 0.67);
+    pose.rotation.y = Math.PI + 0.015;
     maille(pose, geoSac, nylon, [0, 0, 0]);
     // Fermetures éclair : le tour du compartiment principal et le haut de la poche
     const surFace = (x: number, y: number) => {
@@ -3707,63 +3784,74 @@ export function construireBureau(scene: THREE.Scene) {
     // (tour 12 : couchée vers l'arrière, elle ne se dresse plus au-dessus du sac affaissé)
     if (sommet) ruban(pose, [[-0.03, sommet.y - 0.004, sommet.z - 0.008], [-0.012, sommet.y + 0.011, sommet.z - 0.018], [0.012, sommet.y + 0.012, sommet.z - 0.017], [0.03, sommet.y - 0.004, sommet.z - 0.007]], { l: 0.025, e: 0.003 }, sangle, [0, 0.5, 1], 16);
     // Bretelles rembourrées de 5 cm (tour 12, juge A : invisibles jusqu'ici) : elles descendent à plat le
-    // long du dos jusqu'au sol, contournent le coin du fond et se couchent sur le parquet de chaque côté du
-    // sac, droites le long des flancs (rangées, comme sur pc_caisse où elles dépassent à gauche et à droite) ;
-    // au bout, la boucle de réglage, puis le bout libre de la sangle (2,5 cm), qui dépasse devant le sac.
+    // long du dos jusqu'aux coins du fond. Tour 15 (juge A, pc_caisse) : de chaque coin sort la sangle de réglage,
+    // couchée sur le parquet en courbe souple (la pièce est en −z avant le demi-tour du sac) : à droite (vue de
+    // la pièce, x < 0 ici) elle file sur 30 cm ; à gauche, côté caisse, elle est courte et revient en crochet,
+    // la boucle de réglage au milieu et le bout libre replié devant le sac.
     const surDos = (x: number, y: number, ecart: number): Trio => {
       const p = toucher(champ, [x, y, -0.25], [0, 0, 1], 0.4);
       return [x, y, (p ? p.z : zb) - ecart];
     };
     const eB = 0.011; // épaisseur de la bretelle rembourrée
+    const plastique = mat("#121215", { roughness: 0.5 });
     for (const s of [-1, 1]) {
-      // (à gauche, la caisse de cahiers commence 19 cm devant le dos : la bretelle y est plus courte)
-      const allonge = s < 0 ? 0.07 : 0.092;
-      const queueL = s < 0 ? 0.052 : 0.085;
       const bretelle: Trio[] = [
         surDos(s * 0.045, 0.37, eB / 2),
         surDos(s * 0.07, 0.3, eB / 2 + 0.001),
         surDos(s * 0.095, 0.19, eB / 2 + 0.001),
         surDos(s * 0.115, 0.09, eB / 2 + 0.001),
-        surDos(s * 0.138, 0.034, eB / 2 + 0.0015),
-        [s * 0.178, 0.011, zb - 0.013],
-        [s * 0.207, eB / 2, zb + 0.004],
-        [s * 0.214, eB / 2, zb + allonge * 0.52],
-        [s * 0.215, eB / 2, zb + allonge],
+        surDos(s * 0.132, 0.036, eB / 2 + 0.0015),
+        surDos(s * 0.138, 0.018, eB / 2 + 0.003),
       ];
-      const hautsB: Trio[] = bretelle.map((_, k) => (k < 5 ? [0, 0, -1] : k === 5 ? [0, 0.6, -0.8] : [0, 1, 0]));
-      ruban(pose, bretelle, { l: 0.05, e: eB, rond: true }, nylon, hautsB, 30);
-      // Attache de la bretelle au coin du fond (on la devine derrière la bretelle)
+      ruban(pose, bretelle, { l: 0.05, e: eB, rond: true }, nylon, [0, 0, -1], 24);
+      // Attache de la bretelle au coin du fond (on la devine sous le bout de la bretelle)
       const depart = surDos(s * 0.13, 0.035, 0.004);
       arrondi(pose, [depart[0] - 0.015, depart[0] + 0.015], [depart[1] - 0.009, depart[1] + 0.006], [depart[2] - 0.005, depart[2] + 0.001], 0.002, mat("#0c0c0e", { roughness: 0.5 }));
-      // Boucle de réglage en plastique noir au bout de la bretelle, puis le bout libre de la sangle, à plat
-      const bout = bretelle[bretelle.length - 1];
-      const zBoucle = bout[2] + 0.024;
+      // Sangle de 3 cm sur 2,5 mm, bords arrondis, du coin du fond jusqu'au parquet puis en courbe (Catmull-Rom)
+      const yS = 0.0014;
+      const sol: Trio[] =
+        s < 0
+          ? [
+              [s * 0.138, 0.016, zb - 0.016],
+              [s * 0.152, 0.004, zb - 0.027],
+              [s * 0.185, yS, zb - 0.04],
+              [s * 0.24, yS, zb - 0.048],
+              [s * 0.3, yS, zb - 0.047],
+              [s * 0.36, yS, zb - 0.04],
+              [s * 0.41, yS, zb - 0.033],
+            ]
+          : [
+              [s * 0.138, 0.016, zb - 0.016],
+              [s * 0.148, 0.004, zb - 0.028],
+              [s * 0.162, yS, zb - 0.043],
+              [s * 0.172, yS, zb - 0.057],
+              [s * 0.16, yS, zb - 0.0655],
+              [s * 0.13, yS, zb - 0.067],
+              [s * 0.098, yS, zb - 0.063],
+            ];
+      const hautsS: Trio[] = sol.map((_, k) => (k === 0 ? [0, 0.4, -0.9] : k === 1 ? [0, 0.8, -0.6] : [0, 1, 0]));
+      ruban(pose, sol, { l: 0.03, e: 0.0025, rond: true }, sangle, hautsS, 40);
+      // Boucle de réglage en plastique noir, en travers de la sangle, au tiers de la partie couchée
+      const courbe = new THREE.CatmullRomCurve3(sol.map((q) => V(...q)));
+      const tB = s < 0 ? 0.42 : 0.5;
+      const pB = courbe.getPoint(tB);
+      const dB = courbe.getTangent(tB);
       {
         const boucle = new THREE.Group();
-        // (en travers de la sangle de 2,5 cm : 3,2 cm de large)
-        boucle.position.set(bout[0], 0.0015, zBoucle);
-        boucle.scale.x = 0.72;
-        const plastique = mat("#121215", { roughness: 0.5 });
-        arrondi(boucle, [-0.022, 0.022], [0, 0.0045], [-0.012, -0.007], 0.0015, plastique);
-        arrondi(boucle, [-0.022, 0.022], [0, 0.0045], [0.007, 0.012], 0.0015, plastique);
-        arrondi(boucle, [-0.022, -0.018], [0, 0.0045], [-0.012, 0.012], 0.0015, plastique);
-        arrondi(boucle, [0.018, 0.022], [0, 0.0045], [-0.012, 0.012], 0.0015, plastique);
-        arrondi(boucle, [-0.018, 0.018], [0.0005, 0.0035], [-0.0015, 0.0015], 0.001, plastique);
+        boucle.position.set(pB.x, 0.0015, pB.z);
+        boucle.rotation.y = Math.atan2(dB.x, dB.z);
+        // (3,4 cm de large en travers de la sangle, 2,4 cm dans son sens)
+        arrondi(boucle, [-0.017, 0.017], [0, 0.0045], [-0.012, -0.007], 0.0015, plastique);
+        arrondi(boucle, [-0.017, 0.017], [0, 0.0045], [0.007, 0.012], 0.0015, plastique);
+        arrondi(boucle, [-0.017, -0.013], [0, 0.0045], [-0.012, 0.012], 0.0015, plastique);
+        arrondi(boucle, [0.013, 0.017], [0, 0.0045], [-0.012, 0.012], 0.0015, plastique);
+        arrondi(boucle, [-0.013, 0.013], [0.0005, 0.0035], [-0.0015, 0.0015], 0.001, plastique);
         pose.add(boucle);
       }
-      // (la sangle part de sous la bretelle rembourrée et traverse la boucle)
-      const queue: Trio[] = [
-        [bout[0], 0.0028, bout[2] - 0.012],
-        [bout[0], 0.0024, zBoucle - 0.004],
-        [bout[0] + s * 0.001, 0.0012, zBoucle + queueL * 0.35],
-        [bout[0] + s * 0.003, 0.0012, zBoucle + queueL * 0.7],
-        [bout[0] + s * 0.006, 0.0012, zBoucle + queueL],
-      ];
-      ruban(pose, queue, { l: 0.025, e: 0.0018 }, sangle, [0, 1, 0], 16);
-      const fin = queue[queue.length - 1];
-      const avant = queue[queue.length - 2];
-      const d = V(fin[0] - avant[0], 0, fin[2] - avant[2]).normalize();
-      barre(pose, [fin[0] - d.x * 0.004, 0.0024, fin[2] - d.z * 0.004], [fin[0] + d.x * 0.012, 0.0024, fin[2] + d.z * 0.012], 0.0022, 0.0022, mat("#0b0b0c", { roughness: 0.4 }), 8);
+      // Embout du bout libre
+      const fin = sol[sol.length - 1];
+      const dF = courbe.getTangent(1);
+      barre(pose, [fin[0] - dF.x * 0.004, 0.0026, fin[2] - dF.z * 0.004], [fin[0] + dF.x * 0.01, 0.0026, fin[2] + dF.z * 0.01], 0.0024, 0.0024, mat("#0b0b0c", { roughness: 0.4 }), 8);
     }
     sac.add(pose);
   }
@@ -4021,7 +4109,9 @@ export function construireBureau(scene: THREE.Scene) {
       };
       // Tour 12 (juge A) : coussinets en maille de sport, en vraie carte de normales (maille en quinconce,
       // 16 mailles par case, répétée 30 fois au mètre : mailles de 2 mm ; le relief par bumpMap restait plat).
-      const mailleNormale = (() => {
+      // Tour 15 (juge A, n° 31) : la maille en relief ne se voit pas sous cette lumière ; on la met aussi dans la
+      // couleur (le fil des boucles plus clair, le jour de la maille plus sombre), même motif que les normales.
+      const { normale: mailleNormale, couleur: mailleCouleur, eclaircir } = (() => {
         const N = 128;
         const C = 8; // pixels par maille
         const haut = new Float32Array(N * N);
@@ -4058,12 +4148,43 @@ export function construireBureau(scene: THREE.Scene) {
         const t = new THREE.CanvasTexture(c);
         t.colorSpace = THREE.NoColorSpace;
         t.anisotropy = 8;
-        return t;
+        // Couleur : fil des boucles +16 % (sRGB), jour de la maille −14 %, autour de 222 ; moyenne rendue à 1 par
+        // la couleur du matériau (`eclaircir`). Répétée 20 fois au mètre (mailles de 3 mm, environ 4 pixels dans les
+        // captures) : à 2 mm, le filtrage des textures la fondait dans un gris égal.
+        const cc = document.createElement("canvas");
+        cc.width = cc.height = N;
+        const gc = cc.getContext("2d")!;
+        const imc = gc.createImageData(N, N);
+        let somme = 0;
+        for (let j = 0; j < N; j++)
+          for (let i = 0; i < N; i++) {
+            const rang = Math.floor(j / C);
+            const x = (i + (rang % 2 ? C / 2 : 0)) % C;
+            const y = j % C;
+            const dx = (x + 0.5 - C / 2) / (C / 2);
+            const dy = (y + 0.5 - C / 2) / (C / 2);
+            const d = Math.hypot(dx * 0.95, dy * 1.15);
+            const boucle = Math.max(0, 1 - Math.abs(d - 0.62) / 0.38);
+            const jour = Math.max(0, 1 - d / 0.38);
+            const v = Math.round(222 * (1 + 0.16 * boucle ** 1.2 - 0.14 * jour));
+            const k = (j * N + i) * 4;
+            imc.data[k] = imc.data[k + 1] = imc.data[k + 2] = Math.min(255, v);
+            imc.data[k + 3] = 255;
+            const lin = (Math.min(255, v) / 255) ** 2.2;
+            somme += lin;
+          }
+        gc.putImageData(imc, 0, 0);
+        const tc = new THREE.CanvasTexture(cc);
+        tc.colorSpace = THREE.SRGBColorSpace;
+        tc.anisotropy = 8;
+        return { normale: t, couleur: tc, eclaircir: (N * N) / somme };
       })();
       const matieres: Record<string, THREE.Material> = {
         // Coques satinées (tour 12, juge A : roughness 0,45 ; le grain du plastique, plus discret, reste)
-        coque: new THREE.MeshStandardMaterial({ color: "#252528", roughness: 0.45, bumpMap: auMetre(grainCoque, 60), bumpScale: 0.15 }),
-        coussin: tissu("#4a4a50", { roughness: 0.96, sheen: 0.6, sheenRoughness: 0.55, sheenColor: new THREE.Color("#6e6e76"), normalMap: auMetre(mailleNormale, 30), normalScale: new THREE.Vector2(0.85, 0.85) }),
+        // (tour 15, juge A : un vernis léger, clearcoat 0,3, pour que l'arête en arc des coques accroche la lumière
+        // comme sur pc_caisse ; roughness 0,4)
+        coque: new THREE.MeshPhysicalMaterial({ color: "#252528", roughness: 0.4, clearcoat: 0.3, clearcoatRoughness: 0.3, bumpMap: auMetre(grainCoque, 60), bumpScale: 0.15 }),
+        coussin: tissu(new THREE.Color("#4a4a50").multiplyScalar(eclaircir), { map: auMetre(mailleCouleur, 20), roughness: 0.96, sheen: 0.6, sheenRoughness: 0.55, sheenColor: new THREE.Color("#6e6e76"), normalMap: auMetre(mailleNormale, 30), normalScale: new THREE.Vector2(0.85, 0.85) }),
         arceau: tissu("#1c1c1f", { roughness: 0.7, sheen: 0.35, sheenRoughness: 0.5, sheenColor: new THREE.Color("#3a3a40") }),
         // (acier sombre : la tige claire de 8a8c90 reflétait la pièce et sortait presque blanche, 203 contre
         // 44 à 77 sur pc_caisse)
@@ -4497,6 +4618,53 @@ export function construireBureau(scene: THREE.Scene) {
         [vy0, vy1, vz1, vz1 + e],
       ] as const)
         pave(pc, [tx[1] + 0.0004, tx[1] + 0.0028], [y0, y1], [z0, z1], chantVerre, false);
+      // Tour 15 (juge A, n° 25) : cadre biseauté de 1,5 cm autour de la vitre, dans l'acier du boîtier : biseau
+      // intérieur qui monte du liseré de la vitre, dessus plat, biseau extérieur qui redescend au flanc ; facettes
+      // planes (normales par face) pour que chaque biseau prenne la lumière à sa façon.
+      {
+        // Profil : [distance au bord du liseré, saillie au-dessus du flanc]
+        const profil: [number, number][] = [
+          [0, 0.0026],
+          [0.003, 0.0048],
+          [0.0125, 0.0048],
+          [0.015, 0.0008],
+        ];
+        const [a0, a1, b0, b1] = [vy0 - e, vy1 + e, vz0 - e, vz1 + e];
+        const P: number[] = [];
+        const quad = (q: Trio[]) => {
+          for (const k of [0, 1, 2, 0, 2, 3]) P.push(...q[k]);
+        };
+        const xf = (h: number) => tx[1] + h;
+        for (let k = 0; k < profil.length - 1; k++) {
+          const [d0, h0] = profil[k];
+          const [d1, h1] = profil[k + 1];
+          // bas, haut, arrière (z petit), avant (z grand) ; coins en onglet
+          quad([[xf(h0), a0 - d0, b0 - d0], [xf(h0), a0 - d0, b1 + d0], [xf(h1), a0 - d1, b1 + d1], [xf(h1), a0 - d1, b0 - d1]]);
+          quad([[xf(h0), a1 + d0, b1 + d0], [xf(h0), a1 + d0, b0 - d0], [xf(h1), a1 + d1, b0 - d1], [xf(h1), a1 + d1, b1 + d1]]);
+          quad([[xf(h0), a1 + d0, b0 - d0], [xf(h0), a0 - d0, b0 - d0], [xf(h1), a0 - d1, b0 - d1], [xf(h1), a1 + d1, b0 - d1]]);
+          quad([[xf(h0), a0 - d0, b1 + d0], [xf(h0), a1 + d0, b1 + d0], [xf(h1), a1 + d1, b1 + d1], [xf(h1), a0 - d1, b1 + d1]]);
+        }
+        const geoCadre = new THREE.BufferGeometry();
+        geoCadre.setAttribute("position", new THREE.Float32BufferAttribute(P, 3));
+        geoCadre.computeVertexNormals();
+        // Normales vers l'extérieur du flanc (+x) : sinon on retourne les triangles
+        const nrm = geoCadre.attributes.normal as THREE.BufferAttribute;
+        let somme = 0;
+        for (let i = 0; i < nrm.count; i++) somme += nrm.getX(i);
+        if (somme < 0) {
+          const pos = geoCadre.attributes.position as THREE.BufferAttribute;
+          for (let i = 0; i < pos.count; i += 3) {
+            const x = pos.getX(i + 1);
+            const y = pos.getY(i + 1);
+            const z = pos.getZ(i + 1);
+            pos.setXYZ(i + 1, pos.getX(i + 2), pos.getY(i + 2), pos.getZ(i + 2));
+            pos.setXYZ(i + 2, x, y, z);
+          }
+          geoCadre.computeVertexNormals();
+        }
+        geoCadre.setAttribute("uv", new THREE.Float32BufferAttribute(new Float32Array((P.length / 3) * 2), 2));
+        maille(pc, geoCadre, acier, [0, 0, 0], undefined, false);
+      }
     }
     // Câbles qui partent derrière
     tube(pc, [[0.12, 0.47, 0.31], [0.13, 0.5, 0.3], [0.16, 0.5, 0.26], [0.2, 0.47, 0.22]], 0.004, cableNoir);
