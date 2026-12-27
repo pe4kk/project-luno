@@ -801,8 +801,11 @@ fiches de révision ; le slider règle la longueur de la fiche.
     tombe derrière un meuble (multiprise, ordinateur, classeurs, rideaux). **Reflet du projecteur** : `sansRefletDuSpot()`
     d'`outils.ts` (appelée avant toute compilation) retire son reflet direct sur les vernis et le réduit au quart
     ailleurs : comme source ponctuelle, il dessinait une tache ronde sur le parquet et le bureau, qu'un ciel couvert
-    ne fait pas. **Ombres portées sur les murs** (planches, plante) : peintes dans la `map` du mur, pas dans `aoMap`
-    (three.js n'applique `aoMap` qu'à la lumière rebondie). **Couleurs** : se régler sur le rapport objet / mur blanc
+    ne fait pas ; les lumières ponctuelles (lueurs de l'écran et du PC) n'ont plus aucun reflet direct. **Ombres portées
+    sur les murs** (planches, plante) : peintes dans la `map` du mur, pas dans `aoMap` (three.js n'applique `aoMap` qu'à
+    la lumière rebondie), avec `tacheSansCumul()` (« assombrir » : deux ombres qui se recouvrent ne s'additionnent pas ;
+    au tour 8 le fond des cases tombait au noir), 0,4 au plus. Couette et oreiller ne reçoivent pas d'ombre portée
+    (`receiveShadow = false`) : l'armoire garde la sienne, sans quoi le bord du faisceau dessine un arc net sur le mur. **Couleurs** : se régler sur le rapport objet / mur blanc
     d'une même image, jamais sur une valeur seule (l'exposition des photos varie de 30 %).
     **Test de fluidité** (2026-12-26, demandé : « on peut tester plus de triangles, pour voir si je bug ») : panneau sous la
     visite, détails ×1 / ×2 / ×4 (`reglerDetail()` : `fusionner()` refait avec plus de segments les formes de Three.js
@@ -846,7 +849,10 @@ fiches de révision ; le slider règle la longueur de la fiche.
     dans Blender** (tour 4) : couette et oreiller lâchés en simulation de tissu (Blender 5.3 en module Python, `pip install bpy`,
     sans interface), exportés en glb **déjà à leur place** (coordonnées de la pièce, UV en mètres, quantifiés en gardant les UV :
     `prune({ keepAttributes: true })`) ; `NOS_MODELES` et `enPlace()` de `modeles.ts` (pas de crédit ; casque refait dans Blender au tour 8, d'après les
-    dimensions du BlackShark V2 Pro), matières de Luno posées par
+    dimensions du BlackShark V2 Pro ; chaise et suspension au tour 9 : coque de 8 mm à taille de 29 cm, UV v = avant de
+    l'assise → haut du dossier pour le dégradé d'ombre ; boule à 15 tours irréguliers dont le fil est redessiné sur la
+    texture par `jnModele()` ; un modèle dont plusieurs pièces sont fondues en un maillage porte `userData.sansContact`
+    sur ses maillages et `userData.contacts` [[x, z]…] sur son groupe pour les ombres de contact), matières de Luno posées par
     nom de matériau (`habiller()` de `chambre-lit.ts`) ; sans le fichier, la nappe calculée reste. Scripts dans le dossier de travail
     (`agents/blender/`), pas dans le dépôt. Tour 5 (chambre rangée) : couette du lit fait et oreiller entier dans sa taie
     **dessinés** dans Blender (la simulation froissait le coin ou donnait une taie vide), élastiques enroulés et sac

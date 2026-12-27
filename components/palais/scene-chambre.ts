@@ -39,7 +39,7 @@ export const OBJETS: ObjetPalais[] = [
   { id: "bibliotheque", nom: "La bibliothèque en escalier", detail: "Blanche, trois rangées en décalé, plus large en haut." },
   { id: "boites", nom: "Les neuf boîtes", detail: "Empilées trois par trois sur la bibliothèque." },
   { id: "piece", nom: "La pièce et les dés", detail: "Devant les boîtes : une grosse pièce noire, des dés dans un sachet." },
-  { id: "boite-ronde", nom: "La boîte ronde en métal", detail: "À droite des boîtes, à côté du support noir." },
+  { id: "boite-ronde", nom: "La boîte ronde en métal", detail: "À droite des boîtes, à côté du support noir.", vue: { camera: [0.3, 0.975, 1.97], cible: [0.218, 0.91, 1.885] } },
   { id: "zweig", nom: "Le livre de Zweig", detail: "Posé à plat sur la bibliothèque, couverture rouge." },
   { id: "plante", nom: "La plante en pot", detail: "Un pot de terre cuite et sa soucoupe, au bout du meuble." },
   { id: "tins", nom: "Les boîtes en métal", detail: "Deux boîtes à huit côtés, les bouchons d'oreille orange devant." },

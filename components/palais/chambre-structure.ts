@@ -24,6 +24,7 @@ import {
   type Bornes,
 } from "./outils";
 import { BUREAU } from "./chambre-bureau";
+import { enPlace } from "./modeles";
 import { avecPhoto } from "./photos";
 import { parquet, platre, trame, villeEnFace, vueProche } from "./textures";
 
@@ -464,8 +465,10 @@ export function construireStructure(scene: THREE.Scene): Structure {
   // Un pan repoussé à gauche de la fenêtre ; à droite, le grand rideau fermé en deux pans
   // jusqu'à l'armoire.
   rideau(0.04, 0.42, 3, 0.04, 0.3);
-  rideau(0.95, 1.47, 3, 0.045, 1.1);
-  rideau(1.47, 1.96, 3, 0.045, 2.4);
+  // (les deux pans se chevauchent de 3 cm : bord à bord, leurs ondulations différentes laissaient une
+  // colonne de petits jours par où passait la fenêtre, tour 8)
+  rideau(0.95, 1.485, 3, 0.045, 1.1);
+  rideau(1.455, 1.96, 3, 0.045, 2.4);
   // Tringle blanche, supports et embouts
   cylindre(rideaux, 0.011, 0.011, 1.93, laque, [1.0, tringleY, 0.125], 12, [0, 0, Math.PI / 2]);
   for (const x of [0.08, 1.0, 1.92]) {
@@ -478,7 +481,9 @@ export function construireStructure(scene: THREE.Scene): Structure {
   // ——— Porte ———
   const porte = objet(scene, "porte");
   // Laque satinée, plus claire que le mur (comme sur la photo prise vers la porte).
-  const laqueSatin = new THREE.MeshPhysicalMaterial({ color: "#f7f5ef", roughness: 0.28, clearcoat: 0.2, clearcoatRoughness: 0.3 });
+  // (une pointe d'émissif : avec les murs plus crème du tour 8, elle ne s'en détachait plus, 182 contre 174 ;
+  // sur vers_porte, 187 contre 167)
+  const laqueSatin = new THREE.MeshPhysicalMaterial({ color: "#f8f6f1", roughness: 0.28, clearcoat: 0.2, clearcoatRoughness: 0.3, emissive: "#ffffff", emissiveIntensity: 0.04 });
   pave(porte, [PORTE.x0 + 0.007, PORTE.x1 - 0.007], [0.008, PORTE.h - 0.006], [p - 0.032, p - 0.002], laqueSatin);
   // Jour de 7 mm entre le vantail et le chambranle, gris doux : plus fin ou plus noir, il se
   // dessinait en pointillés à quelques mètres (vers_porte : un trait gris continu).
@@ -616,12 +621,36 @@ export function construireStructure(scene: THREE.Scene): Structure {
     // (9 tours, pas d'environ 5 cm : à 15, les anneaux semblaient horizontaux ; sur depuis_porte, le
     // fil monte en hélice nettement inclinée)
     // (14 au tour 8 : les juges comptent 15 à 16 nervures fines sur c1 et depuis_porte)
-    const tours = 14;
+    // Tour 9 : boule modelée dans Blender (15 tours irréguliers, papier tendu à facettes, petites
+    // ouvertures, douille et cordon), déjà à sa place ; la boule dessinée reste en repli. Le fil dessiné
+    // sur la texture suit alors l'hélice du modèle (même décalage, qui dépend aussi du tour u).
+    const modeleSusp = enPlace("suspension");
+    const tours = modeleSusp ? 15 : 14;
     const t0 = Math.asin(0.05 / r);
     const t1 = Math.PI - Math.asin(0.075 / r);
     // Position le long de l'hélice : hauteur jn (0 en bas, 1 en haut) et tour u (0 à 1).
     const decalage = (jn: number) => 0.011 * Math.sin(jn * 9 + 1.3) + 0.006 * Math.sin(jn * 23 + 0.4);
     const helice = (jn: number, u: number) => tours * (jn + decalage(jn)) + u;
+    const decalageModele = (jn: number, u: number) => {
+      const e = ((((u - 0.17 + 0.5) % 1) + 1) % 1) - 0.5;
+      return (
+        decalage(jn) +
+        0.009 * Math.sin(2 * Math.PI * u + 0.6) +
+        0.006 * Math.sin(2 * Math.PI * u + jn * 13 + 2.0) +
+        0.01 * Math.tanh((jn - 0.33) / 0.035) * Math.exp(-((e / 0.11) ** 2))
+      );
+    };
+    /** Hauteur jn du tour k au point u de l'hélice du modèle : jn + decalage(jn, u) = (k − u) / tours. */
+    const jnModele = (k: number, u: number) => {
+      let bas = -0.6;
+      let haut = 1.6;
+      for (let n = 0; n < 40; n++) {
+        const m = (bas + haut) / 2;
+        if (m + decalageModele(m, u) < (k - u) / tours) bas = m;
+        else haut = m;
+      }
+      return (bas + haut) / 2;
+    };
     const papier = texture(1024, 512, (g, L, H) => {
       g.fillStyle = "#f6f2ea";
       g.fillRect(0, 0, L, H);
@@ -631,12 +660,14 @@ export function construireStructure(scene: THREE.Scene): Structure {
         g.fillRect(alea() * L, alea() * H, 2 + alea() * 9, 1);
       }
       // Le fil de l'hélice, vu en ombre à travers le papier
-      for (let k = -1; k <= tours + 1; k++) {
+      for (let k = modeleSusp ? -2 : -1; k <= tours + (modeleSusp ? 3 : 1); k++) {
         g.beginPath();
-        for (let i = 0; i <= 64; i++) {
-          const u = i / 64;
+        const pas = modeleSusp ? 128 : 64;
+        for (let i = 0; i <= pas; i++) {
+          const u = i / pas;
           let jn = (k - u) / tours;
-          for (let n = 0; n < 4; n++) jn = (k - u) / tours - decalage(jn);
+          if (modeleSusp) jn = jnModele(k, u);
+          else for (let n = 0; n < 4; n++) jn = (k - u) / tours - decalage(jn);
           const x = u * L;
           const y = (1 - jn) * H;
           if (i) g.lineTo(x, y);
@@ -649,9 +680,10 @@ export function construireStructure(scene: THREE.Scene): Structure {
       }
       // Raccords verticaux des lés de papier
       // (bandes d'environ 1,5 cm où deux lés se recouvrent : à 4 px, on ne les voyait pas)
+      // (plus discrets avec le modèle, dont les facettes marquent déjà le papier)
       for (const u of [0.08, 0.33, 0.61, 0.86]) {
-        g.fillStyle = "rgba(150,138,118,0.22)";
-        g.fillRect(u * L, 0, 11, H);
+        g.fillStyle = modeleSusp ? "rgba(150,138,118,0.12)" : "rgba(150,138,118,0.22)";
+        g.fillRect(u * L, 0, modeleSusp ? 6 : 11, H);
       }
     });
     // Grandes fronces du papier (la carte de plis des tissus, à plus grande échelle)
@@ -730,28 +762,49 @@ export function construireStructure(scene: THREE.Scene): Structure {
       }),
     );
     lanterne.position.set(sx, sy, sz);
-    suspension.add(lanterne);
-    // Anneau de fil blanc de l'ouverture du bas, ampoule éteinte, douille, cordon souple, cache-piton
-    anneau(suspension, 0.075, 0.0015, mat("#eeeeea", { roughness: 0.4 }), [sx, sy - r * 0.9 * Math.cos(Math.asin(0.075 / r)), sz]);
-    const yHaut = sy + r * 0.9 * Math.cos(t0);
-    cylindre(suspension, 0.05, 0.05, 0.01, mat("#e9e6df", { roughness: 0.6 }), [sx, yHaut - 0.003, sz], 24);
-    cylindre(suspension, 0.016, 0.016, 0.05, mat("#f0efe9", { roughness: 0.5 }), [sx, sy + 0.05, sz], 16);
-    boule(suspension, 0.03, mat("#f4f2ec", { roughness: 0.2, transparent: true, opacity: 0.9 }), [sx, sy - 0.01, sz]);
-    tube(
-      suspension,
-      [
-        [sx, h - 0.02, sz],
-        [sx + 0.006, h - 0.09, sz + 0.003],
-        [sx + 0.004, (h + yHaut) / 2, sz - 0.002],
-        [sx - 0.003, yHaut + 0.04, sz + 0.001],
-        [sx, yHaut, sz],
-      ],
-      0.0035,
-      mat("#f3f2ee", { roughness: 0.5 }),
-      20,
-    );
-    // Cache-fil en plastique blanc mat (un peu émissif : vu de dessous, il ne doit pas sortir gris)
-    cylindre(suspension, 0.035, 0.04, 0.025, mat("#f2f1ee", { roughness: 0.55, emissive: "#f2f1ee", emissiveIntensity: 0.12 }), [sx, h - 0.0125, sz], 24);
+    if (modeleSusp) {
+      const matieres: Record<string, THREE.Material> = {
+        papier: lanterne.material,
+        fil: mat("#eeeeea", { roughness: 0.4 }),
+        douille: mat("#f0efe9", { roughness: 0.5, emissive: "#f0efe9", emissiveIntensity: 0.1 }),
+        cordon: mat("#f3f2ee", { roughness: 0.5 }),
+      };
+      modeleSusp.traverse((x) => {
+        const m = x as THREE.Mesh;
+        if (!m.isMesh) return;
+        const nom = (m.material as THREE.Material).name;
+        if (matieres[nom]) m.material = matieres[nom];
+        m.receiveShadow = true;
+        m.userData.garder = true;
+      });
+      geo.dispose();
+      suspension.add(modeleSusp);
+      // Ampoule éteinte, sous la douille du modèle (bas de la douille à 2,176 m)
+      boule(suspension, 0.03, mat("#f4f2ec", { roughness: 0.2, transparent: true, opacity: 0.9 }), [sx, 2.13, sz]);
+    } else suspension.add(lanterne);
+    if (!modeleSusp) {
+      // Anneau de fil blanc de l'ouverture du bas, ampoule éteinte, douille, cordon souple, cache-piton
+      anneau(suspension, 0.075, 0.0015, mat("#eeeeea", { roughness: 0.4 }), [sx, sy - r * 0.9 * Math.cos(Math.asin(0.075 / r)), sz]);
+      const yHaut = sy + r * 0.9 * Math.cos(t0);
+      cylindre(suspension, 0.05, 0.05, 0.01, mat("#e9e6df", { roughness: 0.6 }), [sx, yHaut - 0.003, sz], 24);
+      cylindre(suspension, 0.016, 0.016, 0.05, mat("#f0efe9", { roughness: 0.5 }), [sx, sy + 0.05, sz], 16);
+      boule(suspension, 0.03, mat("#f4f2ec", { roughness: 0.2, transparent: true, opacity: 0.9 }), [sx, sy - 0.01, sz]);
+      tube(
+        suspension,
+        [
+          [sx, h - 0.02, sz],
+          [sx + 0.006, h - 0.09, sz + 0.003],
+          [sx + 0.004, (h + yHaut) / 2, sz - 0.002],
+          [sx - 0.003, yHaut + 0.04, sz + 0.001],
+          [sx, yHaut, sz],
+        ],
+        0.0035,
+        mat("#f3f2ee", { roughness: 0.5 }),
+        20,
+      );
+      // Cache-fil en plastique blanc mat (un peu émissif : vu de dessous, il ne doit pas sortir gris)
+      cylindre(suspension, 0.035, 0.04, 0.025, mat("#f2f1ee", { roughness: 0.55, emissive: "#f2f1ee", emissiveIntensity: 0.12 }), [sx, h - 0.0125, sz], 24);
+    }
     // Sous un ciel couvert, la boule ne porte pas d'ombre visible sur les murs.
     suspension.traverse((o) => (o.castShadow = false));
   }

@@ -84,7 +84,7 @@ export function cuireOmbres(scene: THREE.Scene, sol: THREE.Mesh, plafond: THREE.
     objets.push({ b: new THREE.Box3().setFromObject(groupe), id });
     groupe.traverse((o) => {
       const m = o as THREE.Mesh;
-      if (!m.isMesh || !m.castShadow) return;
+      if (!m.isMesh || !m.castShadow || m.userData.sansContact) return;
       const mat = m.material as THREE.Material;
       if (mat.transparent) return;
       pieces.push({ b: new THREE.Box3().setFromObject(m), id });
@@ -115,6 +115,9 @@ export function cuireOmbres(scene: THREE.Scene, sol: THREE.Mesh, plafond: THREE.
       const flou = THREE.MathUtils.clamp(Math.min(lx, lz) * 0.35 + 0.012, 0.012, 0.06);
       tache(g, b.min.x, b.min.z, lx, lz, flou, 0.25 + haut * 0.6);
     }
+    // Points de contact donnés par l'objet (pieds d'un modèle fondu en un seul maillage)
+    for (const groupe of scene.children)
+      for (const [x, z] of (groupe.userData.contacts as [number, number][] | undefined) ?? []) tache(g, x - 0.012, z - 0.012, 0.024, 0.024, 0.02, 0.5);
     const ao = enTexture(c);
     const m = sol.material as THREE.MeshStandardMaterial;
     m.aoMap = ao;
