@@ -2532,8 +2532,8 @@ export function construireBibliotheque(scene: THREE.Scene) {
     { ep: 0.02, h: 0.19, fond: "#2c3a52", texte: "ATLAS", encre: "#e8d9b8", prof: 0.15, penche: 0.07 },
   ]);
 
-  // Deux bacs empilés en polypropylène gris fumé et dépoli (depuis_lit), au bout côté fenêtre : on
-  // devine à peine un contenu sombre (câbles noirs, boîtier gris foncé). Ils remplissent la case.
+  // Deux tupperwares empilés en polypropylène gris fumé et dépoli (depuis_lit), au bout côté fenêtre, pleins de
+  // cartes Pokémon (dit le 2026-12-27). Ils remplissent la case.
   const boitePlastique = objet(scene, "boite-plastique");
   // Paroi dépolie : grain fin dans la rugosité (0,5 en moyenne), opacité de 0,6 (deux parois vues l'une derrière l'autre)
   // (grain déjà tiré plus haut : pas de nouveau tirage, la suite du hasard des objets suivants ne bouge pas)
@@ -2598,30 +2598,57 @@ export function construireBibliotheque(scene: THREE.Scene) {
     couv.renderOrder = 4;
     contenu(y0 + 0.002);
   };
-  // Contenu sombre : plastiques noirs et gris anthracite, mats
-  const noirCable = mat("#1e1f22", { roughness: 0.55 });
-  const grisBoitier = mat("#3b3e43", { roughness: 0.5 });
+  // Contenu (dit le 2026-12-27) : ce sont des tupperwares pleins de cartes Pokémon, rangées debout sur leur grand côté
+  // (88 × 63 mm), en paquets séparés par un intervalle. À travers le plastique dépoli, on devine le dos bleu de la carte
+  // de devant et, par le couvercle, les tranches claires. Dos dessiné sans le logo (marque protégée, dépôt public).
+  // Hasard local : la suite d'alea() ne bouge pas, les objets suivants restent identiques.
+  let germe = 20261227;
+  const hasardCartes = () => ((germe = (germe * 1664525 + 1013904223) >>> 0) / 4294967296);
+  const dosCarte = texture(128, 180, (g, W, H) => {
+    g.fillStyle = "#15204f";
+    g.fillRect(0, 0, W, H);
+    const d = g.createRadialGradient(W * 0.5, H * 0.5, 4, W * 0.5, H * 0.5, W * 0.62);
+    d.addColorStop(0, "#3d5fae");
+    d.addColorStop(0.55, "#243f86");
+    d.addColorStop(1, "#15204f");
+    g.fillStyle = d;
+    g.fillRect(8, 8, W - 16, H - 16);
+    // Bord bleu foncé et une bande plus claire, comme le cadre d'un dos de carte
+    g.strokeStyle = "#13204f";
+    g.lineWidth = 8;
+    g.strokeRect(4, 4, W - 8, H - 8);
+  });
+  /** Tranches des cartes vues de dessus ou de côté : une colonne par carte (bord argenté, jaune ou blanc, cœur sombre). */
+  const tranches = (n: number) =>
+    texture(n * 2, 8, (g, W, H) => {
+      for (let i = 0; i < n; i++) {
+        const r = hasardCartes();
+        g.fillStyle = r < 0.45 ? "#d4d2cc" : r < 0.75 ? "#d8c25e" : r < 0.93 ? "#ece8e0" : "#2b3140";
+        g.fillRect(i * 2, 0, 1, H);
+        g.fillStyle = "#3a3f4c";
+        g.fillRect(i * 2 + 1, 0, 1, H);
+      }
+    });
+  const matDos = new THREE.MeshStandardMaterial({ map: dosCarte, roughness: 0.35 });
+  /** Paquet de cartes debout : de x0 à x1 (une carte = 0,32 mm), 88 mm de large sur z, 63 mm de haut. */
+  const paquet = (x0: number, x1: number, y: number, z0: number) => {
+    const nb = Math.round((x1 - x0) / 0.00032);
+    const t = tranches(nb);
+    const tranche = new THREE.MeshStandardMaterial({ map: t, roughness: 0.7 });
+    // Faces de BoxGeometry : +x, −x, +y, −y, +z, −z ; dos de carte devant et derrière, tranches ailleurs
+    const p = maille(boitePlastique, new THREE.BoxGeometry(x1 - x0, 0.063, 0.088), [matDos, matDos, tranche, tranche, tranche, tranche], [(x0 + x1) / 2, y + 0.0315, z0 + 0.044]);
+    p.userData.garder = true;
+  };
   const hBac = 0.074;
   bac(yBas, hBac, (y) => {
-    // Câbles noirs enroulés en écheveaux plats, un chargeur et un boîtier gris foncé
-    for (const [cx, cz, r, n] of [
-      [0.2, 1.51, 0.03, 3],
-      [0.1, 1.535, 0.024, 2],
-    ] as [number, number, number, number][])
-      for (let k = 0; k < n; k++) {
-        const t = maille(boitePlastique, new THREE.TorusGeometry(r - k * 0.0025, 0.0024, 6, 30), noirCable, [cx + k * 0.002, y + 0.0025 + k * 0.0042, cz - k * 0.0015], [Math.PI / 2, 0, k * 0.4]);
-        t.scale.set(1, 1.25, 1);
-      }
-    arrondi(boitePlastique, [0.085, 0.16], [y, y + 0.032], [1.46, 1.5], 0.004, grisBoitier);
-    arrondi(boitePlastique, [0.235, 0.262], [y, y + 0.024], [1.535, 1.562], 0.003, noirCable);
+    paquet(0.048, 0.152, y, 1.452);
+    paquet(0.158, 0.27, y, 1.452);
+    // Un petit paquet couché dans l'espace libre du côté
+    maille(boitePlastique, new THREE.BoxGeometry(0.063, 0.006, 0.02), matDos, [0.21, y + 0.003, 1.555]).userData.garder = true;
   });
   bac(yBas + hBac + 0.0032, hBac, (y) => {
-    // Un boîtier gris foncé (disque dur), une rallonge noire roulée, une petite pochette sombre
-    arrondi(boitePlastique, [0.15, 0.238], [y, y + 0.019], [1.465, 1.53], 0.004, grisBoitier);
-    const r = maille(boitePlastique, new THREE.TorusGeometry(0.026, 0.003, 6, 30), noirCable, [0.09, y + 0.003, 1.51], [Math.PI / 2, 0, 0]);
-    r.scale.set(1, 1.2, 1);
-    maille(boitePlastique, new THREE.TorusGeometry(0.021, 0.003, 6, 30), noirCable, [0.091, y + 0.0085, 1.509], [Math.PI / 2, 0, 0.5]);
-    arrondi(boitePlastique, [0.24, 0.272], [y, y + 0.012], [1.48, 1.56], 0.004, mat("#2a2c30", { roughness: 0.8 }));
+    paquet(0.048, 0.19, y, 1.452);
+    paquet(0.197, 0.236, y, 1.452);
   });
 
   // ——— Dessus : neuf boîtes de cartes, pièce, dés, boîte ronde, support, Zweig, plante ———

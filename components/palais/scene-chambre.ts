@@ -52,7 +52,7 @@ export const OBJETS: ObjetPalais[] = [
   { id: "etui", nom: "L'étui à lunettes", detail: "Noir, posé devant les livres de poche." },
   { id: "bd", nom: "La BD Résistance", detail: "En bas, avec un tissu turquoise." },
   { id: "cherub", nom: "La série Cherub", detail: "En bas à droite, avec La Voie lactée." },
-  { id: "boite-plastique", nom: "La boîte en plastique", detail: "Tout en bas, au bout de la bibliothèque." },
+  { id: "boite-plastique", nom: "Les tupperwares de cartes", detail: "Deux boîtes empilées tout en bas de la bibliothèque, pleines de cartes Pokémon." },
   { id: "classeur", nom: "La pochette bleu marine", detail: "Appuyée contre le bas de la bibliothèque, côté fenêtre." },
   { id: "caisse", nom: "La caisse de cahiers", detail: "Une caisse en bois dans le coin, pleine de cahiers." },
   { id: "sac", nom: "Le sac à dos", detail: "Noir, debout par terre entre la caisse et la chaise." },

@@ -835,7 +835,8 @@ fiches de révision ; le slider règle la longueur de la fiche.
     écran ; coloris « Gradient Gray », touches gravées sur le côté, gris clair en haut → foncé en bas, couleur des sommets
     par rangée, maillage gardé hors de `fusionner()`, qui retire les couleurs de sommet) ; fond d'écran : « Ascension Sora »
     de WALLHACK (illustration de SOLANI, fond animé Wallpaper Engine, version sombre ; plus sur wallhack.com, seule la
-    claire « Awakening » y reste : on garde le recadrage de sa photo dans l'atlas privé) ; bureau « plus de 1,65 m » (à mesurer) ; le reste, il ne sait pas. Testés et écartés : chaise (une DSW a des
+    claire « Awakening » y reste : on garde le recadrage de sa photo dans l'atlas privé) ; boîte en plastique du bas de la bibliothèque = deux
+    tupperwares pleins de cartes Pokémon debout (dos bleu dessiné sans logo, hasard local pour ne pas décaler `alea()`) ; bureau « plus de 1,65 m » (à mesurer) ; le reste, il ne sait pas. Testés et écartés : chaise (une DSW a des
     fils d'acier), manette (pas sa couleur olive), PC, suspension, casque : les versions sur mesure sont plus fidèles. Jeton
     Sketchfab = secret réseau de l'environnement (api.sketchfab.com) ; jamais d'objet IKEA ni de modèle payant. Le juge décide.
     Développement : `window.__palais` (`voir`, `cadrer`, `photos`,
@@ -1442,6 +1443,7 @@ un PDF ou une photo directement dans le chat.
 
 ## Préférences de l'utilisateur
 
+- (2026-12-27) **Ne pas s'excuser** quand il rappelle une information déjà donnée : corriger, sans excuses.
 - (2026-11-30) **Être honnête sur ses idées** (« si tu penses que mon idée n'est pas une bonne idée et qu'il y a des
   raisons précises, faut que tu me dises pourquoi », valable pour tout le projet) : avant de construire une demande,
   dire franchement ses limites ou ses risques, avec les raisons et les sources, et proposer mieux s'il y a mieux.
