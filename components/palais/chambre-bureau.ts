@@ -828,7 +828,7 @@ export function construireBureau(scene: THREE.Scene) {
       [0.0089, 0.0095],
       [0.0091, 0.0099],
     ];
-    type Touche = { x0: number; x1: number; z0: number; z1: number; hAr: number; hAv: number; nom: string };
+    type Touche = { x0: number; x1: number; z0: number; z1: number; hAr: number; hAv: number; nom: string; rang: number };
     const touches: Touche[] = [];
     rangs.forEach((rang, r) => {
       let x = k0x + margeX;
@@ -840,7 +840,7 @@ export function construireBureau(scene: THREE.Scene) {
           return;
         }
         if (!(r === 0 && i === rang.length - 1)) {
-          touches.push({ x0: x + ecartT / 2, x1: x + largeur * u - ecartT / 2, z0: z + ecartT / 2, z1: z + u - ecartT / 2, hAr: profils[r][0], hAv: profils[r][1], nom: noms[r][n] ?? "" });
+          touches.push({ x0: x + ecartT / 2, x1: x + largeur * u - ecartT / 2, z0: z + ecartT / 2, z1: z + u - ecartT / 2, hAr: profils[r][0], hAv: profils[r][1], nom: noms[r][n] ?? "", rang: r });
           n++;
         }
         x += largeur * u;
@@ -896,7 +896,10 @@ export function construireBureau(scene: THREE.Scene) {
     // les doigts : plus clair et plus lisse (deuxième moitié de la texture et de la carte de rugosité).
     // Tour 12 (chambre propre, ni usure) : les touches « lustrées » n'ont plus de ton à part, à peine plus lisses
     const tons = texture(4, 1, (g) => {
-      for (const [i, c] of ["#5a5958", "#444446", "#5c5b5a", "#444446"].entries()) {
+      // Tour 15 : coloris « Gradient Gray » de l'AULA F75 Max (touches gravées sur le côté, comme sur pc_caisse) : le
+      // gris des touches fonce d'une rangée à l'autre, clair en haut (c1), foncé en bas (Ctrl, Win, Alt de pc_caisse).
+      // Ici le gris de la rangée du haut ; chaque rangée est assombrie par la couleur de ses sommets.
+      for (const [i, c] of ["#9a9995", "#717173", "#9c9b97", "#717173"].entries()) {
         g.fillStyle = c;
         g.fillRect(i, 0, 1, 1);
       }
@@ -921,13 +924,19 @@ export function construireBureau(scene: THREE.Scene) {
     }
     const usees = new Set(["", "Z", "Q", "S", "D", "SHIFT", "ENTRÉE", "⌫", "ESC"]);
     let usee = false;
+    let teinte = 1;
     const P: number[] = [];
     const U: number[] = [];
+    const Cs: number[] = [];
+    // Du haut (fonctions) au bas (Ctrl, espace) : 1 → 0,6 du gris du haut (pc_caisse : Échap et Tab clairs, Ctrl et Alt
+    // nettement plus foncés ; moyenne vers 120, le juge trouvait l'ancien gris uni de 90 trop foncé de 20 à 25 %)
+    const DEGRADE = [1, 0.92, 0.84, 0.76, 0.68, 0.6];
     // v de chaque sommet : 0 au pied de la touche, 1 en haut des flancs et sur le dessus (pour la lueur du
     // rétroéclairage, qui n'éclaire que le pied des flancs)
     const tri = (a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, dehors: THREE.Vector3, dessus: boolean, va = 1, vb = 1, vc = 1) => {
       const n = b.clone().sub(a).cross(c.clone().sub(a));
       const uu = (dessus ? 0.125 : 0.375) + (usee ? 0.5 : 0);
+      for (let q = 0; q < 3; q++) Cs.push(teinte, teinte, teinte);
       if (n.dot(dehors) < 0) {
         P.push(a.x, a.y, a.z, c.x, c.y, c.z, b.x, b.y, b.z);
         U.push(uu, va, uu, vc, uu, vb);
@@ -939,6 +948,7 @@ export function construireBureau(scene: THREE.Scene) {
     const hauteur = (t: Touche, z: number) => y0 + t.hAr + ((t.hAv - t.hAr) * (z - t.z0)) / (t.z1 - t.z0);
     for (const t of touches) {
       usee = usees.has(t.nom);
+      teinte = DEGRADE[t.rang] ?? 0.5;
       const anneauDe = (dx: number, dy: number) =>
         [
           [t.x0 + dx, t.z0 + dx],
@@ -966,6 +976,7 @@ export function construireBureau(scene: THREE.Scene) {
     const geoTouches = new THREE.BufferGeometry();
     geoTouches.setAttribute("position", new THREE.Float32BufferAttribute(P, 3));
     geoTouches.setAttribute("uv", new THREE.Float32BufferAttribute(U, 2));
+    geoTouches.setAttribute("color", new THREE.Float32BufferAttribute(Cs, 3));
     geoTouches.computeVertexNormals();
     // Lueur au pied des flancs (pc_caisse : un filet blanc bleuté sous chaque touche) : forte sur les 2 mm du
     // bas, nulle au-dessus de 3 mm
@@ -989,9 +1000,9 @@ export function construireBureau(scene: THREE.Scene) {
     maille(
       clavier,
       geoTouches,
-      new THREE.MeshPhysicalMaterial({ map: tons, roughness: 1, roughnessMap: lustre, clearcoat: 0.2, clearcoatRoughness: 0.35, emissive: "#cfe3ff", emissiveIntensity: 0.4, emissiveMap: piedLumineux }),
+      new THREE.MeshPhysicalMaterial({ map: tons, vertexColors: true, roughness: 1, roughnessMap: lustre, clearcoat: 0.2, clearcoatRoughness: 0.35, emissive: "#cfe3ff", emissiveIntensity: 0.4, emissiveMap: piedLumineux }),
       [0, 0, 0],
-    );
+    ).userData.garder = true; // pas fondu : fusionner() retire la couleur des sommets (le dégradé des rangées)
     // Légendes blanches sur le devant de chaque touche (atlas de petits textes)
     // Vues d'en haut, ces faces sont très inclinées : texte de 3,2 mm et filtrage anisotrope, sinon
     // les mipmaps fondent les lettres dans la touche et les légendes disparaissent.
@@ -1137,7 +1148,8 @@ export function construireBureau(scene: THREE.Scene) {
   // ——— Tapis et souris ———
   const souris = objet(scene, "souris");
   {
-    // Artisan Ninja FX Zero XXL Soft : 500 × 490 × 4 mm, brun-gris foncé (67, 52, 43 sur c1), bords
+    // Artisan Ninja FX Zero XXL Soft : 500 × 490 × 4 mm, noir (dit le 2026-12-27 : sur c1 il paraît brun-gris parce
+    // qu'il est un peu sale ; chambre rangée, donc noir propre), bords
     // coupés net (pas cousus), petit logo clair dans le coin avant droit. Entre le clavier et le bout du bureau, passe sous la droite
     // de l'écran (c1, depuis_porte).
     const tl = 0.5;
@@ -1145,7 +1157,7 @@ export function construireBureau(scene: THREE.Scene) {
     const tx0 = 1.415;
     const tzAvant = 0.655;
     const tapisTex = texture(1000, 980, (g, W, H) => {
-      g.fillStyle = "#382b23";
+      g.fillStyle = "#1e1d1e";
       g.fillRect(0, 0, W, H);
       // Trame du tissu, très fine
       for (let y = 0; y < H; y += 2) {
@@ -1158,14 +1170,14 @@ export function construireBureau(scene: THREE.Scene) {
       }
       // Usé et un peu plus clair sous le poignet
       const d = g.createRadialGradient(W * 0.55, H * 0.72, 0, W * 0.55, H * 0.72, W * 0.4);
-      d.addColorStop(0, "rgba(255,245,235,0.085)");
-      d.addColorStop(1, "rgba(255,245,235,0)");
+      d.addColorStop(0, "rgba(255,255,255,0.03)");
+      d.addColorStop(1, "rgba(255,255,255,0)");
       g.fillStyle = d;
       g.fillRect(0, 0, W, H);
       // Zone lustrée où glisse la souris ; tapis propre (taches et poussières à peine tracées)
       const z2 = g.createRadialGradient(W * 0.6, H * 0.45, 0, W * 0.6, H * 0.45, W * 0.3);
-      z2.addColorStop(0, "rgba(255,250,245,0.06)");
-      z2.addColorStop(1, "rgba(255,250,245,0)");
+      z2.addColorStop(0, "rgba(255,255,255,0.025)");
+      z2.addColorStop(1, "rgba(255,255,255,0)");
       g.fillStyle = z2;
       g.fillRect(0, 0, W, H);
       for (let k = 0; k < 5; k++) {
@@ -1183,7 +1195,7 @@ export function construireBureau(scene: THREE.Scene) {
         g.fillRect(alea() * W, alea() * H, entre(1, 2.5), 1);
       }
       // Bord coupé net : à peine plus clair (tranche de la mousse), pas de couture
-      g.strokeStyle = "rgba(90,88,86,0.5)";
+      g.strokeStyle = "rgba(70,70,72,0.5)";
       g.lineWidth = 2;
       g.strokeRect(1, 1, W - 2, H - 2);
       // Logo clair dans le coin avant droit (c1) : le petit symbole et « ARTISAN »
@@ -1191,7 +1203,7 @@ export function construireBureau(scene: THREE.Scene) {
       g.beginPath();
       g.arc(W - 150, H - 27, 7, 0, Math.PI * 2);
       g.fill();
-      g.fillStyle = "#382b23";
+      g.fillStyle = "#1e1d1e";
       g.beginPath();
       g.arc(W - 150, H - 27, 3.2, 0, Math.PI * 2);
       g.fill();
@@ -1216,7 +1228,7 @@ export function construireBureau(scene: THREE.Scene) {
     );
     rugoTapis.repeat.set(1 / tl, 1 / tp);
     // Tissu lisse : reflet satiné de la fenêtre en rasant (sheen), plus lustré là où glisse la souris
-    const tapis = new THREE.MeshPhysicalMaterial({ map: tapisTex, roughness: 0.82, roughnessMap: rugoTapis, sheen: 0.4, sheenRoughness: 0.35, sheenColor: new THREE.Color("#6a584c") });
+    const tapis = new THREE.MeshPhysicalMaterial({ map: tapisTex, roughness: 0.82, roughnessMap: rugoTapis, sheen: 0.4, sheenRoughness: 0.35, sheenColor: new THREE.Color("#4c4c4e") });
     // Bord à peine gondolé (1 mm) : le tapis souple ne colle pas parfaitement au plateau
     const geoTapis = new THREE.ExtrudeGeometry(rectArrondi(tl, tp, 0.006), { depth: 0.0034, bevelEnabled: true, bevelSize: 0.0003, bevelThickness: 0.0003, bevelSegments: 2, curveSegments: 16 });
     {
