@@ -58,6 +58,48 @@ export function ajouterPercale(sh: { fragmentShader: string }, echelle: number, 
   );
 }
 
+/** Hauteur, en mètres, entre le noir et le blanc de la carte des plis. */
+const ETENDUE_PLIS = 0.007;
+
+/**
+ * Plis de percale d'un lit fait (tour 18) : la carte de hauteur livrée dans le modèle (une seule image pour toute la
+ * couette, donc aucune répétition) donne la pente, calculée dans le programme, et assombrit les creux ; la trame de fil
+ * s'y ajoute de près. Remplace le relief doux de `cotonRepasse()`, qui faisait « microfibre » (juge A). La carte est la
+ * `normalMap` du matériau, et couvre `l` × `h` mètres. `relief` multiplie la pente, `ombre` le contraste des creux.
+ */
+export function ajouterPlis(sh: { fragmentShader: string }, o: { l: number; h: number; relief: number; ombre: number }) {
+  const n = (x: number) => x.toFixed(4);
+  sh.fragmentShader = sh.fragmentShader
+    .replace(
+      "#include <map_fragment>",
+      `#include <map_fragment>
+  diffuseColor.rgb *= clamp( 1.0 + ${n(o.ombre)} * ( texture2D( normalMap, vNormalMapUv ).r - 0.5 ), 0.6, 1.5 );`,
+    )
+    .replace(
+      "#include <normal_fragment_maps>",
+      `{
+    vec2 pas = 1.0 / vec2( textureSize( normalMap, 0 ) );
+    vec2 taille = vec2( ${n(o.l)}, ${n(o.h)} );
+    vec2 pente = vec2(
+      texture2D( normalMap, vNormalMapUv + vec2( pas.x, 0.0 ) ).r - texture2D( normalMap, vNormalMapUv - vec2( pas.x, 0.0 ) ).r,
+      texture2D( normalMap, vNormalMapUv + vec2( 0.0, pas.y ) ).r - texture2D( normalMap, vNormalMapUv - vec2( 0.0, pas.y ) ).r
+    ) * ${n(o.relief * ETENDUE_PLIS)} / ( 2.0 * pas * taille );
+    // toile 1/1 : un fil tous les 1,25 mm, visible seulement quand il tient en assez de pixels
+    vec2 fils = vNormalMapUv * taille * 800.0;
+    float empreinte = max( max( fwidth( fils.x ), fwidth( fils.y ) ), 1e-4 );
+    float voile = 1.0 - smoothstep( 0.2, 0.4, empreinte );
+    if ( voile > 0.0 ) {
+      vec2 s = sin( 3.14159265 * fils );
+      vec2 c = cos( 3.14159265 * fils );
+      pente += 0.15 * voile * ( vec2( c.x * s.y, s.x * c.y ) + 0.35 * vec2( sin( 6.2831853 * fils.x ), sin( 6.2831853 * fils.y ) ) );
+    }
+    vec3 tu = tbn[ 0 ] / max( length( tbn[ 0 ] ), 1e-6 );
+    vec3 tv = tbn[ 1 ] / max( length( tbn[ 1 ] ), 1e-6 );
+    normal = normalize( normal - pente.x * tu - pente.y * tv );
+  }`,
+    );
+}
+
 /**
  * Normal map d'un coton repassé, pour une texture répétée environ tous les 50 cm (UV en mètres,
  * `repeat` de 2) : ondulations d'environ 8 cm et grain de 2 cm, plus un léger bruit de fil.

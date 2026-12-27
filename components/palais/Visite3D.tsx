@@ -14,7 +14,7 @@ import { FENETRE } from "./chambre-structure";
 import { SPOT_JOUR } from "./chambre-ao";
 import { appliquerPhotos, chargerPhotos } from "./photos";
 import { chargerLumiereMurs, chargerSondes, posemetre, lampesSansDiffus } from "./lumiere-murs";
-import { bruitDeCapteur, prechargerMatieres, reglerDetail, sansRefletDuSpot } from "./outils";
+import { bruitDeCapteur, courbeDeTelephone, ombresSansGrain, prechargerMatieres, reglerDetail, sansRefletDuSpot } from "./outils";
 import { prechargerModeles } from "./modeles";
 
 /** Milieu de la vitre. */
@@ -28,6 +28,8 @@ const VUE_ENSEMBLE: Vue = {
 
 /** Debout dans l'embrasure de la porte, on regarde le bureau et la fenêtre. */
 const YEUX = 1.58;
+/** Jour ajouté quand on regarde la chambre du dehors (dos des meubles). */
+const JOUR_PAR_DEHORS = 0.35;
 const ENTREE: Vue = {
   camera: new THREE.Vector3(0.62, YEUX, PIECE.p - 0.38),
   cible: new THREE.Vector3(0.62, YEUX, PIECE.p - 0.38).add(new THREE.Vector3(0.6, -0.48, -2.7).normalize().multiplyScalar(0.05)),
@@ -152,6 +154,8 @@ export function Visite3D() {
     setMode("ensemble");
     reglerDetail(lireDetail());
     sansRefletDuSpot();
+    courbeDeTelephone();
+    ombresSansGrain();
     bruitDeCapteur();
     Promise.all([
       prechargerMatieres(),
@@ -268,6 +272,10 @@ export function Visite3D() {
     // Lumières légèrement chaudes : les blancs des photos tirent sur le crème (174, 168, 156).
     const ambiance = new THREE.HemisphereLight("#f3f2ef", "#7d7366", 0.8);
     scene.add(ambiance);
+    // Maison de poupée : on voit le dos des meubles poussés contre les murs, où il fait vraiment noir. Un peu de jour
+    // les éclaire, seulement quand on regarde la pièce du dehors (éteinte et non cachée : rien ne se recompile).
+    const parDehors = new THREE.AmbientLight("#f0ede8", 0);
+    scene.add(parDehors);
     // Décroissance physique (carré de la distance) : le côté porte est nettement plus sombre que
     // le bureau, comme sur les photos (mur de 222 près de la fenêtre à 140 à deux mètres).
     // Lumière du jour neutre : près de la fenêtre, les blancs des photos sont neutres (c1, c3).
@@ -424,6 +432,7 @@ export function Visite3D() {
       const dedans = c.x > 0 && c.x < PIECE.l && c.z > 0 && c.z < PIECE.p && c.y < PIECE.h;
       dehorsLoin.visible = dedans;
       dehorsPres.visible = !dedans && c.z > 0;
+      parDehors.intensity = dedans ? 0 : JOUR_PAR_DEHORS;
       // La suspension ne cache jamais l'objet qu'on regarde.
       if (suspension.visible && suspensionGene()) suspension.visible = false;
     };
@@ -498,6 +507,11 @@ export function Visite3D() {
     const viseur = new THREE.Vector2();
     const pointPose = new THREE.Vector3();
     const lumiereVisee = sondesCompletes && lumiereCuite ? posemetre(lumiereCuite) : null;
+    let vueDehors: THREE.MeshBasicMaterial | null = null;
+    dehorsLoin.traverse((o) => {
+      const m = (o as THREE.Mesh).material;
+      if (m instanceof THREE.MeshBasicMaterial && m.userData.vueDehors) vueDehors = m;
+    });
     const exposer = () => {
       camera.getWorldDirection(direction);
       if (lumiereVisee) {
@@ -511,7 +525,10 @@ export function Visite3D() {
           const t = rayonPose.ray.intersectBox(BOITE_LIVRES, pointPose);
           if (t) livres += (1 - THREE.MathUtils.smoothstep(t.distanceTo(camera.position), 0.9, 2)) / 9;
         }
-        rendu.toneMappingExposure = THREE.MathUtils.clamp(1.06 * (1.3 / Math.max(recue, 0.1)) ** 0.55 * (1 + 0.35 * livres), 0.62, 1.4);
+        rendu.toneMappingExposure = THREE.MathUtils.clamp(0.88 * (1.3 / Math.max(recue, 0.1)) ** 0.49 * (1 + 0.35 * livres), 0.52, 1.25);
+        // La rue suit la même pose : du fond de la pièce, le téléphone éclaircit et la vitre brûle (2,2 % de l'image sur
+        // depuis_porte) ; de près, on voit l'immeuble d'en face (depuis_lit).
+        vueDehors?.color.setScalar(THREE.MathUtils.clamp(1.3 * (rendu.toneMappingExposure / 0.76) ** 2, 1.05, 2));
         return;
       }
       versFenetre.set(X_FENETRE, 1.45, -0.1).sub(camera.position).normalize();

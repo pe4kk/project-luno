@@ -81,6 +81,33 @@ const TOUR_SUSPENSION = -0.82;
 const blancMur = () => mat(BLANC_MUR, { roughness: 0.94, bumpMap: platreTex!, bumpScale: 0.18 });
 let platreTex: THREE.Texture | null = null;
 
+/**
+ * Lumière du cadre de la fenêtre, vu de la pièce à contre-jour (tour 18) : la grille de mesure s'arrête au nu du mur, 10 cm
+ * devant lui. Donnée d'avance selon la face et la place, d'après depuis_porte et pc_caisse.
+ */
+function contreJour(m: THREE.MeshStandardMaterial, force: number) {
+  m.onBeforeCompile = (sh) => {
+    sh.fragmentShader = sh.fragmentShader.replace(
+      "#include <lights_fragment_end>",
+      `#include <lights_fragment_end>
+  {
+    vec3 nC = inverseTransformDirection( normal, viewMatrix );
+    vec3 pC = cameraPosition - vViewPosition * mat3( viewMatrix );
+    vec3 recu = mix( vec3( 0.625, 0.556, 0.455 ), vec3( 0.418, 0.408, 0.372 ), smoothstep( 0.8, 1.5, pC.y ) );
+    recu *= mix( 0.86, 1.0, smoothstep( 0.2, 0.42, pC.x ) );
+    float chantC = nC.y > 0.0 ? mix( 1.12, 1.9, nC.y ) : mix( 1.12, 0.8, - nC.y );
+    recu *= mix( chantC, 1.0, smoothstep( 0.25, 0.95, nC.z ) );
+    reflectedLight.indirectDiffuse = material.diffuseContribution * recu * ${force.toFixed(3)};
+    reflectedLight.directDiffuse = vec3( 0.0 );
+    reflectedLight.directSpecular *= 0.25;
+    reflectedLight.indirectSpecular *= 0.25;
+  }`,
+    );
+  };
+  m.customProgramCacheKey = () => `contre-jour-${force}`;
+  return m;
+}
+
 export function construireStructure(scene: THREE.Scene): Structure {
   const { l, p, h } = PIECE;
   platreTex = platre();
@@ -146,7 +173,8 @@ export function construireStructure(scene: THREE.Scene): Structure {
       // Tour 17 (lumière calculée) : vert et bleu baissés, le sol sortait gris (bleu / rouge 0,59 ; photos 0,45 à 0,56)
       // Puis réglé zone par zone sur quatre photos, une fois la courbe de tons compensée sur la couleur finale : bleu / rouge
       // de 0,2 à 0,3 et vert / rouge de 0,5 à 0,6 (linéaires) ; il sortait gris rosé.
-      color: new THREE.Color(0.76, 0.63, 0.42),
+      // Tour 18 : plus orangé (vers_porte : 96, 66, 42 contre 102, 77, 52 ici)
+      color: new THREE.Color(0.77, 0.585, 0.36),
     });
     // (7 au tour 16 : la traînée du vernis devant la chaise restait faible, 90e centile 0,78 du mur contre 0,96, juge A)
     const SATINE_SOL = 15;
@@ -234,7 +262,9 @@ export function construireStructure(scene: THREE.Scene): Structure {
   const sol = new THREE.Mesh(new THREE.PlaneGeometry(l, p), solMat);
   sol.rotation.x = -Math.PI / 2;
   sol.position.set(l / 2, 0, p / 2);
-  sol.receiveShadow = true;
+  // (pas d'ombre portée du projecteur : elle est déjà dans la lumière calculée, et elle découpait le reflet de la vitre en
+  // polygones nets, juge A au tour 17)
+  sol.receiveShadow = false;
   scene.add(sol);
 
   // ——— Plafond ———
@@ -376,9 +406,15 @@ export function construireStructure(scene: THREE.Scene): Structure {
   // paumelles à gauche et sa poignée à droite ; les suivantes alternent ———
   const fenetre = objet(scene, "fenetre");
   // PVC blanc, à contre-jour : un peu de lumière du dehors le traverse et l'entoure.
-  const cadre = mat("#f2f1ee", { roughness: 0.32, emissive: "#cfd4da", emissiveIntensity: 0.05 });
-  // Parcloses au creux du panneau du bas : elles voient le ciel, elles sortaient gris bleu (blanches sur depuis_porte)
-  const cadreCreux = mat("#f4f3ef", { roughness: 0.4, emissive: "#f2efe8", emissiveIntensity: 0.2 });
+  // Tour 18 : le point de mesure voisin est dehors, il voit la façade jaune ; sur les photos, la face du dedans est d'un
+  // beige gris à contre-jour (190, 176, 148 sur depuis_porte ; 143, 133, 116 sur pc_caisse)
+  // Les points de mesure n'y suffisent pas : contre la vitre, les chants des moulures sortaient noirs (cernés « à l'encre »,
+  // juge A tour 17). La lumière du cadre est donc donnée d'avance, d'après ces deux photos : la face vers la pièce, plus
+  // chaude vers le bas et plus sombre contre le petit rideau ; les chants tournés vers le haut, éclairés par le ciel, blancs.
+  const cadre = contreJour(mat("#f2f1ee", { roughness: 0.5 }).clone(), 1);
+  const jointClair = contreJour(mat("#8d8c88", { roughness: 0.9 }).clone(), 0.9);
+  const jointFranc = contreJour(mat("#5a5854", { roughness: 0.9 }).clone(), 0.9);
+  const blancPVC = contreJour(mat("#f7f7f5", { roughness: 0.3 }).clone(), 1.16);
   const zf: Bornes = [-0.16, -0.1];
   const vitreMat = new THREE.MeshStandardMaterial({ color: "#dfe9ef", transparent: true, opacity: 0.045, roughness: 0.04, metalness: 0.1, depthWrite: false });
   const vitre = (a: number, b: number, y0: number, y1: number, z: number) => {
@@ -407,7 +443,7 @@ export function construireStructure(scene: THREE.Scene): Structure {
         [a, a + 0.02, y0, y1],
         [b - 0.02, b, y0, y1],
       ])
-        pave(fenetre, [x0, x1], [ya, yb], [-0.135, -0.11], cadreCreux, false);
+        pave(fenetre, [x0, x1], [ya, yb], [-0.135, -0.11], cadre, false);
       vitre(a + 0.02, b - 0.02, y0 + 0.02, y1 - 0.02, -0.13);
     }
     // Battant ouvrant
@@ -429,19 +465,18 @@ export function construireStructure(scene: THREE.Scene): Structure {
       [ga, gb, g1 - 0.011, g1 + 0.002],
     ])
       pave(fenetre, [xa, xb], [ya, yb], [-0.13, -0.099], cadre);
-    pave(fenetre, [ga + 0.011, gb - 0.011], [g0 + 0.011, g0 + 0.014], [-0.128, -0.11], mat("#9aa0a6"), false);
+    pave(fenetre, [ga + 0.011, gb - 0.011], [g0 + 0.011, g0 + 0.014], [-0.128, -0.11], jointClair, false);
     vitre(ga + 0.011, gb - 0.011, g0 + 0.011, g1 - 0.011, -0.125);
     // Joint noir entre le battant et le dormant : un trait franc en haut, plus fin sur les côtés et en bas (depuis_porte)
-    const jointNoir = mat("#26282a", { roughness: 0.9 });
-    pave(fenetre, [a - 0.002, b + 0.002], [y1 - 0.001, y1 + 0.004], [-0.11, -0.0885], jointNoir, false);
-    pave(fenetre, [b - 0.0005, b + 0.002], [y0, y1], [-0.11, -0.0865], mat("#5c5f61", { roughness: 0.9 }), false);
-    pave(fenetre, [a - 0.002, a + 0.0005], [y0, y1], [-0.11, -0.0885], mat("#5c5f61", { roughness: 0.9 }), false);
-    pave(fenetre, [a, b], [y0 - 0.002, y0 + 0.001], [-0.11, -0.0865], mat("#5c5f61", { roughness: 0.9 }), false);
+    // (tour 18 : gris et 1,5 mm sur trois côtés, 2,5 mm en haut ; noirs et larges, ils se lisaient comme un dessin)
+    pave(fenetre, [a - 0.0015, b + 0.0015], [y1, y1 + 0.0025], [-0.11, -0.0885], jointFranc, false);
+    pave(fenetre, [b, b + 0.0015], [y0, y1], [-0.11, -0.0865], jointClair, false);
+    pave(fenetre, [a - 0.0015, a], [y0, y1], [-0.11, -0.0885], jointClair, false);
+    pave(fenetre, [a, b], [y0 - 0.0015, y0], [-0.11, -0.0865], jointFranc, false);
     // Crémone en applique (tour 17, lue sur depuis_porte et c1) : fine tringle blanche le long du joint, capots ovales en
     // haut, au milieu et en bas, poignée courte tournée vers la vitre à 1,12 m
     const s = gauche ? 1 : -1;
     const xc = gauche ? b - 0.02 : a + 0.02;
-    const blancPVC = mat("#f7f7f5", { roughness: 0.25 });
     cylindre(fenetre, 0.0055, 0.0055, y1 - y0 - 0.03, blancPVC, [xc, (y0 + y1) / 2, -0.079], 12);
     const capot = (y: number, demiL: number, demiH: number, ep: number) => {
       const c = arrondi(fenetre, [-demiL, demiL], [-demiH, demiH], [-ep / 2, ep / 2], Math.min(demiL, ep / 2) * 0.95, blancPVC);
@@ -496,6 +531,7 @@ export function construireStructure(scene: THREE.Scene): Structure {
       facade.visible = false;
     };
     const m = new THREE.MeshBasicMaterial({ map: image, toneMapped: false, color: blanc1 });
+    m.userData.vueDehors = true; // sa clarté suit l'exposition (`exposer()` de Visite3D)
     // Trois périodes de 18 m (x de -30 à 24) : on voit loin sur les côtés quand on est collé à la vitre
     const bande = (y0: number, y1: number, v0: number) => {
       const g = new THREE.PlaneGeometry(3 * PERIODE, y1 - y0);
@@ -561,7 +597,7 @@ export function construireStructure(scene: THREE.Scene): Structure {
     ...(veloursNormale
       ? // (sans la carte de rugosité du scan : par endroits elle rendait le velours presque lisse, d'où des
         // traits clairs le long des crêtes, en colonnes de pointillés vues de loin, tour 7)
-        { normalMap: veloursNormale, normalScale: new THREE.Vector2(0.45, 0.45) }
+        { normalMap: veloursNormale, normalScale: new THREE.Vector2(0.9, 0.9) }
       : { bumpMap: trame(3), bumpScale: 0.35 }),
     // Occultant mat (c1) : presque pas de reflet satiné sur les crêtes. Rugosité variée en grandes plaques
     // (0,84 à 1, moyenne 0,93) : un velours d'un seul ton faisait tissu imprimé (juge A, tour 14).
@@ -591,8 +627,8 @@ export function construireStructure(scene: THREE.Scene): Structure {
     float gauche = step( pR.x, 0.5 );
     vec3 versVitre = normalize( vec3( mix( 0.24, 0.72, gauche ) - pR.x, 0.0, -0.1 - pR.z ) );
     float ecart = mix( pR.x - 0.74, 0.3 - pR.x, gauche );
-    float jourR = pow( saturate( dot( nR, versVitre ) + 0.12 ), 1.6 ) * exp( -max( ecart, 0.0 ) / 0.07 ) * smoothstep( 0.55, 1.0, pR.y ) * ( 1.0 - smoothstep( 2.0, 2.28, pR.y ) );
-    totalEmissiveRadiance += jourR * mix( 0.35, 1.0, gauche ) * vec3( 0.105, 0.14, 0.21 );
+    float jourR = pow( saturate( dot( nR, versVitre ) + 0.06 ), mix( 1.6, 2.6, gauche ) ) * exp( -max( ecart, 0.0 ) / 0.07 ) * smoothstep( 0.55, 1.0, pR.y ) * ( 1.0 - smoothstep( 2.0, 2.28, pR.y ) );
+    totalEmissiveRadiance += jourR * mix( 0.35, 1.0, gauche ) * vec3( 0.092, 0.132, 0.2 );
   }`,
       );
     };
@@ -612,7 +648,9 @@ export function construireStructure(scene: THREE.Scene): Structure {
   // `fuite` : déplacement du bord gauche et du bord droit entre la tête et l'ourlet (tour 17 : le petit pan se resserre
   // vers le bas, le grand revient vers la fenêtre, mesuré sur les photos calibrées). `signe` −1 : le premier pli part
   // derrière la tringle.
-  const rideau = (x0: number, x1: number, plis: number, ampleur: number, graineRideau: number, fuite: [number, number] = [0, 0], signe = 1, cache: "debut" | "fin" | null = null) => {
+  // `sousPlis` (tour 18) : plis plus serrés qui naissent sous la tête, entre deux œillets. Le petit pan, repoussé contre le
+  // mur, en a trois ou quatre sur pc_caisse et depuis_lit ; avec la seule vague des œillets, il faisait une bande lisse.
+  const rideau = (x0: number, x1: number, plis: number, ampleur: number, graineRideau: number, fuite: [number, number] = [0, 0], signe = 1, cache: "debut" | "fin" | null = null, sousPlis = 0) => {
     const largeur = x1 - x0;
     // Rideau à œillets (c1) : la tringle passe dans les œillets, le tissu dépasse de 4,5 cm au-dessus (sur c1, il
     // reste 3 à 4 cm de tissu au-dessus de chaque œillet ; à 3 cm, les anneaux affleuraient le haut, juge A tour 14).
@@ -661,7 +699,8 @@ export function construireStructure(scene: THREE.Scene): Structure {
         const x = x0 + u * largeur + lerp(fuite[0], fuite[1], u) * v + Math.sin(v * 2.4 + graineRideau) * 0.004;
         // Derrière le bureau
         const dansX = smoothstep(x, BUREAU.x0 - 0.06, BUREAU.x0 + 0.01) * (1 - smoothstep(x, BUREAU.x1 - 0.01, BUREAU.x1 + 0.06));
-        const presse = dansX * (1 - smoothstep(y, BUREAU.y + 0.2, BUREAU.y + 0.85));
+        // (le petit pan, au bout du plateau, garde ses plis dès 15 cm au-dessus)
+        const presse = dansX * (1 - smoothstep(y, BUREAU.y + (sousPlis ? 0.02 : 0.2), BUREAU.y + (sousPlis ? 0.3 : 0.85)));
         const sous = y < BUREAU.y ? (BUREAU.y - y) / BUREAU.y : 0;
         const centre = lerp(tringleZ, 0.014 + sous * 0.014, presse);
         const echelle = lerp(1, 0.25 + sous * 0.25, presse);
@@ -672,15 +711,21 @@ export function construireStructure(scene: THREE.Scene): Structure {
         const auSol = 1 - 0.5 * presse * (1 - smoothstep(y, 0, 0.1));
         const amp = ampleur * (0.95 + vo * 0.3) * echelle * sousOeillets * auSol;
         const ondule = (Math.sin(v * 4.2 + u * 6 + graineRideau) * 0.005 + Math.sin(u * largeur * 75 + v * 2.2 + graineRideau) * 0.006 * smoothstep(v, 0.05, 0.4)) * echelle;
+        const petits = sousPlis
+          ? (Math.sin(Math.PI * 2 * (sousPlis * u + 0.09 * Math.sin(v * 3.4 + 0.6))) * 0.0145 + Math.sin(Math.PI * 2 * (sousPlis * 1.83 * u + 0.12 * v) + 1.3) * 0.0055) *
+            smoothstep(v, 0.015, 0.22) *
+            Math.min(1, 4 * u, 6 * (1 - u)) *
+            lerp(1, 0.6, presse)
+          : 0;
         const casse = v > 0.9385 ? ((v - 0.9385) / 0.0615) ** 2 * 0.03 * (1 - presse * 0.6) : 0;
         // Contre le mur, sous l'appui (saillant de 18 mm) : le fond des plis s'aplatit au lieu de passer dans le mur
         // (tour 17 : des bandes de mur blanc se voyaient entre les plis, sous le bureau)
-        const z = centre + pli(uu) * amp + ondule + casse;
+        const z = centre + pli(uu) * amp + ondule + petits + casse;
         const limite = lerp(0.024, 0.004, smoothstep(y, 0.72, 0.8));
         const e = z - limite;
         return [x, y, limite + (e + Math.sqrt(e * e + 0.0001)) / 2];
     };
-    const m = nappe(rideaux, largeur, haut, Math.max(48, Math.round(plis * 32)), 70, forme, velours);
+    const m = nappe(rideaux, largeur, haut, Math.max(sousPlis ? 96 : 48, Math.round(plis * 32)), 70, forme, velours);
     // Texture répartie sur la vraie hauteur (et non sur la grille resserrée)
     const uv = m.geometry.attributes.uv as THREE.BufferAttribute;
     for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - serre(1 - uv.getY(i)));
@@ -749,7 +794,7 @@ export function construireStructure(scene: THREE.Scene): Structure {
   // jusqu'à l'armoire.
   // Tour 17, depuis_porte et depuis_lit en pleine résolution : un œillet tous les 14 cm (8 à 9 avant), donc de larges
   // panneaux presque plats ; entre deux œillets, on voit tantôt la tringle, tantôt le tissu.
-  rideau(0.02, 0.33, 1, 0.042, 0.3, [0, -0.1], -1);
+  rideau(0.02, 0.33, 1, 0.036, 0.3, [0, -0.1], -1, null, 3.2);
   // (les deux pans se chevauchent de 3 cm : bord à bord, leurs ondulations différentes laissaient une
   // colonne de petits jours par où passait la fenêtre, tour 8)
   rideau(0.84, 1.545, 2.5, 0.045, 1.1, [-0.11, 0], -1, "fin");

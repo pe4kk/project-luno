@@ -101,6 +101,72 @@ clearcoatSpecularDirect = refletSpotVernis;
 }
 
 /**
+ * Courbe de tons d'un téléphone (tour 18). Mesurée en comparant, zone par zone, six photos et la 3D rendue depuis la même
+ * pose : identiques jusqu'à 190 sur 255, puis la photo serre les blancs (231 chez nous, 218 sur la photo ; 244 et 223).
+ * La courbe neutre de three.js (Khronos) ne serre qu'à partir de 0,76 ; ici dès 0,45, avec un plafond à 1,1 pour que la
+ * vitre et l'écran restent blancs. Le pied de la courbe est gardé tel quel : sur les photos aussi, les ombres sont plus
+ * saturées (essayé avec la teinte conservée : le bleu nuit des rideaux et de la couette devenait noir).
+ * À appeler avant de compiler le moindre matériau.
+ */
+export function courbeDeTelephone() {
+  const chunk = THREE.ShaderChunk.tonemapping_pars_fragment;
+  const debut = chunk.indexOf("vec3 NeutralToneMapping( vec3 color ) {");
+  if (debut < 0 || chunk.includes("DEBUT_BLANCS")) return;
+  let fin = debut;
+  for (let ouvertes = 0; fin < chunk.length; fin++) {
+    if (chunk[fin] === "{") ouvertes++;
+    else if (chunk[fin] === "}" && --ouvertes === 0) break;
+  }
+  THREE.ShaderChunk.tonemapping_pars_fragment = `${chunk.slice(0, debut)}vec3 NeutralToneMapping( vec3 color ) {
+	const float DEBUT_BLANCS = 0.45;
+	const float PLAFOND = 1.1;
+	color *= toneMappingExposure;
+	float x = min( color.r, min( color.g, color.b ) );
+	color -= x < 0.08 ? x - 6.25 * x * x : 0.04;
+	float peak = max( color.r, max( color.g, color.b ) );
+	if ( peak < DEBUT_BLANCS ) return color;
+	float d = PLAFOND - DEBUT_BLANCS;
+	float newPeak = PLAFOND - d * d / ( peak + d - DEBUT_BLANCS );
+	color *= newPeak / peak;
+	float g = 1.0 - 1.0 / ( 0.15 * ( peak - newPeak ) + 1.0 );
+	return mix( color, vec3( newPeak ), g );
+}${chunk.slice(fin + 1)}`;
+}
+
+/**
+ * Ombres portées sans grain (tour 18) : three.js prend 5 points tournés au hasard à chaque pixel, et la pénombre du casque
+ * et de la trousse sortait en pointillé sur le bureau. 16 points ici ; les ombres ne sont calculées qu'une fois.
+ */
+export function ombresSansGrain() {
+  const chunk = THREE.ShaderChunk.shadowmap_pars_fragment;
+  const cinq = /shadow = \(\s*texture\( shadowMap, vec3\( shadowCoord\.xy \+ vogelDiskSample\( 0, 5, phi \)[\s\S]*?\) \* 0\.2;/;
+  if (!cinq.test(chunk)) return;
+  THREE.ShaderChunk.shadowmap_pars_fragment = chunk.replace(
+    cinq,
+    "shadow = 0.0;\n\t\t\t\tfor ( int i = 0; i < 16; i ++ ) shadow += texture( shadowMap, vec3( shadowCoord.xy + vogelDiskSample( i, 16, phi ) * radius, shadowCoord.z ) );\n\t\t\t\tshadow *= 0.0625;",
+  );
+}
+
+/**
+ * Règle la lumière reçue par un matériau : `force` la multiplie, `teinte` (0 à 1) garde sa couleur. Pour les endroits où
+ * le point de mesure le plus proche (tous les 18 cm) prend la couleur d'une autre surface.
+ */
+export function lumiereRecue<T extends THREE.Material>(m: T, force: number, teinte: number): T {
+  const avant = m.onBeforeCompile;
+  const cle = m.customProgramCacheKey.call(m);
+  m.onBeforeCompile = (sh, r) => {
+    avant.call(m, sh, r);
+    sh.fragmentShader = sh.fragmentShader.replace(
+      "#include <lights_fragment_end>",
+      `#include <lights_fragment_end>
+  reflectedLight.indirectDiffuse = ${force.toFixed(3)} * mix( vec3( dot( reflectedLight.indirectDiffuse, vec3( 0.2126, 0.7152, 0.0722 ) ) ), reflectedLight.indirectDiffuse, ${teinte.toFixed(3)} );`,
+    );
+  };
+  m.customProgramCacheKey = () => `${cle}+recue-${force}-${teinte}`;
+  return m;
+}
+
+/**
  * Bruit d'un capteur (tour 17, juge A : « aplats parfaits ») : sur ses photos, un mur libre a un grain d'écart type
  * 1,1 à 1,6 niveau sur 255, le même partout à l'écran quelle que soit la distance. Ajouté à la toute fin, après la
  * courbe de tons, sur ce qui se dessine à l'écran (jamais dans les reflets ni la cuisson) ; il cache aussi les marches
@@ -115,7 +181,7 @@ export function bruitDeCapteur() {
   // deux tirages par pixel (hachage sans sinus, le même sur tous les téléphones), somme presque gaussienne
   highp vec3 bruitCapteur = fract( vec3( gl_FragCoord.xyx ) * vec3( 0.1031, 0.1030, 0.0973 ) );
   bruitCapteur += dot( bruitCapteur, bruitCapteur.yzx + 33.33 );
-  gl_FragColor.rgb += ( fract( ( bruitCapteur.x + bruitCapteur.y ) * bruitCapteur.z ) + fract( ( bruitCapteur.x + bruitCapteur.z ) * bruitCapteur.y ) - 1.0 ) * 0.012;
+  gl_FragColor.rgb += ( fract( ( bruitCapteur.x + bruitCapteur.y ) * bruitCapteur.z ) + fract( ( bruitCapteur.x + bruitCapteur.z ) * bruitCapteur.y ) - 1.0 ) * 0.016;
 }
 #endif
 `;
