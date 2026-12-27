@@ -1474,7 +1474,8 @@ export function construireLit(scene: THREE.Scene, telephone: boolean) {
     textureHeight: telephone ? 1536 : 2560,
     // Glace ordinaire : très légèrement verte (le fer du verre), un peu moins claire que la pièce
     // (tour 12 : un peu plus sombre et plus vert, sur miroirs la pièce reflétée l'est ; juge B)
-    color: 0xc6d2ca,
+    // (0xc9ccca au tour 13 : plus vert, le rideau reflété virait au sarcelle, 14, 23, 26 contre 16, 16, 24 en direct)
+    color: 0xc9ccca,
   });
   miroir.position.set(xm - 0.005, A.h / 2 + 0.005, (zm0 + zm1) / 2);
   miroir.rotation.y = -Math.PI / 2;

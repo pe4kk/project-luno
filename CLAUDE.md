@@ -881,7 +881,11 @@ fiches de révision ; le slider règle la longueur de la fiche.
     multiplie aussi l'éclairage diffuse venu de la caméra cube (irradiance), donc un blanc à 2 ou 3 sort délavé et cache
     son propre reflet ; pour un vernis, intensité 1 et `clearcoatRadiance` multiplié dans le shader (dessus de la
     bibliothèque, × 3,5, vernis ondulé par `froisse()`). Retombée de la couette : lumière rebondie × 1,6 sur ses faces
-    verticales (shader). Outils de développement `__palais.quoi(x, y)` (ce qui est sous un point de l'image) et
+    verticales (shader). **Parquet (tour 13)** : il tenait 40 % de sa valeur du reflet flou du bois, qui voyait la vitre
+    éclaircie et l'étalait même dos à la fenêtre ; irradiance de la caméra cube retirée (les sondes la donnent déjà),
+    reflet du bois au quart, et à la place un satiné de Fresnel teinté par le bois, seulement quand le reflet part vers
+    la fenêtre (`SATINE_SOL`) : sol / mur 0,61 vers la fenêtre, 0,47 vers le lit, 0,38 vers la porte. Avant d'empiler
+    des réglages, tester avec `regler` (envMapIntensity 0, couleur noire…) ce qui fait vraiment la valeur. Outils de développement `__palais.quoi(x, y)` (ce qui est sous un point de l'image) et
     `__palais.regler(x, y, { … })` (essai d'un matériau en direct). À faire : accrocher une notion à chaque objet, les
     autres pièces.
   - `ZoneAction` (`components/ui.tsx`) : entoure le bouton principal d'un écran ; s'il

@@ -1666,12 +1666,13 @@ export function construireBureau(scene: THREE.Scene) {
     // (en [0,6 ; 0,6], une répétition couvrait toute la trousse : rien ne se voyait, juge A tour 11)
     const veloursTrousse = scannee("velours-normale", [4, 3]);
     // Cramoisi, bleu au-dessus du vert (pc_caisse et c1 : 201, 94, 103 et 160, 81, 94) ; #b6524f sortait brique
-    const feutrine = tissu("#b44a5c", {
+    // (#c76d7d au tour 13 : 40 % trop sombre, 0,45 du plateau contre 0,79 sur c1, et trop saturée ; juge A)
+    const feutrine = tissu("#c76d7d", {
       map: nuances,
       roughness: 1,
       sheen: 0.85,
       sheenRoughness: 0.38,
-      sheenColor: new THREE.Color("#d0607a"),
+      sheenColor: new THREE.Color("#dc8a98"),
       ...(veloursTrousse ? { normalMap: veloursTrousse, normalScale: new THREE.Vector2(1.5, 1.5) } : { bumpMap: fibres, bumpScale: 1.5 }),
     });
     // 1 / 0,578 : le gris #c8c8c8 de la carte vaut 0,578 en linéaire
@@ -3067,9 +3068,11 @@ export function construireBureau(scene: THREE.Scene) {
       chaise.add(modeleChaise);
       // Bouchon sous chaque pied : le tube du modèle est ouvert en bas, et de biais son bout se lisait comme une
       // ellipse sombre (objet-multiprise, juge A tours 10 et 11)
+      const patinNoir = new THREE.MeshStandardMaterial({ color: "#1d1c1b", roughness: 0.7 });
       for (const [cx, cz] of chaise.userData.contacts as [number, number][]) {
-        const bouchon = new THREE.Mesh(new THREE.CylinderGeometry(0.0108, 0.0112, 0.004, 20), hetreVeine);
-        bouchon.position.set(cx, 0.002, cz);
+        // (tour 13 : patin noir de 8 mm, assez haut pour couvrir le bout du pied coupé en biais par l'écartement ; juge A)
+        const bouchon = new THREE.Mesh(new THREE.CylinderGeometry(0.0118, 0.0128, 0.008, 20), patinNoir);
+        bouchon.position.set(cx, 0.004, cz);
         bouchon.castShadow = bouchon.receiveShadow = true;
         bouchon.userData.garder = true;
         bouchon.userData.sansContact = true;

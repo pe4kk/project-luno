@@ -102,7 +102,8 @@ export function construireStructure(scene: THREE.Scene): Structure {
       // mouillé où se lisaient le lit et la suspension)
       // (0,14 au tour 12 avec une vitre 3,5 fois plus claire dans le reflet : les deux juges ne voyaient aucun
       // reflet de la fenêtre au sol, alors qu'il fait une grande tache claire sur depuis_porte)
-      clearcoatRoughness: 0.14,
+      // (0,08 et vitre × 10 au tour 13 : la traînée claire de la vitre manquait encore devant la chaise, juge B)
+      clearcoatRoughness: 0.08,
       // Scan désaturé (cheneDesature) et un peu éclairci : le parquet des photos est un brun miel
       // clair (168, 133, 90 sur depuis_porte), pas un brun sombre.
       // (1,18 au tour 10 pour le rapport sol / mur vers la fenêtre ; le juge A a montré au tour 10 que le
@@ -113,9 +114,10 @@ export function construireStructure(scene: THREE.Scene): Structure {
       // 0,49), et vers la fenêtre trop sombre (0,53 contre 0,60 ; juge B, tour 11)
       color: new THREE.Color(1.0, 0.99, 1.0),
     });
+    const SATINE_SOL = 6;
     solMat.userData.refletLocal = [1.15, 0.2, 1.9];
-    solMat.userData.refletIntensite = 1.2;
-    solMat.userData.refletVitre = 3.5;
+    solMat.userData.refletIntensite = 1;
+    solMat.userData.refletVitre = 10;
     // Reflet projeté sur la boîte de la pièce (tour 11) : pris au milieu de la pièce sans correction, la
     // fenêtre se reflétait au mauvais endroit et la traînée claire devant le bureau manquait
     refletEnBoite(solMat, [1.15, 0.2, 1.9], [0, 0, 0], [l, PIECE.h, p]);
@@ -128,8 +130,35 @@ export function construireStructure(scene: THREE.Scene): Structure {
         "#include <aomap_fragment>",
         "#include <aomap_fragment>\n#ifdef USE_AOMAP\n  reflectedLight.directDiffuse *= mix( 1.0, ambientOcclusion, 0.6 );\n#endif",
       );
+      // La caméra cube éclairait aussi la couleur du sol (irradiance), en plus de la grille de sondes. Et le reflet flou
+      // du bois, sous le vernis, voyait la vitre éclaircie et étalait sa lueur sur tout le sol, même vers le lit : il
+      // faisait 40 % de la valeur du sol (115 contre 66 sans reflet ; 0,76 du mur vers le lit contre 0,38 sur vers_lit,
+      // juges A et B tour 12). Irradiance retirée, reflet du bois au quart ; la traînée nette de la fenêtre reste dans
+      // le vernis.
+      sh.fragmentShader = sh.fragmentShader.replace(
+        "#include <lights_fragment_maps>",
+        THREE.ShaderChunk.lights_fragment_maps
+          .replace("irradiance += getIBLIrradiance( geometryNormal );", "")
+          .replace("radiance += iblRadiance;", "radiance += 0.25 * iblRadiance;"),
+      );
+      // Satiné tourné vers la fenêtre : sur depuis_porte, le sol vu vers la fenêtre est un miel clair (0,75 du mur) par
+      // le brillant large du vernis, et plus sombre dos à elle. La caméra cube ne le rend pas (les rideaux sombres et le
+      // dessous du bureau lui cachent la vitre) : reflet de Fresnel ajouté selon la direction du reflet vers la fenêtre.
+      sh.fragmentShader = sh.fragmentShader.replace(
+        "#include <lights_fragment_end>",
+        `#include <lights_fragment_end>
+  {
+    vec3 vueM = normalize( vBPMonde - cameraPosition );
+    vec3 refM = reflect( vueM, vec3( 0.0, 1.0, 0.0 ) );
+    float versFenetre = smoothstep( 0.05, 0.85, -refM.z ) * smoothstep( 0.0, 0.25, refM.y );
+    float fresnel = 0.04 + 0.96 * pow( 1.0 - clamp( -vueM.y, 0.0, 1.0 ), 5.0 );
+    // teinté par le bois (un brillant blanc grisait le parquet : la pièce qu'il reflète est chaude)
+    vec3 teinteSatine = mix( vec3( 1.0, 0.97, 0.92 ), diffuseColor.rgb * 2.2, 0.85 );
+    reflectedLight.indirectSpecular += teinteSatine * versFenetre * fresnel * ${SATINE_SOL.toFixed(2)};
+  }`,
+      );
     };
-    solMat.customProgramCacheKey = () => "reflet-en-boite+contact-direct";
+    solMat.customProgramCacheKey = () => "reflet-en-boite+contact-direct+bois-mat";
   } else {
     const { map, bump } = parquet();
     solMat = new THREE.MeshPhysicalMaterial({ map, bumpMap: bump, bumpScale: 0.9, roughness: 0.4, clearcoat: 0.2, clearcoatRoughness: 0.3, color: "#ffffff" });
@@ -436,7 +465,8 @@ export function construireStructure(scene: THREE.Scene): Structure {
         const centre = lerp(0.125, 0.036 + sous * 0.014, presse);
         const echelle = lerp(1, 0.25 + sous * 0.25, presse);
         // Sous les œillets, le tissu ondule profondément (c1) ; au sol sous le bureau, l'ourlet s'aplatit.
-        const sousOeillets = 1 + 0.9 * (1 - smoothstep(haut - y, 0, 0.18));
+        // (× 1,4 en haut au tour 13 au lieu de 1,9 : vues d'en bas, ces vagues profondes faisaient des bosses ; juge A)
+        const sousOeillets = 1 + 0.4 * (1 - smoothstep(haut - y, 0, 0.18));
         const auSol = 1 - 0.5 * presse * (1 - smoothstep(y, 0, 0.1));
         const amp = ampleur * (0.95 + vo * 0.3) * echelle * sousOeillets * auSol;
         const ondule = Math.sin(v * 4.2 + u * 6 + graineRideau) * 0.005 * echelle;
@@ -576,8 +606,9 @@ export function construireStructure(scene: THREE.Scene): Structure {
   cylindre(porte, 0.0032, 0.0032, 0.001, trou, [hx, 0.934, p - 0.0392], 12, [Math.PI / 2, 0, 0]);
   pave(porte, [hx - 0.0016, hx + 0.0016], [0.924, 0.934], [p - 0.0394, p - 0.0388], trou, false);
   // Butée de porte au sol
-  cylindre(porte, 0.02, 0.024, 0.028, mat("#ece6dc", { roughness: 0.5 }), [0.28, 0.014, p - 0.42], 20);
-  cylindre(porte, 0.016, 0.016, 0.006, mat("#5a4a3c", { roughness: 0.9 }), [0.28, 0.031, p - 0.42], 20);
+  // (posée au sol : elle ne suit pas le ressaut du mur, sinon elle passe sous l'haltère, juge B tour 12)
+  cylindre(porte, 0.02, 0.024, 0.028, mat("#ece6dc", { roughness: 0.5 }), [0.28, 0.014, p - 0.42], 20).userData.auSol = true;
+  cylindre(porte, 0.016, 0.016, 0.006, mat("#5a4a3c", { roughness: 0.9 }), [0.28, 0.031, p - 0.42], 20).userData.auSol = true;
   murPorte.avec.push(porte);
 
   // ——— Interrupteur, entre la porte et la table de chevet : plaque carrée de 8 cm, gros bouton
@@ -603,7 +634,7 @@ export function construireStructure(scene: THREE.Scene): Structure {
   {
     const RESSAUT = 0.025;
     const xr = PORTE.x1 + 0.2; // tranche du ressaut
-    for (const o of [porte, interrupteur]) for (const c of o.children) c.position.z -= RESSAUT;
+    for (const o of [porte, interrupteur]) for (const c of o.children) if (!c.userData.auSol) c.position.z -= RESSAUT;
     // Repère du mur : x local = l / 2 − x, z local = p − z (vers la pièce)
     const devant = new THREE.Shape();
     devant.moveTo(l / 2 - xr, 0);
@@ -616,7 +647,9 @@ export function construireStructure(scene: THREE.Scene): Structure {
     face.receiveShadow = true;
     face.userData.garder = true;
     murPorte.groupe.add(face);
-    const tranche = new THREE.Mesh(new THREE.PlaneGeometry(RESSAUT, h), blanc);
+    // Tranche un ton plus sombre que le mur (elle ne voit pas la fenêtre de face) : sur vers_lit, l'arête du ressaut
+    // est nette, saut de valeur de 3 à 6 % ; ici, un trait d'un pixel (juge A, tour 12)
+    const tranche = new THREE.Mesh(new THREE.PlaneGeometry(RESSAUT, h), mat("#dcd7d0", { roughness: 0.92 }));
     tranche.rotation.y = -Math.PI / 2;
     tranche.position.set(l / 2 - xr, h / 2, RESSAUT / 2);
     tranche.receiveShadow = true;

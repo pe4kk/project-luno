@@ -2867,7 +2867,8 @@ export function construireBibliotheque(scene: THREE.Scene) {
     // Couleur et transparence du film : clair au milieu, bords soudés de 4 mm plus blancs et plus opaques,
     // bande de fermeture côté mur (u = 0 : côté mur, après la rotation du plan)
     const voile = texture(256, 256, (g, l, h) => {
-      g.fillStyle = "#565656";
+      // (#303030 au tour 13 : le film sortait 10 % plus clair que la laque autour, contre 1,6 % sur boites ; juge B)
+      g.fillStyle = "#303030";
       g.fillRect(0, 0, l, h);
       // Voile laiteux par plaques et arêtes des plis, plus blanches (boites : le film blanchit où il est cassé).
       // Tirages locaux, pour ne pas décaler les objets suivants
@@ -2911,9 +2912,9 @@ export function construireBibliotheque(scene: THREE.Scene) {
     // film fait des plis qui accrochent la fenêtre en traits blancs, juge B) et blanc moins couvrant
     const plisFilm = plisPapier(160, [0.15, 0.4], 0.2, 256);
     plisFilm.repeat.set(2, 2);
-    const film = new THREE.MeshPhysicalMaterial({ color: "#dfe2e4", roughness: 0.08, transparent: true, opacity: 1, alphaMap: voile, depthWrite: false, side: THREE.DoubleSide, clearcoat: 1, clearcoatRoughness: 0.04, normalMap: plisFilm, normalScale: new THREE.Vector2(1.6, 1.6) });
+    const film = new THREE.MeshPhysicalMaterial({ color: "#8e9499", roughness: 0.08, transparent: true, opacity: 1, alphaMap: voile, depthWrite: false, side: THREE.DoubleSide, clearcoat: 1, clearcoatRoughness: 0.04, normalMap: plisFilm, normalScale: new THREE.Vector2(1.6, 1.6) });
     film.userData.refletLocal = pointDessus;
-    film.userData.refletIntensite = 3;
+    film.userData.refletIntensite = 1.2;
     maille(piece, geoSac, film, [0, 0, 0], undefined, false).userData.garder = true;
     // Film du dessous, à plat sous le tas
     const dessous = new THREE.PlaneGeometry(P - 0.004, L - 0.004);
@@ -4768,6 +4769,8 @@ function feuilleBoites(atlas: Atlas, faces: Rect[], materiaux: THREE.MeshPhysica
     const point = points[k] ?? points[0];
     m.userData.refletLocal = point;
     m.userData.refletIntensite = 2;
+    // La fenêtre plus claire dans ce seul cube : l'éclat de la feuille, c'est le ciel dans la vitre
+    m.userData.refletVitre = 4;
     refletEnBoite(m, point, [0, planchers[k] ?? 0, 0], [PIECE.l, PIECE.h, PIECE.p]);
     const avant = m.onBeforeCompile;
     m.onBeforeCompile = (sh, rendu) => {
@@ -4813,14 +4816,18 @@ function feuilleBoites(atlas: Atlas, faces: Rect[], materiaux: THREE.MeshPhysica
     // tire vers l'argent (de biais, la pièce s'y voit grise et claire, comme sur depuis_lit)
     float lumF = dot( material.diffuseColor, vec3( 0.3, 0.55, 0.15 ) );
     vec3 f0 = min( mix( vec3( lumF ), material.diffuseColor, 0.6 ) * 1.3, vec3( 1.0 ) );
-    float feuilleV = clamp( metalnessFactor / 0.85, 0.0, 1.0 );
+    // Les traits noirs de l'encre sont opaques : ni feuille ni reflet dessous (tour 13 : le reflet gris de la pièce
+    // effaçait les dessins, tortue de Terapagos et Zoroark en taches kaki, juge B tour 12)
+    float traits = smoothstep( 0.06, 0.22, dot( diffuseColor.rgb, vec3( 0.3, 0.55, 0.15 ) ) );
+    float feuilleV = clamp( metalnessFactor / 0.85, 0.0, 1.0 ) * traits;
     // Sur la feuille, la couleur diffuse s'éteint (80 %) et le reflet prend la couleur de l'encre, calculée sur la
     // couleur entière : tirée de la couleur diffuse déjà réduite par le métal, elle donnait un reflet presque noir,
     // et la feuille se lisait comme une peinture mate (juge B, tour 11)
-    material.diffuseColor = f0 * ( 1.0 - 0.8 * feuilleV );
+    // (20 % au tour 13 : à 80 %, le dessin disparaissait sous un reflet flou ; contraste du tour 11 visé)
+    material.diffuseColor = f0 * ( 1.0 - 0.2 * feuilleV );
     float lumE = dot( diffuseColor.rgb, vec3( 0.3, 0.55, 0.15 ) );
     vec3 f0m = min( mix( vec3( lumE ), diffuseColor.rgb, 0.6 ) * 1.15, vec3( 1.0 ) );
-    material.specularColorBlended = mix( material.specularColor, f0m, metalnessFactor );
+    material.specularColorBlended = mix( material.specularColor, f0m, metalnessFactor * traits );
     #ifdef USE_CLEARCOAT
       // Vernis net et plein sur la feuille seulement (éclats de la fenêtre, juge B tour 10) ; le carton garde
       // son pelliculage léger
@@ -4830,7 +4837,7 @@ function feuilleBoites(atlas: Atlas, faces: Rect[], materiaux: THREE.MeshPhysica
   }`,
         );
     };
-    m.customProgramCacheKey = () => "feuille-boites-5";
+    m.customProgramCacheKey = () => "feuille-boites-6";
     m.needsUpdate = true;
   });
 }
