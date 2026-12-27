@@ -58,7 +58,7 @@ export const OBJETS: ObjetPalais[] = [
   { id: "sac", nom: "Le sac à dos", detail: "Noir, debout par terre entre la caisse et la chaise." },
   // (la caisse est juste devant sa façade : vue d'en haut, côté sac, comme pc_caisse)
   { id: "pc", nom: "L'ordinateur", detail: "La tour aux trois ventilateurs violets, la vitre côté bureau.", vue: { camera: [0.9, 1.2, 1.5], cible: [0.15, 0.24, 0.6] } },
-  { id: "fenetre", nom: "La fenêtre", detail: "Un seul battant, poignée à droite, un panneau fixe en bas ; dehors, les toits en zinc et les cheminées orange.", depuis: [0.75, 3.2] },
+  { id: "fenetre", nom: "La fenêtre", detail: "Un seul battant, poignée à droite, un panneau fixe en bas ; dehors, les toits en zinc et les cheminées orange.", depuis: [0.75, 3.2], vue: { camera: [0.75, 1.45, 2.3], cible: [0.685, 1.5, 0.0] } },
   { id: "rideaux", nom: "Les rideaux bleu nuit", detail: "À œillets : un pan à gauche de la fenêtre, le grand rideau fermé jusqu'à l'armoire.", depuis: [1.0, 3.2], vue: { camera: [1.35, 1.5, 1.75], cible: [1.15, 1.85, 0.05] } },
   { id: "bureau", nom: "Le bureau", detail: "Un plateau en bois sur deux tréteaux blancs." },
   { id: "classeurs", nom: "Les classeurs jaune et bleus", detail: "Empilés au bout gauche du bureau.", vue: { camera: [0.42, 1.25, 0.82], cible: [0.5, 0.76, 0.27] } },

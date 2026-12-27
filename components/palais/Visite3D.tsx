@@ -6,7 +6,7 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { RectAreaLightUniformsLib } from "three/examples/jsm/lights/RectAreaLightUniformsLib.js";
 import { LightProbeGridWebGL } from "three/examples/jsm/lighting/LightProbeGridWebGL.js";
-import { Expand, Footprints, Gauge, Maximize2, Rotate3d, Shrink, X } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Expand, Footprints, Gauge, Maximize2, Rotate3d, Shrink, X } from "lucide-react";
 import { useSynchro } from "@/lib/synchro";
 import { lienFichier } from "@/lib/liens";
 import { construireChambre, OBJETS, PIECE } from "./scene-chambre";
@@ -72,6 +72,17 @@ const lireMesures = (): Mesure[] => {
     return [];
   }
 };
+/** Les trois côtés de la chambre, dans l'ordre du parcours (chaque zone commence à l'objet nommé). */
+const ZONES = [
+  { titre: "Côté bibliothèque", depuis: "porte" },
+  { titre: "Côté fenêtre", depuis: "sac" },
+  { titre: "Côté lit", depuis: "armoire" },
+];
+/** « Les neuf boîtes » → « Neuf boîtes » (étiquettes du parcours). */
+function sansArticle(nom: string) {
+  const court = nom.replace(/^(La |Le |Les |L')/, "");
+  return court.charAt(0).toUpperCase() + court.slice(1);
+}
 const secondes = (s: number) => `${s.toLocaleString("fr-FR", { maximumFractionDigits: 1, minimumFractionDigits: 1 })} s`;
 const milliers = (n: number) => (n >= 1e6 ? `${(n / 1e6).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} M` : `${Math.round(n / 1000)} k`);
 
@@ -105,6 +116,9 @@ export function Visite3D() {
   const [chargement, setChargement] = useState<{ fichiers: number; construction: number; preparation: number } | null>(null);
   const debutChargement = useRef(0);
   const [mesureEnCours, setMesureEnCours] = useState(false);
+  /** Fiche d'un objet, et hauteur du bas de la vue qu'elle masque sur téléphone (où elle prend toute la largeur). */
+  const fiche = useRef<HTMLDivElement>(null);
+  const couvert = useRef(0);
   const montrerCompteur = (oui: boolean) => {
     compteurRef.current = oui;
     setCompteur(oui);
@@ -320,9 +334,18 @@ export function Visite3D() {
       rendu.setSize(w, h);
       camera.aspect = w / h;
       camera.fov = modeActuel === "dedans" ? (w < h ? 78 : 64) : w < h ? 62 : 50;
-      camera.updateProjectionMatrix();
+      appliquerDecalage();
       demander();
     };
+    // Sur téléphone, la fiche d'un objet couvre le bas de la vue : l'image remonte de la moitié de ce qu'elle
+    // cache, pour que l'objet regardé reste au milieu de la partie visible (glissé en douceur dans la boucle).
+    let decalage = 0;
+    function appliquerDecalage() {
+      const { clientWidth: w, clientHeight: h } = el;
+      if (decalage > 0.5) camera.setViewOffset(w, h, 0, decalage, w, h);
+      else camera.clearViewOffset();
+      camera.updateProjectionMatrix();
+    }
     const observateur = new ResizeObserver(redimensionner);
     observateur.observe(el);
     redimensionner();
@@ -915,17 +938,43 @@ export function Visite3D() {
       dir.normalize();
       dir.y = 0.45;
       dir.normalize();
-      const distance = Math.min(2.6, rayon * (camera.aspect < 1 ? 3.4 : 2.6));
-      const pos = centre.clone().add(dir.multiplyScalar(distance));
+      // Si la fiche va cacher le bas de la vue (téléphone), on recule pour que l'objet tienne au-dessus d'elle.
+      const h = el.clientHeight;
+      const cache = couvert.current || (matchMedia("(min-width: 640px)").matches ? 0 : 150);
+      const recul = Math.min(1.35, h / Math.max(h * 0.5, h - cache));
+      const distance = Math.min(2.6, rayon * (camera.aspect < 1 ? 3.4 : 2.6) * recul);
+      const pos = centre.clone().addScaledVector(dir, distance);
       pos.x = THREE.MathUtils.clamp(pos.x, 0.15, PIECE.l - 0.15);
       pos.z = THREE.MathUtils.clamp(pos.z, 0.15, PIECE.p - 0.15);
       pos.y = THREE.MathUtils.clamp(pos.y, 0.3, PIECE.h - 0.1);
-      // Jamais dans un autre meuble (la caméra du lit tombait dans la chaise) : on passe au-dessus.
+      // Jamais dans un autre meuble (la caméra du lit tombait dans la chaise) : on passe au-dessus d'un meuble bas.
+      // Un meuble haut (armoire) collait la caméra au plafond, l'objet vu en plongée derrière son dessus (la
+      // bibliothèque sur téléphone) : on s'arrête alors avant le premier meuble, en reculant depuis l'objet.
+      const meubles: THREE.Box3[] = []; // ni posés sur l'objet ni le portant (l'éventail sur la bibliothèque)
+      let haut = false;
       for (const autre of OBJETS) {
         if (autre.id === id || autre.id === "suspension") continue;
         const b = new THREE.Box3();
         for (const g of groupes(autre.id)) b.expandByObject(g);
-        if (!b.isEmpty() && b.expandByScalar(0.08).containsPoint(pos)) pos.y = Math.min(PIECE.h - 0.1, b.max.y + 0.1);
+        if (b.isEmpty()) continue;
+        const porteur = b.containsPoint(centre);
+        const voisin = b.intersectsBox(boite);
+        b.expandByScalar(0.08);
+        if (!voisin) meubles.push(b);
+        if (!b.containsPoint(pos)) continue;
+        if (!porteur && b.max.y + 0.1 > 2.2) haut = true;
+        else pos.y = Math.min(PIECE.h - 0.1, b.max.y + 0.1);
+      }
+      if (haut) {
+        let libre = 0.25;
+        const p = new THREE.Vector3();
+        for (let d = 0.25; d <= distance; d += 0.05) {
+          p.copy(centre).addScaledVector(dir, d);
+          const horsPiece = p.x < 0.15 || p.x > PIECE.l - 0.15 || p.z < 0.15 || p.z > PIECE.p - 0.15 || p.y > PIECE.h - 0.1;
+          if (horsPiece || meubles.some((b) => b.containsPoint(p))) break;
+          libre = d;
+        }
+        pos.copy(centre).addScaledVector(dir, libre);
       }
       return { camera: pos, cible: centre };
     };
@@ -1225,6 +1274,12 @@ export function Visite3D() {
         }
       }
       if (!pret) return;
+      const visee = couvert.current / 2;
+      if (visee !== decalage) {
+        decalage = Math.abs(visee - decalage) < 0.5 ? visee : decalage + (visee - decalage) * Math.min(1, dt * 8);
+        appliquerDecalage();
+        aRendre = true;
+      }
       if (cuisson && !voyage && !depart) cuire();
       if (voyage) {
         const k = Math.min(1, (t - voyage.debut) / voyage.duree);
@@ -1331,6 +1386,46 @@ export function Visite3D() {
     });
   };
 
+  // Hauteur de la vue cachée par la fiche d'un objet (téléphone seulement : ailleurs, elle tient dans un coin).
+  useEffect(() => {
+    const f = fiche.current;
+    const c = cadre.current;
+    const mesurerFiche = () => {
+      couvert.current =
+        f && c && !matchMedia("(min-width: 640px)").matches
+          ? Math.max(0, c.getBoundingClientRect().bottom - f.getBoundingClientRect().top + 8)
+          : 0;
+    };
+    mesurerFiche();
+    if (!f) return;
+    const obs = new ResizeObserver(mesurerFiche);
+    obs.observe(f);
+    if (c) obs.observe(c);
+    return () => {
+      obs.disconnect();
+      couvert.current = 0;
+    };
+  }, [choisi, pleinEcran]);
+
+  // Échap ferme la fiche (sur ordinateur, comme une fenêtre).
+  useEffect(() => {
+    if (!choisi) return;
+    const touche = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !document.fullscreenElement) api.current?.choisir(null);
+    };
+    window.addEventListener("keydown", touche);
+    return () => window.removeEventListener("keydown", touche);
+  }, [choisi]);
+
+  const rang = objet ? OBJETS.indexOf(objet) : -1;
+  const choisirDansLeParcours = (id: string) => {
+    api.current?.choisir(id);
+    // La vue remonte à l'écran si elle en est sortie (en haut, ou sous la barre du bas du téléphone).
+    const r = cadre.current?.getBoundingClientRect();
+    if (r && !pleinEcran && (r.top < 60 || r.bottom > innerHeight - 90)) cadre.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+  const chargementTotal = chargement ? chargement.fichiers + chargement.construction + chargement.preparation : 0;
+
   // En plein écran, les commandes s'écartent de l'encoche et de la barre d'accueil de l'iPhone.
   const haut = pleinEcran ? "top-[max(0.75rem,env(safe-area-inset-top))]" : "top-3";
   const bas = pleinEcran ? "bottom-[max(0.75rem,env(safe-area-inset-bottom))]" : "bottom-3";
@@ -1347,7 +1442,7 @@ export function Visite3D() {
       >
         <div
           ref={hote}
-          className={pleinEcran ? "h-[100dvh] w-full" : "h-[calc(100dvh-26rem)] min-h-[340px] w-full sm:h-[68dvh]"}
+          className={pleinEcran ? "h-[100dvh] w-full" : "h-[calc(100dvh-22rem)] min-h-[340px] w-full sm:h-[68dvh]"}
           aria-label="Ta chambre en 3D"
           role="img"
         />
@@ -1379,24 +1474,34 @@ export function Visite3D() {
         )}
         {preparation !== null && (
           <div className="pointer-events-none absolute inset-0 grid place-items-center">
-            <p className="rounded-full bg-surface/90 px-4 py-2 text-[13px] font-medium text-muted shadow-card" aria-live="polite">
-              Préparation de ta chambre · {preparation} %
-            </p>
+            <div className="w-56 rounded-2xl bg-surface/90 px-4 py-2.5 shadow-card" role="status">
+              <p className="text-center text-[13px] font-medium text-muted">Préparation de ta chambre · {preparation} %</p>
+              <div className="mt-2 h-1 overflow-hidden rounded-full bg-line">
+                <div className="h-full rounded-full bg-accent transition-[width] duration-300" style={{ width: `${preparation}%` }} />
+              </div>
+            </div>
           </div>
         )}
-        {!choisi && mode === "ensemble" && (
-          <p className={`pointer-events-none absolute left-3 rounded-full bg-surface/85 px-3 py-1.5 text-[12.5px] font-medium text-muted shadow-card ${haut}`}>
-            <span className="sm:hidden">Glisse · pince · touche un objet</span>
-            <span className="hidden sm:inline">Glisse pour tourner · pince pour t&apos;approcher · touche un objet</span>
+        {!choisi && preparation === null && !mesureEnCours && (
+          <p
+            className={`pointer-events-none absolute left-3 max-w-[calc(100%-4.75rem)] rounded-[14px] bg-surface/85 px-3 py-1.5 text-[12.5px] font-medium leading-snug text-muted shadow-card ${haut}`}
+          >
+            {mode === "ensemble" ? (
+              <>
+                <span className="hidden max-sm:pointer-coarse:inline">Glisse · pince · touche un objet</span>
+                <span className="hidden sm:pointer-coarse:inline">Glisse pour tourner · pince pour t&apos;approcher · touche un objet</span>
+                <span className="pointer-coarse:hidden">Glisse pour tourner · molette pour t&apos;approcher · clique sur un objet</span>
+              </>
+            ) : (
+              <>
+                <span className="hidden max-sm:pointer-coarse:inline">Glisse pour regarder · touche le sol pour avancer</span>
+                <span className="hidden sm:pointer-coarse:inline">Glisse pour regarder · touche le sol pour avancer · touche un objet</span>
+                <span className="pointer-coarse:hidden">Glisse pour regarder · clique sur le sol (ou flèches) pour avancer · clique sur un objet</span>
+              </>
+            )}
           </p>
         )}
-        {!choisi && mode === "dedans" && (
-          <p className={`pointer-events-none absolute left-3 rounded-full bg-surface/85 px-3 py-1.5 text-[12.5px] font-medium text-muted shadow-card ${haut}`}>
-            <span className="sm:hidden">Glisse pour regarder · touche le sol pour avancer</span>
-            <span className="hidden sm:inline">Glisse pour regarder · touche le sol (ou flèches) pour avancer · touche un objet</span>
-          </p>
-        )}
-        {!choisi && (
+        {!choisi && preparation === null && (
           <div className={`absolute inset-x-3 flex items-end justify-between gap-2 ${bas}`}>
             <p
               className={`pointer-events-none rounded-full bg-surface/85 px-3 py-1.5 text-[12px] font-medium text-muted shadow-card transition-opacity duration-500 ${
@@ -1438,11 +1543,16 @@ export function Visite3D() {
           </button>
         )}
         {objet && (
-          <div className={`absolute inset-x-3 rounded-2xl border border-line bg-surface/95 p-4 shadow-card sm:inset-x-auto sm:left-3 sm:w-[340px] ${bas}`}>
+          <div
+            ref={fiche}
+            className={`absolute inset-x-3 rounded-2xl border border-line bg-surface/95 p-3.5 pb-1.5 shadow-card sm:p-4 sm:pb-2 sm:inset-x-auto sm:left-3 sm:w-[340px] ${bas}`}
+          >
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="surtitre text-accent">Objet n° {OBJETS.indexOf(objet) + 1}</p>
-                <h2 className="mt-0.5 text-[21px] leading-tight">{objet.nom}</h2>
+                <p className="surtitre text-accent">
+                  Objet {rang + 1} sur {OBJETS.length}
+                </p>
+                <h2 className="mt-0.5 text-[19px] leading-tight sm:text-[21px]">{objet.nom}</h2>
               </div>
               <button
                 type="button"
@@ -1453,21 +1563,76 @@ export function Visite3D() {
                 <X size={18} />
               </button>
             </div>
-            <p className="mt-1 text-[14px] leading-snug text-muted">{objet.detail}</p>
-            <p className="mt-3 rounded-xl bg-accent-soft px-3 py-2 text-[13px] leading-snug text-accent">
-              Bientôt : y accrocher une notion, une date ou une citation.
-            </p>
+            <p className="mt-1 text-[13.5px] leading-snug text-muted sm:text-[14px]">{objet.detail}</p>
+            {/* Le parcours se fait dans l'ordre : d'un objet au suivant sans repasser par la liste. */}
+            <div className="mt-2 -mx-2 flex items-center justify-between">
+              <button
+                type="button"
+                onClick={() => api.current?.choisir(OBJETS[rang - 1].id)}
+                className={`inline-flex min-h-11 items-center gap-1 rounded-full px-2 text-[13.5px] font-semibold hover:text-accent ${rang === 0 ? "invisible" : ""}`}
+              >
+                <ChevronLeft size={17} /> Précédent
+              </button>
+              <button
+                type="button"
+                onClick={() => api.current?.choisir(OBJETS[rang + 1].id)}
+                className={`inline-flex min-h-11 items-center gap-1 rounded-full px-2 text-[13.5px] font-semibold text-accent hover:opacity-80 ${
+                  rang === OBJETS.length - 1 ? "invisible" : ""
+                }`}
+              >
+                Suivant <ChevronRight size={17} />
+              </button>
+            </div>
           </div>
         )}
       </div>
 
-      <section className="rounded-[18px] border border-line bg-surface p-4 shadow-card">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-          <h2 className="inline-flex items-center gap-2 text-[17px]">
+      <section>
+        <h2 className="text-[18px]">Le parcours</h2>
+        <p className="mt-0.5 text-[13px] leading-snug text-muted">
+          Depuis la porte, dans le sens de la visite. Bientôt, tu pourras accrocher une notion à chaque objet.
+        </p>
+        {ZONES.map((zone, z) => {
+          const de = OBJETS.findIndex((o) => o.id === zone.depuis);
+          const suivante = ZONES[z + 1];
+          const a = suivante ? OBJETS.findIndex((o) => o.id === suivante.depuis) : OBJETS.length;
+          return (
+            <div key={zone.titre} className="mt-3">
+              <h3 className="surtitre mb-1.5 text-muted">{zone.titre}</h3>
+              <div className="flex flex-wrap gap-1.5">
+                {OBJETS.slice(de, a).map((o, k) => (
+                  <button
+                    key={o.id}
+                    type="button"
+                    aria-pressed={choisi === o.id}
+                    onClick={() => choisirDansLeParcours(o.id)}
+                    className={`min-h-9 rounded-full border px-3 text-[13px] font-medium transition-colors ${
+                      choisi === o.id ? "border-accent bg-accent text-on-accent" : "border-line bg-surface hover:border-ink/30"
+                    }`}
+                  >
+                    <span className="mr-1 text-[11px] opacity-60">{de + k + 1}</span>
+                    {sansArticle(o.nom)}
+                  </button>
+                ))}
+              </div>
+            </div>
+          );
+        })}
+      </section>
+
+      {/* Outil de test (demandé pour mesurer la fluidité sur son iPhone) : replié, après le parcours. */}
+      <details className="group rounded-[18px] border border-line bg-surface shadow-card">
+        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2 [&::-webkit-details-marker]:hidden">
+          <span className="inline-flex items-center gap-2 text-[16px] font-semibold">
             <Gauge size={17} className="text-accent" /> Test de fluidité
-          </h2>
-          {triangles > 0 && <p className="text-[12.5px] text-muted tabular-nums">{milliers(triangles)} triangles</p>}
-        </div>
+          </span>
+          <span className="inline-flex items-center gap-2 text-[12.5px] tabular-nums text-muted">
+            {chargement ? `Chargement ${secondes(chargementTotal)}` : triangles > 0 ? `${milliers(triangles)} triangles` : null}
+            <ChevronDown size={17} className="transition-transform group-open:rotate-180" />
+          </span>
+        </summary>
+        <div className="px-4 pb-4">
+        {triangles > 0 && <p className="text-[12.5px] text-muted tabular-nums">{milliers(triangles)} triangles</p>}
         <p className="mt-1 text-[13px] leading-snug text-muted">
           Plus de détails arrondit les formes (PC, chaise, casque, tubes, boules) mais demande plus au téléphone. Choisis un niveau,
           puis lance la mesure : la caméra fait un tour sur elle-même pendant 10 s, en plein écran.
@@ -1503,7 +1668,7 @@ export function Visite3D() {
         </div>
         {chargement && (
           <p className="mt-2 text-[12.5px] tabular-nums text-muted">
-            Chargement : <span className="font-semibold text-ink">{secondes(chargement.fichiers + chargement.construction + chargement.preparation)}</span> (fichiers{" "}
+            Chargement : <span className="font-semibold text-ink">{secondes(chargementTotal)}</span> (fichiers{" "}
             {secondes(chargement.fichiers)}, construction {secondes(chargement.construction)}, préparation {secondes(chargement.preparation)})
           </p>
         )}
@@ -1538,31 +1703,8 @@ export function Visite3D() {
             </p>
           </div>
         )}
-      </section>
-
-      <div>
-        <h2 className="mb-2 text-[18px]">Le parcours</h2>
-        <div className="flex flex-wrap gap-1.5">
-          {OBJETS.map((o, i) => (
-            <button
-              key={o.id}
-              type="button"
-              onClick={() => {
-                api.current?.choisir(o.id);
-                const cadre = hote.current?.parentElement;
-                if (cadre && cadre.getBoundingClientRect().top < 60)
-                  cadre.scrollIntoView({ behavior: "smooth", block: "start" });
-              }}
-              className={`min-h-9 rounded-full border px-3 text-[13px] font-medium transition-colors ${
-                choisi === o.id ? "border-accent bg-accent text-on-accent" : "border-line bg-surface hover:border-ink/30"
-              }`}
-            >
-              <span className="mr-1 text-[11px] opacity-60">{i + 1}</span>
-              {o.nom.replace(/^(La |Le |Les |L')/, "")}
-            </button>
-          ))}
         </div>
-      </div>
+      </details>
     </div>
   );
 }

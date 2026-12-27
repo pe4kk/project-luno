@@ -911,9 +911,18 @@ fiches de révision ; le slider règle la longueur de la fiche.
     désaturé (à 0,12, des auréoles beiges comme des traces d'eau). **Dans three.js 0.188, la diffuse passe par
     `material.diffuseContribution`** (`material.diffuseColor` ne sert qu'au reflet du métal) : écrire là pour régler une
     diffuse ; et retirer l'éclairement de la caméra cube partout où les sondes éclairent déjà (le carton des boîtes le
-    compte encore deux fois : pile à 0,82 du mur contre 0,49, à faire). Outils de développement `__palais.quoi(x, y)` (ce qui est sous un point de l'image) et
-    `__palais.regler(x, y, { … })` (essai d'un matériau en direct). À faire : accrocher une notion à chaque objet, les
-    autres pièces.
+    compte encore deux fois : corrigé au tour 15, pile à 0,60). Outils de développement `__palais.quoi(x, y)` (ce qui est sous un point de l'image) et
+    `__palais.regler(x, y, { … })` (essai d'un matériau en direct). `SPOT_JOUR` de `chambre-ao.ts` recopie la place du
+    projecteur `jour` de `Visite3D.tsx` (bord d'ombre de l'armoire peint sur le mur) : changer les deux ensemble.
+    **Interface (critique de design du 2026-12-27)** : fiche d'un objet « Objet N sur 50 » avec Précédent / Suivant (le
+    parcours se fait dans l'ordre), Échap la ferme ; sur téléphone la fiche prend toute la largeur, donc l'image remonte de
+    la moitié de ce qu'elle cache (`setViewOffset`, ref `couvert` mesurée sur la fiche, glissé dans la boucle) et la caméra
+    recule de ×1,35 au plus ; un meuble haut (armoire) arrête la caméra avant lui au lieu de la coller au plafond (la
+    bibliothèque se voyait derrière le dessus de l'armoire), les objets posés sur l'objet regardé ne comptent pas comme
+    obstacles ; vue imposée de la fenêtre, de face à hauteur d'yeux. Consignes selon l'appareil (`pointer-coarse` : glisse,
+    pince, touche ; sinon molette et clique) ; pendant la préparation, ni consigne ni bouton de mode, seulement la barre
+    de progression. Parcours en trois côtés (`ZONES` : bibliothèque, fenêtre, lit) ; « Test de fluidité » replié sous le
+    parcours, la durée du dernier chargement dans son titre. À faire : accrocher une notion à chaque objet, les autres pièces.
   - `ZoneAction` (`components/ui.tsx`) : entoure le bouton principal d'un écran ; s'il
     apparaît sous la barre du bas, la page défile pour le montrer. À utiliser pour tout
     nouveau bouton d'action qui apparaît après une réponse.

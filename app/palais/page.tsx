@@ -18,7 +18,7 @@ export default function PagePalais() {
       </Link>
       <EnTete
         titre="Palais mental"
-        sousTitre="Ta chambre, objet par objet. Touche un objet pour t'en approcher."
+        sousTitre="Ta chambre en 3D, pour la méthode des lieux : tu la parcours objet par objet, toujours dans le même ordre."
       />
       <Visite3D />
       {/* Crédits exigés par les licences des modèles et matières téléchargés */}
