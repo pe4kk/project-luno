@@ -960,6 +960,13 @@ fiches de révision ; le slider règle la longueur de la fiche.
     la courbe ne se touche pas) ; `ombresSansGrain()` (16 points, 9 sur téléphone, au lieu de 5) ; `lumiereRecue(m, force,
     teinte)` pour un matériau dont le point de mesure voisin est faux (cadre de la fenêtre, dos contre un mur) ; la rue suit
     l'exposition (`userData.vueDehors`) ; `JOUR_PAR_DEHORS` éclaire le dos des meubles dans la vue d'ensemble seulement.
+    **Tour 18, le dernier (demandé : s'arrêter ensuite)** : juge A 8,71, juge B 8,62 ; 33 objets sur 50 à 9, les 17 autres à 8.
+    Puis petits réglages des juges, publiés sans nouvelle note : `exporter.py` (`OMBRES` 1,3, dégradé des murs plus sombres en
+    haut, un peu plus de lumière du miroir), pot, trousse, couette, niche du chevet, vitre brûlée vue de la porte. À 8, dans
+    l'attente de photos ou d'un autre moyen : poster, dés, plante, boîtes en métal, Cherub, tupperwares, caisse, sac, fenêtre,
+    rideaux, trousse, tiroirs, penderie (poignets en pointe), lit, oreiller, prises, chevet. Ombres murales trop floues : il
+    faudrait cuire à 1 cm par point au lieu de 2. Photos utiles : rideaux ouverts, vue par la fenêtre, lit fait, dos des livres
+    du bas, une face de chaque boîte en métal, pulls de face, chevet de face ; mètre : lit, bureau, armoire, pièce.
     **Interface (critique de design du 2026-12-27)** : fiche d'un objet « Objet N sur 50 » avec Précédent / Suivant (le
     parcours se fait dans l'ordre), Échap la ferme ; sur téléphone la fiche prend toute la largeur, donc l'image remonte de
     la moitié de ce qu'elle cache (`setViewOffset`, ref `couvert` mesurée sur la fiche, glissé dans la boucle) et la caméra
