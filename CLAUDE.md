@@ -776,7 +776,7 @@ fiches de révision ; le slider règle la longueur de la fiche.
     demande). Deux modes : « Vue d'ensemble » (maison de poupée, murs entre la caméra et la pièce effacés) et « Entrer
     dans la chambre » (à hauteur d'yeux, 1,58 m : glisser pour tourner la tête, toucher le sol ou flèches/ZQSD pour
     marcher). Toucher un objet : surbrillance cuivrée, pulsation, la caméra s'en approche, fiche de l'objet ; la
-    suspension se cache si elle coupe la vue. Sa chambre (2,65 × 3,45 m : profondeur recalée le 2026-12-26 sur son lit de 1,88 m et l'armoire PAX de 1,50 m ; largeur estimée d'après la porte standard de 83 cm), refaite à la main d'après
+    suspension se cache si elle coupe la vue. Sa chambre (**2,43 × 4,49 m, 2,48 m sous plafond**, mesurée au tour 17 en calibrant neuf photos ensemble ; elle était un mètre trop courte avant), refaite à la main d'après
     une vidéo et 23 photos : `scene-chambre.ts` (51 objets dans `OBJETS`, ordre du parcours depuis la porte),
     `outils.ts` (matériaux mis en commun ; `pave` biseauté d'office, `tissu` avec plis fins `froisse()` ; `fusionner()` :
     un maillage par matériau et par objet), `textures.ts`, `chambre-structure.ts` (fenêtre à un battant, vue dehors
@@ -792,7 +792,7 @@ fiches de révision ; le slider règle la longueur de la fiche.
     n'en portent pas, sinon la fenêtre fait une tache nette de soleil), lumière rectangulaire de la vitre, puis
     **lumière indirecte** par une grille de sondes `LightProbeGridWebGL` **calculée d'avance** et livrée dans
     `public/documents/palais/lumiere.json` (13 Ko ; la cuire sur l'iPhone le figeait environ une minute, dit le 2026-12-26).
-    **À refaire après tout changement de la pièce** : `?cuisson=refaire` puis `__palais.exporterLumiere()` (script
+    **(Depuis le tour 17, ce fichier n'est plus qu'un repli : voir « Lumière calculée » plus bas.)** À refaire dans ce cas : `?cuisson=refaire` puis `__palais.exporterLumiere()` (script
     `cuire-lumiere.js` du dossier de travail, ~3 min) ; sans le fichier, la cuisson en direct reste en repli. Après la
     cuisson, vérifier que le fichier n'a **aucune valeur NaN** : un seul pixel NaN dans une sonde s'étend de rebond en
     rebond (marches nettes sur les murs au tour 6, à cause du métal brossé de l'armoire : tout matériau `anisotropy` passe
@@ -912,13 +912,38 @@ fiches de révision ; le slider règle la longueur de la fiche.
     `material.diffuseContribution`** (`material.diffuseColor` ne sert qu'au reflet du métal) : écrire là pour régler une
     diffuse ; et retirer l'éclairement de la caméra cube partout où les sondes éclairent déjà (le carton des boîtes le
     compte encore deux fois : corrigé au tour 15, pile à 0,60). Outils de développement `__palais.quoi(x, y)` (ce qui est sous un point de l'image) et
-    `__palais.regler(x, y, { … })` (essai d'un matériau en direct). `SPOT_JOUR` de `chambre-ao.ts` recopie la place du
-    projecteur `jour` de `Visite3D.tsx` (bord d'ombre de l'armoire peint sur le mur) : changer les deux ensemble.
+    `__palais.regler(x, y, { … })` (essai d'un matériau en direct). `SPOT_JOUR` (`chambre-ao.ts`) : place du
+    projecteur `jour`, partagée avec `Visite3D.tsx`.
     **Tour 15** : parquet en lames d'environ 18 cm (le scan Poly Haven posé sur 2,4 m), joints longs repérés dans la texture
     et joints de bout dans le shader (`lamesDuParquet()` : morceaux de 1 à 1,5 m décalés, teinte et veinage par morceau) ;
     couette refaite dans Blender (garnie, plis obliques, trois drapés, arrêtée avant le pied) ; trousse en modèle Blender
     (`trousse` de `NOS_MODELES`) ; ombre des tiroirs selon la profondeur (`ombreTiroir()`) ; boîtes de cartes sans double
     comptage de la lumière rebondie, éclat propre à chaque figure (`flash` dans `FEUILLES`).
+    **Tour 16** : couette, sac et trousse refaits dans Blender, percale, suspension à 12 tours, première vraie vue par la
+    fenêtre (atlas v8). Juge A 8,46, juge B 8,31 (plus sévères : les défauts restants venaient des dimensions fausses).
+    **Dimensions vraies (tour 17)** : neuf photos calibrées ensemble (focale, position et angle de l'appareil, à 1 ou 2 cm
+    près) ; poses dans `scripts/palais-lumiere/poses.json`. `__palais.photo(c, m, f, l, h)` rend la 3D depuis la pose exacte
+    d'une photo : **comparer toujours ainsi**, côte à côte, jamais de mémoire. `?croquis&cuisson=0` : rendu rapide sans
+    matières pour vérifier les places. Cotes des meubles dans `etageres.ts` (bibliothèque) et les constantes de
+    `chambre-structure.ts` (`PIECE`, `FENETRE`, `BAIE`, `BUREAU`, `ARMOIRE`, `LIT`, `CHEVET_VRAI`) ; beaucoup d'objets restent
+    modelés dans les coordonnées de la première chambre et sont déplacés par `places.ts` (`placer(scene)` ; `userData.repos`
+    = place finale déjà bonne, ne pas déplacer). Lit mesuré à 2,06 m et bureau à 1,86 m d'après les photos (il pensait
+    1,85 à 1,90 m et « plus de 1,65 m » : à confirmer au mètre). Le Vault X du bas est posé à plat sur la pile de classeurs ;
+    il n'y a qu'une multiprise.
+    **Lumière calculée (tour 17)** : la lumière diffuse n'est plus faite par three.js mais par Blender Cycles, à partir de la
+    scène exportée et d'un ciel ajusté sur les murs des photos. Deux fichiers dans `public/documents/palais/` : `murs.png`
+    (murs, plafond, sol, porte, plinthes : la couleur que la surface doit avoir à l'écran, divisée par 1,25) et `sondes.bin`
+    (grille de points tous les 18 cm pour les objets). `lumiere-murs.ts` : un matériau marqué `userData.lumiereMur = "biblio" |
+    "lit" | "porte" | "fenetre" | "plafond" | "sol"` prend sa lumière dans `murs.png` ; `lampesSansDiffus()` : la vitre ne
+    donne plus que son reflet, le projecteur « jour » que ses ombres portées, les photos à 360° que des reflets. Donc **un
+    objet se règle par sa vraie couleur**, jamais par un émissif ou un reflet ajouté pour l'éclaircir. **À refaire après tout
+    changement de la pièce** : voir `scripts/palais-lumiere/LISEZMOI.md` (une dizaine de minutes). `?murs=0` remet
+    l'ancienne lumière. Ombres de contact fines (moins de 2,5 cm) : `cuireOmbres(…, fin)` ; sur les plateaux, deux couches
+    (`ombresPosees`).
+    **Vraie vue par la fenêtre (tour 17)** : l'immeuble d'en face, reprojeté de trois photos calibrées sur un plan à 20 m
+    (atlas privé v9, zone `dehors`) : elle glisse quand on marche. Bruit de capteur léger (`bruitDeCapteur()`), champ de
+    vision d'un téléphone (54° en paysage, 71° en portrait). `fusionner()` fond tous les maillages d'un groupe : un maillage
+    qu'on veut cacher ou garder à part porte `userData.garder = true`.
     **Interface (critique de design du 2026-12-27)** : fiche d'un objet « Objet N sur 50 » avec Précédent / Suivant (le
     parcours se fait dans l'ordre), Échap la ferme ; sur téléphone la fiche prend toute la largeur, donc l'image remonte de
     la moitié de ce qu'elle cache (`setViewOffset`, ref `couvert` mesurée sur la fiche, glissé dans la boucle) et la caméra

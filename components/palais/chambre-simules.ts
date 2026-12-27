@@ -14,15 +14,28 @@ export function poserElastiques(scene: THREE.Object3D) {
   const groupe = scene.getObjectByName("elastiques");
   const bandes = enPlace("elastiques");
   const sac = enPlace("sac-elastiques");
+  // Le chiffon de la BD, simulé aussi, voyage dans le même fichier : posé sur la pile, avec sa matière (tour 17)
+  const chiffon = bandes?.getObjectByName("chiffon") as THREE.Mesh | undefined;
+  const bd = scene.getObjectByName("bd");
+  if (chiffon) {
+    chiffon.removeFromParent();
+    if (bd?.userData.microfibre) {
+      chiffon.material = bd.userData.microfibre as THREE.Material;
+      chiffon.castShadow = chiffon.receiveShadow = true;
+      chiffon.userData.garder = true;
+      bd.add(chiffon);
+    }
+  }
   if (!groupe || !bandes || !sac) return false;
   // Le sac et les bandes dessinés sont posés directement dans le groupe ; le tapis plié est un
   // sous-groupe, on le garde.
   for (const o of [...groupe.children]) if ((o as THREE.Mesh).isMesh) groupe.remove(o);
   const matieres: Record<string, THREE.Material> = {
-    // (couleurs relevées sur vp_elast ; plus claires au tour 7 : le vert sortait à 40 % sous la photo)
-    rose: latex("#cf5f6e"),
-    vert: latex("#a3dcb9"),
-    violet: latex("#a898d2"),
+    // (couleurs relevées sur vp_elast ; plus claires au tour 7 : le vert sortait à 40 % sous la photo ;
+    // rose : chroma − 25 % à la même clarté au tour 17)
+    rose: latex("#bf6b74"),
+    vert: latex("#a6dbaa"),
+    violet: latex("#9486b8"),
     // (noir chaud un peu relevé : à #232428, il sortait d'un noir absolu, 2, 2, 4 contre 14, 10, 9 sur vp_elast)
     sac: tissu("#3a3634", { roughness: 0.8, sheen: 0.4, sheenRoughness: 0.45, sheenColor: new THREE.Color("#5a5654") }),
   };
@@ -40,8 +53,15 @@ export function poserElastiques(scene: THREE.Object3D) {
   // Les modèles sont en coordonnées de la pièce : on annule le décalage du groupe.
   const place = new THREE.Group();
   place.position.copy(groupe.position).negate();
+  // (2 cm vers la porte : mieux superposé à vers_porte)
+  place.position.z += 0.02;
+  // Tour 17 : le sac contre le mur, plus rebondi (15 cm de haut sur vers_porte ; le modèle, couché, en fait 7). Les
+  // bandes ont été simulées par-dessus à cette place : ne pas changer ces nombres sans refaire elastiques.glb.
+  const [ex, ey, ez] = [0.84, 1.75, 0.95];
+  sac.scale.set(sac.scale.x * ex, sac.scale.y * ey, sac.scale.z * ez);
+  sac.position.set(0.018 + (sac.position.x - 0.028) * ex, 0.0295 + (sac.position.y - 0.019) * ey, 2.985 + (sac.position.z - 2.447) * ez);
   place.add(bandes, sac);
-  // Le sac écrase la mousse du tapis : ombre de contact sous lui (le tapis fait 2 cm).
+  // Le sac écrase la mousse du tapis : ombre de contact sous lui (le tapis fait 3 cm).
   const boite = new THREE.Box3().setFromObject(sac);
   const taille = boite.getSize(new THREE.Vector3());
   const centre = boite.getCenter(new THREE.Vector3());

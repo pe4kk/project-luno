@@ -3,11 +3,12 @@
 // une fois, d'après la place des objets, sans rien coûter au rendu.
 import * as THREE from "three";
 import { PIECE } from "./outils";
-import type { MurInfo } from "./chambre-structure";
+import { PLATEAUX } from "./lumiere-murs";
+import { FENETRE, type MurInfo } from "./chambre-structure";
 
 const PPM = 170; // pixels par mètre
-/** Position du projecteur « jour » de Visite3D.tsx (au-dessus de la fenêtre, dehors) : à garder égales. */
-const SPOT_JOUR = new THREE.Vector3(0.685, 3.28, -1.5);
+/** Position du projecteur « jour » de Visite3D.tsx (au-dessus de la fenêtre, dehors). */
+export const SPOT_JOUR = new THREE.Vector3((FENETRE.x0 + FENETRE.x1) / 2, 3.28, -1.5);
 
 /** Ce qui ne fait pas d'ombre sur le mur : posé contre un autre meuble, ou dans le mur lui-même. */
 const SANS_OMBRE_MURALE = new Set(["porte", "fenetre", "prises", "interrupteur", "rideaux", "oreiller", "suspension"]);
@@ -105,7 +106,7 @@ function empriseAuSol(m: THREE.Mesh, b: THREE.Box3) {
   return e.isEmpty() ? b : e;
 }
 
-export function cuireOmbres(scene: THREE.Scene, sol: THREE.Mesh, plafond: THREE.Mesh, murs: MurInfo[]) {
+export function cuireOmbres(scene: THREE.Scene, sol: THREE.Mesh | null, plafond: THREE.Mesh | null, murs: MurInfo[], fin = false) {
   const { l, p, h } = PIECE;
   scene.updateMatrixWorld(true);
 
@@ -126,15 +127,17 @@ export function cuireOmbres(scene: THREE.Scene, sol: THREE.Mesh, plafond: THREE.
   }
 
   // ——— Sol ———
-  {
+  if (sol) {
     const { c, g } = toileAo(l, p);
+    // Tour 17 : avec la lumière calculée (`fin`), les grandes ombres y sont déjà ; il ne manque que le contact, plus
+    // fin que ses points (2,5 cm) : pieds de la chaise et des tréteaux, bord de ce qui est posé par terre.
     // Le long des murs
-    degrade(g, 0, 0, 0.3, 0, 0.32, [0, 0, 0.3, p]);
-    degrade(g, l, 0, l - 0.3, 0, 0.32, [l - 0.3, 0, 0.3, p]);
-    degrade(g, 0, 0, 0, 0.3, 0.32, [0, 0, l, 0.3]);
-    degrade(g, 0, p, 0, p - 0.3, 0.32, [0, p - 0.3, l, 0.3]);
+    if (!fin) degrade(g, 0, 0, 0.3, 0, 0.32, [0, 0, 0.3, p]);
+    if (!fin) degrade(g, l, 0, l - 0.3, 0, 0.32, [l - 0.3, 0, 0.3, p]);
+    if (!fin) degrade(g, 0, 0, 0, 0.3, 0.32, [0, 0, l, 0.3]);
+    if (!fin) degrade(g, 0, p, 0, p - 0.3, 0.32, [0, p - 0.3, l, 0.3]);
     // Sous les meubles hauts : pénombre douce
-    for (const { b, id } of objets) {
+    for (const { b, id } of fin ? [] : objets) {
       if (b.min.y > 0.06 || id === "porte" || id === "fenetre" || id === "rideaux") continue;
       const haut = b.max.y - b.min.y;
       if (haut < 0.25) continue;
@@ -163,6 +166,10 @@ export function cuireOmbres(scene: THREE.Scene, sol: THREE.Mesh, plafond: THREE.
         pied((b.min.x + b.max.x) / 2, (b.min.z + b.max.z) / 2, Math.max(lx, lz) / 2, 0.016);
         continue;
       }
+      if (fin) {
+        tache(g, b.min.x, b.min.z, lx, lz, 0.008, 0.5);
+        continue;
+      }
       const flou = THREE.MathUtils.clamp(Math.min(lx, lz) * 0.35 + 0.012, 0.012, 0.06);
       tache(g, b.min.x, b.min.z, lx, lz, flou, 0.25 + haut * 0.6);
     }
@@ -177,7 +184,7 @@ export function cuireOmbres(scene: THREE.Scene, sol: THREE.Mesh, plafond: THREE.
   }
 
   // ——— Plafond ———
-  {
+  if (plafond) {
     const { c, g } = toileAo(l, p);
     degrade(g, 0, 0, 0.35, 0, 0.3, [0, 0, 0.35, p]);
     degrade(g, l, 0, l - 0.35, 0, 0.3, [l - 0.35, 0, 0.35, p]);
@@ -354,7 +361,7 @@ export function cuireOmbres(scene: THREE.Scene, sol: THREE.Mesh, plafond: THREE.
     m.needsUpdate = true;
   }
 
-  ombresPosees(scene, pieces);
+  ombresPosees(scene, pieces, fin);
 }
 
 /**
@@ -362,7 +369,7 @@ export function cuireOmbres(scene: THREE.Scene, sol: THREE.Mesh, plafond: THREE.
  * de chevet…) : un voile sombre et flou sous chaque objet posé, qui assombrit la lumière directe
  * comme l'indirecte. Toutes les surfaces dans une seule texture et un seul maillage.
  */
-function ombresPosees(scene: THREE.Scene, pieces: Boite[]) {
+function ombresPosees(scene: THREE.Scene, pieces: Boite[], fin: boolean) {
   const PX = 220; // pixels par mètre
   // Les porteurs : plaques horizontales assez grandes (planches, plateaux).
   const porteurs = pieces.filter(({ b }) => {
@@ -454,17 +461,23 @@ function ombresPosees(scene: THREE.Scene, pieces: Boite[]) {
     g.beginPath();
     g.rect(px, py, w, h);
     g.clip();
+    // Bureau et planches de la bibliothèque : leurs ombres douces sont dans la lumière calculée, il ne reste que le trait
+    const calcule = fin && PLATEAUX.some((q) => Math.abs(q.y - S.max.y) < 0.003 && S.min.x < q.x1 && S.max.x > q.x0 && S.min.z < q.z1 && S.max.z > q.z0);
     for (const r of pose.rects) {
       const lx = r.x1 - r.x0;
       const lz = r.z1 - r.z0;
       const flou = THREE.MathUtils.clamp(Math.min(lx, lz) * 0.22 + 0.006, 0.006, 0.035);
       const force = THREE.MathUtils.clamp(0.32 + r.haut * 1.2, 0.32, 0.62);
       const decal = 100000;
-      g.shadowColor = `rgba(0,0,0,${force})`;
-      g.shadowBlur = flou * PX;
       g.shadowOffsetX = decal;
       g.fillStyle = "#000";
-      g.fillRect(px + 2 + (r.x0 - S.min.x) * PX - decal, py + 2 + (r.z0 - S.min.z) * PX, lx * PX, lz * PX);
+      // Deux couches (juges A et B, tour 16 : « les objets du bureau flottent ») : une ombre large et douce, puis un
+      // trait sombre et serré, là où l'objet touche
+      for (const [rayon, f] of [[flou, force * (calcule ? 0.2 : 0.8)], [0.004, 0.5]]) {
+        g.shadowColor = `rgba(0,0,0,${f})`;
+        g.shadowBlur = rayon * PX;
+        g.fillRect(px + 2 + (r.x0 - S.min.x) * PX - decal, py + 2 + (r.z0 - S.min.z) * PX, lx * PX, lz * PX);
+      }
     }
     g.restore();
     // Quadrilatère juste au-dessus du porteur

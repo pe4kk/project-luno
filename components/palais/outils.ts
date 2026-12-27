@@ -10,7 +10,7 @@ import { mergeGeometries, mergeVertices } from "three/examples/jsm/utils/BufferG
  * bibliothèque), z vers la porte (0 = mur de la fenêtre), y vers le haut. */
 // Profondeur recalée le 2026-12-26 sur la longueur réelle du lit (1,88 m, donnée par l'élève) :
 // armoire PAX de 1,50 m + jour + lit = 3,45 m (3,60 m estimés avant).
-export const PIECE = { l: 2.65, p: 3.45, h: 2.6 };
+export const PIECE = { l: 2.434, p: 4.485, h: 2.482 };
 
 export type Bornes = [number, number];
 export type Trio = [number, number, number];
@@ -98,6 +98,27 @@ clearcoatSpecularDirect = refletSpotVernis;
   remplacer("#if ( NUM_SPOT_LIGHTS > 0 )", 0.25);
   remplacer("#if ( NUM_POINT_LIGHTS > 0 )", 0);
   THREE.ShaderChunk.lights_fragment_begin = chunk;
+}
+
+/**
+ * Bruit d'un capteur (tour 17, juge A : « aplats parfaits ») : sur ses photos, un mur libre a un grain d'écart type
+ * 1,1 à 1,6 niveau sur 255, le même partout à l'écran quelle que soit la distance. Ajouté à la toute fin, après la
+ * courbe de tons, sur ce qui se dessine à l'écran (jamais dans les reflets ni la cuisson) ; il cache aussi les marches
+ * des dégradés. L'écran et la fenêtre, brûlés, n'en ont pas. À appeler avant de compiler le moindre matériau.
+ */
+export function bruitDeCapteur() {
+  const chunk = THREE.ShaderChunk.colorspace_fragment;
+  if (chunk.includes("bruitCapteur")) return;
+  THREE.ShaderChunk.colorspace_fragment = `${chunk}
+#if defined( TONE_MAPPING )
+{
+  // deux tirages par pixel (hachage sans sinus, le même sur tous les téléphones), somme presque gaussienne
+  highp vec3 bruitCapteur = fract( vec3( gl_FragCoord.xyx ) * vec3( 0.1031, 0.1030, 0.0973 ) );
+  bruitCapteur += dot( bruitCapteur, bruitCapteur.yzx + 33.33 );
+  gl_FragColor.rgb += ( fract( ( bruitCapteur.x + bruitCapteur.y ) * bruitCapteur.z ) + fract( ( bruitCapteur.x + bruitCapteur.z ) * bruitCapteur.y ) - 1.0 ) * 0.012;
+}
+#endif
+`;
 }
 
 export function anisotropeSur<T extends THREE.MeshPhysicalMaterial>(m: T): T {

@@ -7,7 +7,6 @@ import { lienFichier } from "@/lib/liens";
 
 /** Crédits exigés par la licence CC BY : affichés sous la visite. */
 export const CREDITS = [
-  { modele: "pilea", titre: "Plant", auteur: "miachelle", lien: "https://sketchfab.com/3d-models/plant-33e3302a18224892ac25ee95c34f158c", modifie: "feuillage seul, recoloré" },
   { modele: "haltere", titre: "Dumbbell", auteur: "Timothy Ahene", lien: "https://sketchfab.com/3d-models/dumbbell-f1ddbbba3339405b9658ba582d98524e", modifie: "simplifié" },
   // Même famille que sa Viper V4 Pro (127 × 64 × 40 mm) : sans textures, couleurs unies, simplifiée.
   { modele: "souris", titre: "Razer Viper Mini", auteur: "kimberly.h", lien: "https://sketchfab.com/3d-models/razer-viper-mini-85e1735704c645e5aaead0278a1038fe", modifie: "simplifié, recoloré, mis à l’échelle" },

@@ -11,9 +11,14 @@ import { useSynchro } from "@/lib/synchro";
 import { lienFichier } from "@/lib/liens";
 import { construireChambre, OBJETS, PIECE } from "./scene-chambre";
 import { FENETRE } from "./chambre-structure";
+import { SPOT_JOUR } from "./chambre-ao";
 import { appliquerPhotos, chargerPhotos } from "./photos";
-import { prechargerMatieres, reglerDetail, sansRefletDuSpot } from "./outils";
+import { chargerLumiereMurs, chargerSondes, posemetre, lampesSansDiffus } from "./lumiere-murs";
+import { bruitDeCapteur, prechargerMatieres, reglerDetail, sansRefletDuSpot } from "./outils";
 import { prechargerModeles } from "./modeles";
+
+/** Milieu de la vitre. */
+const X_FENETRE = (FENETRE.x0 + FENETRE.x1) / 2;
 
 type Vue = { camera: THREE.Vector3; cible: THREE.Vector3 };
 const VUE_ENSEMBLE: Vue = {
@@ -49,6 +54,9 @@ async function chargerLumiere(): Promise<LumiereCuite | null> {
     return null;
   }
 }
+
+/** `?murs=0` (développement) : lampes ordinaires au lieu de la lumière calculée, pour comparer. */
+const essaiMurs = () => !(process.env.NODE_ENV !== "production" && location.search.includes("murs=0"));
 
 const lisse = (t: number) => 1 - Math.pow(1 - t, 3);
 
@@ -133,6 +141,7 @@ export function Visite3D() {
     let annule = false;
     let nettoyer: (() => void) | undefined;
     let lumiere: LumiereCuite | null = null;
+    let carteMurs: THREE.Texture | null = null;
     setPreparation(0);
     setChargement(null);
     debutChargement.current = performance.now();
@@ -141,14 +150,19 @@ export function Visite3D() {
     setMode("ensemble");
     reglerDetail(lireDetail());
     sansRefletDuSpot();
+    bruitDeCapteur();
     Promise.all([
       prechargerMatieres(),
       prechargerModeles(),
-      chargerLumiere().then((l) => {
+      // (points de mesure calculés dans Blender, sinon l'ancienne lumière cuite par le navigateur)
+      (essaiMurs() ? chargerSondes().then((s) => s ?? chargerLumiere()) : chargerLumiere()).then((l) => {
         lumiere = l;
       }),
+      chargerLumiereMurs().then((t) => {
+        carteMurs = essaiMurs() ? t : null;
+      }),
     ]).finally(() => {
-      if (!annule) nettoyer = demarrer(el, lumiere);
+      if (!annule) nettoyer = demarrer(el, lumiere, carteMurs);
     });
     return () => {
       annule = true;
@@ -202,7 +216,7 @@ export function Visite3D() {
   }, [pleinEcran]);
 
   /** Construit la scène dans `el` ; rend la fonction qui la défait. */
-  function demarrer(el: HTMLDivElement, lumiereCuite: LumiereCuite | null) {
+  function demarrer(el: HTMLDivElement, lumiereCuite: LumiereCuite | null, carteMurs: THREE.Texture | null) {
     const telephone = window.matchMedia("(pointer: coarse)").matches;
     let arrete = false;
     const t0 = performance.now();
@@ -229,6 +243,9 @@ export function Visite3D() {
     rendu.domElement.style.touchAction = "none";
     rendu.domElement.style.display = "block";
 
+    // Points de mesure fins (16 cases ou plus en profondeur) : la lumière des objets y est complète
+    const sondesCompletes = Boolean(lumiereCuite && lumiereCuite.res[2] > 12);
+    if (sondesCompletes) lampesSansDiffus();
     RectAreaLightUniformsLib.init();
     const scene = new THREE.Scene();
     const pmrem = new THREE.PMREMGenerator(rendu);
@@ -255,8 +272,8 @@ export function Visite3D() {
     // Reculé d'un mètre le long de son axe (mêmes directions d'ombre) : plus près, la décroissance en
     // carré de la distance brûlait le mur collé à la fenêtre (239 contre 210 sur c1).
     const jour = new THREE.SpotLight("#f5f5f3", 30, 0, 0.66, 0.75, 2);
-    jour.position.set(0.685, 3.28, -1.5);
-    jour.target.position.set(0.685, 0.55, 1.42);
+    jour.position.copy(SPOT_JOUR);
+    jour.target.position.set(X_FENETRE, 0.55, 1.42);
     jour.castShadow = true;
     const taille = telephone ? 1024 : 2048;
     jour.shadow.mapSize.set(taille, taille);
@@ -271,14 +288,53 @@ export function Visite3D() {
     jour.shadow.intensity = 0.7;
     scene.add(jour, jour.target);
     // (4,2 et non 5 : le mur collé à la fenêtre sortait brûlé, 239 contre 210 sur c1)
-    const ciel = new THREE.RectAreaLight("#f4f4f2", 4.2, 0.53, 1.52);
-    ciel.position.set(0.685, 1.56, 0.02);
-    ciel.lookAt(0.685, 1.25, 2);
+    const ciel = new THREE.RectAreaLight("#f4f4f2", 4.2, FENETRE.x1 - FENETRE.x0 - 0.06, FENETRE.y1 - FENETRE.y0);
+    ciel.position.set(X_FENETRE, (FENETRE.y0 + FENETRE.y1) / 2, 0.02);
+    ciel.lookAt(X_FENETRE, 1.15, 2);
+    // Avec la lumière calculée, la vitre ne donne plus que son reflet : bien plus claire que les murs, comme en vrai
+    if (sondesCompletes) ciel.intensity = 12;
     scene.add(ciel);
 
-    const { murs, sol, dehorsLoin, dehorsPres, suspension } = construireChambre(scene, telephone);
+    const { murs, sol, dehorsLoin, dehorsPres, suspension } = construireChambre(scene, telephone, carteMurs);
     jalon("chambre construite");
     const t1 = performance.now();
+    // `?croquis` (développement) : matériaux tout simples et sans reflets, pour comparer les places et les
+    // dimensions aux photos (`__palais.photo()`) en quelques secondes au lieu de deux minutes de compilation.
+    const croquis = process.env.NODE_ENV !== "production" && location.search.includes("croquis");
+    if (croquis) {
+      const simples = new Map<THREE.Material, THREE.Material>();
+      const simple = (m: THREE.Material) => {
+        // (murs éclairés d'avance : gardés, leur lumière ne dépend pas des lampes)
+        if (carteMurs && m.userData.lumiereMur) return m;
+        const deja = simples.get(m);
+        if (deja) return deja;
+        const s = m as THREE.MeshStandardMaterial;
+        const o = { color: s.color ?? new THREE.Color(1, 1, 1), map: s.map ?? null, transparent: m.transparent, opacity: m.opacity, side: m.side, alphaTest: m.alphaTest };
+        const c = m instanceof THREE.MeshBasicMaterial ? new THREE.MeshBasicMaterial(o) : new THREE.MeshLambertMaterial(o);
+        // (couleur moyenne de l'image, pour le calcul de la lumière dans Blender : la toile est vidée ensuite)
+        try {
+          const petite = document.createElement("canvas");
+          petite.width = petite.height = 8;
+          const g = petite.getContext("2d", { willReadFrequently: true })!;
+          if (o.map?.image) {
+            g.drawImage(o.map.image as CanvasImageSource, 0, 0, 8, 8);
+            const d = g.getImageData(0, 0, 8, 8).data;
+            const s = [0, 0, 0];
+            for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 3; k++) s[k] += Math.pow(d[i + k] / 255, 2.2) / 64;
+            c.userData.moyenne = s;
+          }
+        } catch {}
+        simples.set(m, c);
+        return c;
+      };
+      scene.traverse((o) => {
+        const x = o as THREE.Mesh & { isReflector?: boolean };
+        if (!x.isMesh || x.isReflector) return;
+        x.material = Array.isArray(x.material) ? x.material.map(simple) : simple(x.material);
+        x.castShadow = x.receiveShadow = false;
+      });
+      scene.add(new THREE.HemisphereLight(0xffffff, 0x8a7a6a, 3));
+    }
     {
       let n = 0;
       scene.traverse((o) => {
@@ -333,7 +389,9 @@ export function Visite3D() {
       const { clientWidth: w, clientHeight: h } = el;
       rendu.setSize(w, h);
       camera.aspect = w / h;
-      camera.fov = modeActuel === "dedans" ? (w < h ? 78 : 64) : w < h ? 62 : 50;
+      // À l'intérieur, le champ de l'appareil de ses photos (tour 17, mesuré : 53° sur 67°) : 64° et 78° avant,
+      // la chambre s'étirait sur les bords et les objets s'éloignaient.
+      camera.fov = modeActuel === "dedans" ? (w < h ? 71 : 54) : w < h ? 62 : 50;
       appliquerDecalage();
       demander();
     };
@@ -432,12 +490,22 @@ export function Visite3D() {
       }
       return Math.abs(aire) / 8;
     };
+    // Tour 17 : avec les points de mesure complets, l'exposition suit ce que l'appareil vise. Réglage sur huit photos
+    // calibrées (k = clarté de la photo / lumière calculée : 7,4 vers le coin de la fenêtre, 16 à 19 vers la pièce).
+    const lumiereVisee = sondesCompletes && lumiereCuite ? posemetre(lumiereCuite) : null;
     const exposer = () => {
       camera.getWorldDirection(direction);
-      versFenetre.set(0.685, 1.45, -0.1).sub(camera.position).normalize();
+      if (lumiereVisee) {
+        const recue = camera.position.y > PIECE.h ? 1.3 : lumiereVisee(camera.position, direction);
+        rendu.toneMappingExposure = THREE.MathUtils.clamp(1.06 * (1.3 / Math.max(recue, 0.1)) ** 0.55, 0.62, 1.15);
+        return;
+      }
+      versFenetre.set(X_FENETRE, 1.45, -0.1).sub(camera.position).normalize();
       const face = (direction.dot(versFenetre) + 1) / 2;
       const vitreVue = THREE.MathUtils.smoothstep(partDeLaVitre(), 0.01, 0.05);
-      rendu.toneMappingExposure = THREE.MathUtils.lerp(1.15, 0.95, face ** 1.5) * THREE.MathUtils.lerp(1, 0.88, vitreVue);
+      // (1,15 à 0,84 jusqu'au tour 16, quand les lampes ordinaires éclairaient les murs. Les murs calculés d'avance se
+      // comparent aux photos point par point : le téléphone n'a presque pas changé d'exposition d'une vue à l'autre)
+      rendu.toneMappingExposure = THREE.MathUtils.lerp(1.06, 1, face ** 1.5) * THREE.MathUtils.lerp(1, 0.97, vitreVue);
     };
 
     // Ombres : un seul calcul, tous les murs présents.
@@ -475,7 +543,9 @@ export function Visite3D() {
     // sur le coin de la pièce (marches nettes sur les murs, pièce plus sombre, tour 6).
     grille.updateBoundingBox();
     // Lumière rebondie plus faible que la directe : le fond de la pièce reste sombre, comme sur les photos.
-    grille.intensity = 0.55;
+    // (1,2 avec les points complets : la courbe de tons retire 0,04 aux objets, ce que les murs calculés compensent déjà ;
+    // chaise, armoire et suspension sortaient à 0,8 de la photo à côté du même mur)
+    grille.intensity = sondesCompletes ? 1.2 : 0.55;
     grille.visible = false;
     const totalSondes = grille.resolution.x * grille.resolution.y * grille.resolution.z;
     const PASSES = 2;
@@ -510,14 +580,15 @@ export function Visite3D() {
     // et la fenêtre, ce que la photo prise au milieu de la pièce ne peut pas montrer).
     const refletsLocaux = new Map<string, THREE.Texture>();
     const photographier = (cible: THREE.WebGLCubeRenderTarget, point: THREE.Vector3, vitre = 1) => {
-      const cube = new THREE.CubeCamera(0.02, 12, cible);
+      const cube = new THREE.CubeCamera(0.02, 60, cible);
       // `vitre` : la vue du dehors plus lumineuse dans ce seul reflet (sur ses photos, la vitre est brûlée et
       // le parquet en renvoie une grande tache claire ; dans le rendu, elle n'est guère plus claire que les murs)
       const dehorsMats: [THREE.MeshBasicMaterial, THREE.Color][] = [];
       if (vitre !== 1)
         dehorsLoin.traverse((o) => {
           const m = (o as THREE.Mesh).material;
-          if (m instanceof THREE.MeshBasicMaterial) {
+          // (une fois par matériau : la vue du dehors en partage un entre plusieurs plans)
+          if (m instanceof THREE.MeshBasicMaterial && !dehorsMats.some(([d]) => d === m)) {
             dehorsMats.push([m, m.color.clone()]);
             m.color.multiplyScalar(vitre);
           }
@@ -609,6 +680,8 @@ export function Visite3D() {
     // l'écran puis pour les rendus dans une texture (miroir de l'armoire, reflets), avant la première image.
     let pret = false;
     let outilsDev: unknown = null;
+    /** Pose exacte d'une photo posée par `__palais.photo()` : la boucle ne touche plus à la caméra. */
+    let poseFixe = false;
     const prochaineImage = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
     const preparer = async () => {
       type Programme = { isReady: () => boolean; getUniforms: () => unknown };
@@ -768,7 +841,7 @@ export function Visite3D() {
         exposer();
         rendu.render(scene, camera);
         jalon("première image");
-        refleter();
+        if (!croquis) refleter();
         jalon("reflets");
         demander();
         if (outilsDev) (window as unknown as { __palais?: unknown }).__palais = outilsDev;
@@ -799,7 +872,7 @@ export function Visite3D() {
       dehorsPres.visible = false;
       try {
         const n = Math.min(parImage, totalSondes - cuisson.sonde);
-        grille.bake(rendu, scene, { cubemapSize: 16, near: 0.02, far: 12, bounces: 0, start: cuisson.sonde, count: n, pass: cuisson.passe });
+        grille.bake(rendu, scene, { cubemapSize: 16, near: 0.02, far: 60, bounces: 0, start: cuisson.sonde, count: n, pass: cuisson.passe });
         cuisson.sonde += n;
         if (cuisson.sonde >= totalSondes) {
           cuisson.passe++;
@@ -860,13 +933,17 @@ export function Visite3D() {
     let surligne: string | null = null;
     let pulsation = 0;
     let centres: THREE.Vector3[] = [];
+    /** Place et taille d'un objet au repos (places.ts). */
+    const REPOS = { position: new THREE.Vector3(0, 0, 0), scale: new THREE.Vector3(1, 1, 1) };
+    const reposDe = (g: THREE.Object3D) => (g.userData.repos as typeof REPOS | undefined) ?? REPOS;
     const eteindre = () => {
       originaux.forEach((m, mesh) => (mesh.material = m));
       originaux.clear();
       if (surligne)
         for (const g of groupes(surligne)) {
-          g.scale.set(1, 1, 1);
-          g.position.set(0, 0, 0);
+          const repos = reposDe(g);
+          g.scale.copy(repos.scale);
+          g.position.copy(repos.position);
         }
       surligne = null;
       regardSur = null;
@@ -1047,12 +1124,34 @@ export function Visite3D() {
       outilsDev = {
         voir: (c: number[], t: number[]) => {
           voyage = null;
+          if (poseFixe) redimensionner();
+          poseFixe = false;
           regardSur = null;
           suspension.visible = true;
           camera.position.set(c[0], c[1], c[2]);
           controles.target.set(t[0], t[1], t[2]);
           controles.update();
           demander();
+        },
+        /** Place la caméra exactement où une photo a été prise (pose calculée par calibration) : `m` = lignes
+         * droite, bas, avant de l'appareil ; `f`, `l`, `h` en pixels de la photo. Le cadre de la photo est
+         * centré dans la vue ; rend sa taille en pixels d'écran, pour superposer la 3D à la photo. */
+        photo: (c: number[], m: number[][], f: number, l: number, h: number) => {
+          eteindre();
+          voyage = null;
+          poseFixe = true;
+          suspension.visible = true;
+          const { clientWidth: cl, clientHeight: ch } = el;
+          const k = Math.min(cl / l, ch / h);
+          camera.clearViewOffset();
+          camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(ch / (2 * f * k)));
+          camera.aspect = cl / ch;
+          camera.updateProjectionMatrix();
+          camera.position.set(c[0], c[1], c[2]);
+          const v = (l: number[], s: number) => new THREE.Vector3(...(l as [number, number, number])).multiplyScalar(s);
+          camera.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(v(m[0], 1), v(m[1], -1), v(m[2], -1)));
+          demander();
+          return { l: l * k, h: h * k };
         },
         infos: () => rendu.info.render,
         /** Triangles de la scène et mémoire des géométries (Mo), pour le test de fluidité. */
@@ -1294,15 +1393,16 @@ export function Visite3D() {
         if (k < 1) {
           const s = 1 + Math.sin(k * Math.PI) * 0.045;
           groupes(surligne).forEach((g, i) => {
-            const c = centres[i];
-            g.scale.setScalar(s);
-            g.position.set(c.x * (1 - s), c.y * (1 - s), c.z * (1 - s));
+            const repos = reposDe(g);
+            g.scale.copy(repos.scale).multiplyScalar(s);
+            g.position.copy(repos.position).sub(centres[i]).multiplyScalar(s).add(centres[i]);
           });
           aRendre = true;
         } else {
           for (const g of groupes(surligne)) {
-            g.scale.setScalar(1);
-            g.position.set(0, 0, 0);
+            const repos = reposDe(g);
+            g.scale.copy(repos.scale);
+            g.position.copy(repos.position);
           }
         }
       }
@@ -1316,7 +1416,7 @@ export function Visite3D() {
         while (rendus.length && t - rendus[0] > 1000) rendus.shift();
         setImages(rendus.length && t - rendus[rendus.length - 1] < 400 ? rendus.length : null);
       }
-      const bouge = controles.update();
+      const bouge = !poseFixe && controles.update();
       if (!aRendre && !bouge) return;
       aRendre = false;
       majMurs();

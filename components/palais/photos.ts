@@ -12,7 +12,7 @@ export type Zone = [x: number, y: number, largeur: number, hauteur: number];
 
 /** Image publiée et ses zones en pixels. Changer le nom du fichier à chaque nouvelle image. */
 export const PHOTOS_CHAMBRE = {
-  fichier: "palais/chambre-photos-v8.jpg",
+  fichier: "palais/chambre-photos-v9.jpg",
   zones: {
     poster: [0, 0, 750, 1050],
     "boite-0": [760, 0, 400, 200],
@@ -33,7 +33,8 @@ export const PHOTOS_CHAMBRE = {
     ecran: [1290, 1060, 640, 360],
     "boite-metal-2": [1590, 632, 448, 218],
     "boite-metal-1": [1590, 856, 224, 200],
-    fenetre: [0, 1536, 256, 512],
+    // Tour 17 : la vraie vue par la fenêtre (18 m de façade d'en face, trois photos calibrées reprojetées à 20 m)
+    dehors: [0, 2048, 1536, 1536],
     // Coin bibliothèque : dos des livres redressés un par un (rangées entières), flancs et couvercles
     "dos-romans": [256, 1470, 925, 346],
     "dos-poches": [1190, 1470, 631, 256],
