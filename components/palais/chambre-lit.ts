@@ -1125,11 +1125,11 @@ function couetteSimulee(lit: THREE.Object3D) {
   if (!modele) return false;
   const groupe = new THREE.Group();
   groupe.name = "couette";
-  // Coton bleu nuit (photo du lit : médiane ≈ 31, 34, 40, bombés jusqu'à 60, 66, 84) : un fond un peu
-  // moins bleu que la cible (la lumière du ciel couvert bleuit la pièce) et un reflet gris-bleu large
-  // (sheen) qui fait prendre la lumière aux bombés ; réglé sur les captures avec la lumière indirecte.
+  // Coton bleu nuit mat. Se régler sur le rapport mur / couette d'une même image (6 à 8 sur vers_porte,
+  // vers_lit, lit_cote), jamais sur la valeur seule : l'exposition des photos varie de 30 %. Au tour 7,
+  // un gris-bleu satiné (#45464d, sheen 0,7) tombait à 3 et faisait ardoise.
   habiller(modele, {
-    couette: tissu("#45464d", { roughness: 0.9, sheen: 0.7, sheenRoughness: 0.5, sheenColor: new THREE.Color("#8c92a6"), side: THREE.DoubleSide, normalMap: cotonRepasse(), normalScale: new THREE.Vector2(0.55, 0.55) }),
+    couette: tissu("#22263a", { roughness: 0.92, sheen: 0.35, sheenRoughness: 0.8, sheenColor: new THREE.Color("#3c4258"), side: THREE.DoubleSide, normalMap: cotonRepasse(), normalScale: new THREE.Vector2(0.55, 0.55) }),
   });
   groupe.add(modele);
   lit.add(groupe);
@@ -1142,7 +1142,7 @@ function oreillerSimule(scene: THREE.Scene) {
   if (!modele) return false;
   habiller(modele, {
     // Même coton que la couette ; relief propre à la taie : grain et petits plis aux coins pincés
-    taie: tissu("#45464d", { roughness: 0.9, side: THREE.DoubleSide, sheen: 0.7, sheenRoughness: 0.5, sheenColor: new THREE.Color("#8c92a6"), normalMap: reliefTaie().normales, normalScale: new THREE.Vector2(1, 1), aoMap: reliefTaie().ombres, aoMapIntensity: 1 }),
+    taie: tissu("#22263a", { roughness: 0.92, side: THREE.DoubleSide, sheen: 0.35, sheenRoughness: 0.8, sheenColor: new THREE.Color("#3c4258"), normalMap: reliefTaie().normales, normalScale: new THREE.Vector2(1, 1), aoMap: reliefTaie().ombres, aoMapIntensity: 1 }),
     creme: tissu("#ebe5d3", { roughness: 0.95, side: THREE.DoubleSide, sheen: 0.4, sheenColor: new THREE.Color("#fffaf0"), bumpMap: trame(5), bumpScale: 0.05 }),
   });
   objet(scene, "oreiller").add(modele);
@@ -1387,15 +1387,17 @@ export function construireLit(scene: THREE.Scene, telephone: boolean) {
   pave(armoire, [xi, A.x1], [0, A.h], [A.z0, A.z0 + 0.02], blancMeuble);
   // Flanc côté lit : il tourne le dos à la fenêtre, le projecteur ne l'éclaire jamais ; sans
   // ombre reçue, pas d'acné d'ombre possible. Un blanc parfaitement uniforme faisait plat : dégradé
-  // cuit, 8 % plus sombre en bas (le sol et le lit lui renvoient moins de jour), un peu plus près du
-  // sol et dans l'angle du mur
+  // cuit, de plus en plus sombre vers le bas (le sol et le lit lui renvoient moins de jour), un peu plus
+  // près du sol et dans l'angle du mur
   const degradeFlanc = texture(32, 256, (g, l, h) => {
     const img = g.createImageData(l, h);
     for (let j = 0; j < h; j++) {
       const y = (1 - j / (h - 1)) * A.h;
       for (let i = 0; i < l; i++) {
         const x = xi + (i / (l - 1)) * (A.x1 - xi);
-        const f = (1 - 0.08 * Math.pow(1 - y / A.h, 1.4)) * (1 - 0.06 * Math.exp(-y / 0.12)) * (1 - 0.04 * Math.exp(-(A.x1 - x) / 0.1));
+        // Tour 8 : mesuré sur depuis_porte, le flanc perd 4 % à mi-hauteur, 12 % vers 0,8 m et 20 % au ras
+        // du lit, et environ 5 % vers le mur (au tour 7, 8 % en tout : on le voyait uniforme)
+        const f = (1 - 0.3 * Math.pow(1 - y / A.h, 2.5)) * (1 - 0.06 * Math.exp(-y / 0.12)) * (1 - 0.05 * Math.exp(-(A.x1 - x) / 0.25));
         const k = (j * l + i) * 4;
         img.data[k] = img.data[k + 1] = img.data[k + 2] = Math.round(255 * f);
         img.data[k + 3] = 255;
@@ -1694,14 +1696,14 @@ export function construireLit(scene: THREE.Scene, telephone: boolean) {
   const CH = (c: string, motif?: "wax" | "bandes", couchee?: boolean): Chose => ({ t: "chaussette", c, motif, couchee });
   const contenus: Case[][] = [
     [
-      { p: 0.19, pile: [["#d9d6cf", 0.026], ["#9fa3a9", 0.024]] },
+      { p: 0.19, pile: [["#d9d6cf", 0.026], ["#9fa3a9", 0.024], ["#c9c5bd", 0.02]] },
       { p: 0.19, rangs: [[CH("#e7e4dd", "bandes"), CH("#303a55")], [CH("#a8abb0", undefined, true), CH("#e7e4dd")]] },
       { p: 0.22, rangs: [[{ t: "pochette", c: eteinte("#4d8b91", 0.15), l: 0.2, p: 0.12, h: 0.022, zip: "#c9ccd0" }], [{ t: "cable", c: "#ecebe6", r: 0.038 }]] },
     ],
     [
       { p: 0.19, pile: [[eteinte("#6c2c37", 0.15), 0.033], ["#868b93", 0.029]] },
       { p: 0.22, rangs: [[{ t: "carnet" }, { t: "ticket" }], [{ t: "boite", c: "#2f2f33", bande: JAUNE, l: 0.08, p: 0.055, h: 0.03 }, { t: "boite", c: "#f1efe9", bande: VERT, l: 0.11, p: 0.075, h: 0.038 }]] },
-      { p: 0.19, pile: [["#3c4a63", 0.034], ["#2f3442", 0.031]] },
+      { p: 0.19, pile: [["#3c4a63", 0.034], ["#2f3442", 0.031], ["#4a4f5a", 0.019]] },
     ],
     [
       { p: 0.22, rangs: [[{ t: "enveloppe" }], [{ t: "boite", c: "#f3f1ec", bande: BLEU, l: 0.1, p: 0.07, h: 0.04 }, { t: "cable", c: "#1b1b1e", r: 0.04 }]] },
@@ -1709,7 +1711,7 @@ export function construireLit(scene: THREE.Scene, telephone: boolean) {
       { p: 0.19, rangs: [[CH("#303a55"), CH("#a8abb0")], [{ t: "flacon", c: eteinte("#3d6ea8", 0.3), bouchon: "#c9ccd0", r: 0.021, h: 0.12 }]] },
     ],
     [
-      { p: 0.19, pile: [["#323d55", 0.027], ["#a4a7ab", 0.023], ["#e4e1da", 0.025]] },
+      { p: 0.19, pile: [["#323d55", 0.027], ["#a4a7ab", 0.023]] },
       { p: 0.19, rangs: [[CH("#302f33", "wax"), CH("#e7e4dd")], [CH("#a8abb0"), CH("#303a55", undefined, true)]] },
       { p: 0.22, rangs: [[{ t: "carte", m: carteRevolut }, { t: "carte", m: carteFidelite }], [{ t: "pochette", c: BLEU, l: 0.2, p: 0.11, h: 0.02, zip: "#c9ccd0" }]] },
     ],
@@ -1772,14 +1774,16 @@ export function construireLit(scene: THREE.Scene, telephone: boolean) {
       t.add(gr);
       maille(gr, geoPlat(w, h, ep, r), [face, tranchePapier], [-0.0005, 0, 0], [0, -Math.PI / 2, 0]);
     };
+    // Tour 8 : chaque objet tourné de 2 à 5° (au tour 7, moins de 2° : tout paraissait aligné au cordeau)
+    const biais = () => (entre(0, 1) > 0.5 ? 1 : -1) * entre(0.035, 0.085);
     const poser = (ch: Chose, x: number, z: number, premier: boolean) => {
-      const rot = entre(-0.03, 0.03);
+      const rot = biais();
       if (ch.t === "chaussette") {
         const [cM, rM] = matsChaussette(ch.c, ch.motif);
-        const R = R_CH * entre(0.95, 1.05);
-        const L = L_CH * entre(0.95, 1.05);
+        const R = R_CH * entre(0.9, 1.08);
+        const L = L_CH * entre(0.9, 1.06);
         const sens = entre(0, 1) > 0.5 ? 0 : Math.PI;
-        chaussette(t, [x + entre(-0.002, 0.002), fond, z + entre(-0.002, 0.002)], (ch.couchee ? 0 : Math.PI / 2) + sens + entre(-0.07, 0.07), R, L, cM, rM, entre(0.42, 0.55));
+        chaussette(t, [x + entre(-0.003, 0.003), fond, z + entre(-0.003, 0.003)], (ch.couchee ? 0 : Math.PI / 2) + sens + biais(), R, L, cM, rM, entre(0.42, 0.55));
       } else if (ch.t === "carte") debout(0.0856, 0.054, 0.0008, 0.003, ch.m, z);
       else if (ch.t === "enveloppe") debout(0.162, 0.114, 0.0022, 0.0012, enveloppe, z);
       else if (ch.t === "carnet") debout(0.148, 0.105, 0.0045, 0.002, carnet, z, premier ? 0 : 0.002);
@@ -1841,7 +1845,7 @@ export function construireLit(scene: THREE.Scene, telephone: boolean) {
         // Pile pliée : le pli devant, contre la vitre ; chaque vêtement décalé de quelques millimètres
         let yp = fond;
         cs.pile.forEach(([c, ep, motif]) => {
-          linge(t, devant + 0.003 + entre(0, 0.006), yp, zm + entre(-0.004, 0.004), { l: 0.28, larg: cs.p - 0.012 + entre(-0.006, 0.002), ep }, coton(c, motif), entre(-0.025, 0.025));
+          linge(t, devant + 0.003 + entre(0, 0.006), yp, zm + entre(-0.004, 0.004), { l: 0.28, larg: cs.p - 0.016 + entre(-0.006, 0.002), ep }, coton(c, motif), biais() * 0.55);
           yp += ep * 0.93;
         });
       } else if (cs.rangs) {
@@ -2107,13 +2111,16 @@ export function construireLit(scene: THREE.Scene, telephone: boolean) {
       const t = a - 0.2;
       return yBras(0.2) + 0.009 - 0.9 * t - 6 * t * t;
     };
-    const onde = (dz: number) => 0.007 * Math.sin(dz * 11 + g) + 0.004 * Math.sin(dz * 27 + 2 * g);
+    // Tour 8 : bas moins droit (le juge le voyait « coupé net »)
+    const onde = (dz: number) => 0.011 * Math.sin(dz * 11 + g) + 0.005 * Math.sin(dz * 27 + 2 * g);
     const col = (dz: number) => Math.max(0, 1 - (dz / 0.1) ** 2);
-    const largeur = (v: number) => D * (1 - 0.03 * v);
+    // Tour 8 : les bords rentrent de 2 cm entre les épaules et la taille, puis la maille s'évase de 3 cm
+    // au-dessus du bord-côte, qui la resserre (photo : le bas blouse, le pull n'est pas un panneau droit)
+    const largeur = (v: number) => D - 0.02 * Math.sin(Math.PI * borne(v / 0.8, 0, 1)) + 0.012 * lisse(0.65, 0.95, v);
     /** Demi-épaisseur du corps à la largeur dz, à la hauteur relative v (0 en haut, 1 au bord-côte). */
     const epais = (dz: number, v: number) => {
       let b = EP * lisse(0, 0.14, v) * (1 + 0.2 * v) + 0.028 * col(dz) * (1 - lisse(0, 0.3, v));
-      b *= 1 + 0.25 * lisse(0.78, 1, v); // la maille blouse au-dessus du bord-côte
+      b *= 1 + 0.45 * lisse(0.78, 1, v); // la maille blouse au-dessus du bord-côte
       return b * (1 + 0.18 * crete(dz * 9 + g + v * 2) * v);
     };
     /** Plis verticaux qui s'ouvrent vers le bas, et deux plis en biais partis des bouts du cintre. */
@@ -2151,17 +2158,19 @@ export function construireLit(scene: THREE.Scene, telephone: boolean) {
       LONG / 0.13,
     );
     // Bord-côte : plus étroit, côtes plus serrées, bord du bas un peu roulé
+    // Tour 8 : côtes larges en relief (environ 1,3 cm, 88 côtes sur le tour), qui s'ouvrent un peu vers le bas
     tubeParam(
       penderie,
-      44,
+      264,
       5,
       (u, v) => {
         const th = u * Math.PI * 2;
         const c = Math.cos(th);
         const sn = Math.sin(th);
-        const dz = largeur(1) * 0.9 * (1 - 0.012 * v) * c + 0.006 * Math.sin(3 + g);
+        const dz = largeur(1) * 0.9 * (1 - 0.012 * v + 0.03 * v * v) * c + 0.006 * Math.sin(3 + g);
         const y = yBas + onde(dz) + (1 - v) * BORD;
-        const b = EP * 0.95 * (1 + 0.25 * lisse(0.7, 1, v)) * (1 + 0.1 * crete(dz * 9 + g));
+        const cote = 0.5 + 0.5 * Math.cos(th * 88);
+        const b = EP * 0.95 * (1 + 0.25 * lisse(0.7, 1, v)) * (1 + 0.1 * crete(dz * 9 + g)) * (0.9 + 0.2 * cote);
         return [px - b * Math.sign(sn) * Math.pow(Math.abs(sn), 0.3) - pli(dz, 1) * 0.8, y, pz + dz];
       },
       pull,
@@ -2188,18 +2197,22 @@ export function construireLit(scene: THREE.Scene, telephone: boolean) {
       const rH = Math.abs(zo - zi) / 2;
       // D'aplomb : le milieu de la manche à 3 cm en dedans du bord du corps, son bord extérieur
       // à environ 3 cm au-delà ; elle ne s'écarte pas en descendant
-      const zP = cote * (D - 0.03);
+      // Tour 8 : la manche côté cloison (−z) reste 6 mm plus en dedans (sinon elle touche la cloison)
+      const zP = cote * (D - (cote < 0 ? 0.036 : 0.03));
       const LM = 0.72; // photo : les poignets touchent presque la boîte jaune
       const yH = epaule(zH);
       const yB = yH - LM;
-      const centreZ = (v: number) => zH + (zP - zH) * lisse(0, 0.3, v) - cote * 0.006 * v * v;
+      // Tour 8 : la manche côté pull crème bombe de 1,4 cm vers l'extérieur à mi-longueur, puis le poignet
+      // revient vers le corps (le coude plie un peu) : la silhouette n'est plus un bord droit
+      const centreZ = (v: number) => zH + (zP - zH) * lisse(0, 0.3, v) + (cote > 0 ? 0.014 * Math.sin(Math.PI * v) * lisse(0.15, 0.4, v) : 0) - cote * 0.012 * v * v;
       const largeurM = (v: number) => {
-        let r = rH + (0.072 - rH) * lisse(0, 0.22, v);
+        let r = rH + (0.064 - rH) * lisse(0, 0.22, v);
         r *= (1 - 0.2 * lisse(0.3, 1, v)) * (1 - 0.18 * lisse(0.93, 1, v));
         return r * (1 + 0.1 * crete(v * 26 + gm) * lisse(0.65, 0.93, v));
       };
       const epaisM = (v: number) => (0.0015 + 0.019 * lisse(0, 0.16, v)) * (1 + 0.35 * lisse(0.7, 0.93, v) * (0.6 + 0.4 * crete(v * 21 + 2 * gm))) * (1 - 0.15 * lisse(0.93, 1, v));
-      const centreX = (v: number, cz: number, r: number, e: number) => px - appui(cz, r, yH + v * (yB - yH)) - e - 0.003 - 0.006 * Math.sin(v * 2.5 + gm) * v;
+      // Tour 8 : 4 mm de plus devant le corps, pour qu'on la distingue du corps (même noir)
+      const centreX = (v: number, cz: number, r: number, e: number) => px - appui(cz, r, yH + v * (yB - yH)) - e - 0.007 - 0.006 * Math.sin(v * 2.5 + gm) * v;
       tubeParam(
         penderie,
         16,

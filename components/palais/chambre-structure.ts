@@ -63,7 +63,8 @@ export type Structure = {
   suspension: THREE.Object3D;
 };
 
-const blancMur = () => mat("#f1efea", { roughness: 0.94, bumpMap: platreTex!, bumpScale: 0.18 });
+// (un peu plus crème au tour 7 : les murs sortaient gris neutre, les photos tirent sur le crème)
+const blancMur = () => mat("#f3eee5", { roughness: 0.94, bumpMap: platreTex!, bumpScale: 0.18 });
 let platreTex: THREE.Texture | null = null;
 
 export function construireStructure(scene: THREE.Scene): Structure {
@@ -110,7 +111,12 @@ export function construireStructure(scene: THREE.Scene): Structure {
   scene.add(sol);
 
   // ——— Plafond ———
-  const plafond = new THREE.Mesh(new THREE.PlaneGeometry(l, p), new THREE.MeshStandardMaterial({ color: "#f4f2ee", roughness: 0.95 }));
+  // Le plafond, tourné vers le bas, ne reçoit que la lumière rebondie : il sortait à 112 contre 179 sur c1
+  // (tour 7). Une pointe d'émissif rend le rebond du sol clair et des murs près de la fenêtre.
+  const plafond = new THREE.Mesh(
+    new THREE.PlaneGeometry(l, p),
+    new THREE.MeshStandardMaterial({ color: "#f4f1ea", roughness: 0.95, emissive: "#f6f1e6", emissiveIntensity: 0.12 }),
+  );
   plafond.rotation.x = Math.PI / 2;
   plafond.position.set(l / 2, h, p / 2);
   plafond.receiveShadow = true;
@@ -326,13 +332,15 @@ export function construireStructure(scene: THREE.Scene): Structure {
   // disparaissent.
   const velours = tissu("#3a3b41", {
     ...(veloursNormale
-      ? { normalMap: veloursNormale, normalScale: new THREE.Vector2(0.6, 0.6), roughnessMap: scannee("velours-rugosite", [6, 8]) }
+      ? // (sans la carte de rugosité du scan : par endroits elle rendait le velours presque lisse, d'où des
+        // traits clairs le long des crêtes, en colonnes de pointillés vues de loin, tour 7)
+        { normalMap: veloursNormale, normalScale: new THREE.Vector2(0.45, 0.45) }
       : { bumpMap: trame(3), bumpScale: 0.35 }),
     // Occultant mat (c1) : presque pas de reflet satiné sur les crêtes.
     roughness: 0.93,
     // Teinte presque neutre : un albédo bleuté sortait bleu roi (5, 12, 29 contre 14, 15, 21 sur c1).
     sheen: 0.12,
-    sheenColor: new THREE.Color("#3f4045"),
+    sheenColor: new THREE.Color("#27282b"),
     sheenRoughness: 0.8,
     side: THREE.DoubleSide,
   });
@@ -607,7 +615,8 @@ export function construireStructure(scene: THREE.Scene): Structure {
     // irrégulier, papier qui se creuse entre deux tours, quelques plis verticaux et des fronces.
     // (9 tours, pas d'environ 5 cm : à 15, les anneaux semblaient horizontaux ; sur depuis_porte, le
     // fil monte en hélice nettement inclinée)
-    const tours = 9;
+    // (14 au tour 8 : les juges comptent 15 à 16 nervures fines sur c1 et depuis_porte)
+    const tours = 14;
     const t0 = Math.asin(0.05 / r);
     const t1 = Math.PI - Math.asin(0.075 / r);
     // Position le long de l'hélice : hauteur jn (0 en bas, 1 en haut) et tour u (0 à 1).
@@ -634,8 +643,8 @@ export function construireStructure(scene: THREE.Scene): Structure {
           else g.moveTo(x, y);
         }
         // (plus épais et plus foncé : au tour 6, les nervures étaient presque effacées, la boule lisse et grise)
-        g.strokeStyle = "rgba(120,108,88,0.4)";
-        g.lineWidth = 2.6;
+        g.strokeStyle = "rgba(120,108,88,0.36)";
+        g.lineWidth = 1.8;
         g.stroke();
       }
       // Raccords verticaux des lés de papier
@@ -670,7 +679,7 @@ export function construireStructure(scene: THREE.Scene): Structure {
       // nettement (3 à 5 mm, plus ou moins selon le côté) : de loin, des bandes d'ombre douces.
       const fr = f - Math.floor(f);
       const dFil = Math.min(fr, 1 - fr);
-      const creux = 0.02 + 0.006 * Math.sin(phi * 3 + jn * 5) + 0.004 * Math.sin(phi * 7 - jn * 11);
+      const creux = 0.013 + 0.004 * Math.sin(phi * 3 + jn * 5) + 0.003 * Math.sin(phi * 7 - jn * 11);
       let k = 1 + 0.002 * Math.exp(-((dFil / 0.04) ** 2)) - creux * Math.sin(fr * Math.PI) ** 0.7;
       for (const p0 of plis) {
         const d = Math.atan2(Math.sin(phi - p0), Math.cos(phi - p0));
@@ -682,6 +691,29 @@ export function construireStructure(scene: THREE.Scene): Structure {
       pos.setZ(idx, pos.getZ(idx) * k);
     }
     geo.computeVertexNormals();
+    // Le jour traverse le papier du côté de la fenêtre (c1, depuis_porte : ce côté s'allume et l'on y
+    // devine le fil) : lueur en dégradé, pleine face à la fenêtre (phi = π, vers z négatif), au cinquième
+    // à l'opposé, et qui garde le fil et les raccords du papier.
+    const lueurPapier = (() => {
+      const src = papier.image as HTMLCanvasElement;
+      const c = document.createElement("canvas");
+      c.width = src.width;
+      c.height = src.height;
+      const g = c.getContext("2d")!;
+      g.drawImage(src, 0, 0);
+      g.globalCompositeOperation = "multiply";
+      const d = g.createLinearGradient(0, 0, c.width, 0);
+      for (let i = 0; i <= 8; i++) {
+        const k = 0.2 + 0.8 * ((1 - Math.cos((2 * Math.PI * i) / 8)) / 2) ** 1.3;
+        const v = Math.round(255 * k);
+        d.addColorStop(i / 8, `rgb(${v},${v},${v})`);
+      }
+      g.fillStyle = d;
+      g.fillRect(0, 0, c.width, c.height);
+      const t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace;
+      return t;
+    })();
     const lanterne = new THREE.Mesh(
       geo,
       // Fronces du papier de riz : la carte de plis des tissus, en plus fin.
@@ -692,7 +724,8 @@ export function construireStructure(scene: THREE.Scene): Structure {
         roughness: 0.95,
         // Papier translucide : le jour de la fenêtre passe à travers (il ne sort jamais gris).
         emissive: "#fff4e0",
-        emissiveIntensity: 0.15,
+        emissiveMap: lueurPapier,
+        emissiveIntensity: 0.28,
         side: THREE.DoubleSide,
       }),
     );

@@ -53,6 +53,35 @@ let froisseCache: THREE.CanvasTexture | null = null;
  * rebond en rebond (marches nettes sur les murs, tour 6). On remplace alors le repère par un repère
  * perpendiculaire à la normale.
  */
+/**
+ * Le projecteur « jour » remplace un ciel couvert pour les ombres et la lumière directe : comme source
+ * ponctuelle, il dessinait une tache ronde et nette sur les vernis (parquet, plateau du bureau, tour 7),
+ * qu'un ciel couvert ne fait jamais. Son reflet direct est retiré sur les vernis (clearcoat) et réduit
+ * au quart ailleurs ; le reflet de la fenêtre vient de la lumière rectangulaire de la vitre et des
+ * reflets de la pièce. À appeler une fois, avant de compiler le moindre matériau.
+ */
+export function sansRefletDuSpot() {
+  const chunk = THREE.ShaderChunk.lights_fragment_begin;
+  if (chunk.includes("refletSpot")) return;
+  const debut = chunk.indexOf("#if ( NUM_SPOT_LIGHTS > 0 )");
+  const appel = "RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );";
+  const i = debut < 0 ? -1 : chunk.indexOf(appel, debut);
+  if (i < 0) return;
+  // (accolades : le corps d'une boucle déroulée est recopié une fois par projecteur)
+  const nouveau = `{
+vec3 refletSpot = reflectedLight.directSpecular;
+#ifdef USE_CLEARCOAT
+vec3 refletSpotVernis = clearcoatSpecularDirect;
+#endif
+${appel}
+reflectedLight.directSpecular = mix( refletSpot, reflectedLight.directSpecular, 0.25 );
+#ifdef USE_CLEARCOAT
+clearcoatSpecularDirect = refletSpotVernis;
+#endif
+}`;
+  THREE.ShaderChunk.lights_fragment_begin = chunk.slice(0, i) + nouveau + chunk.slice(i + appel.length);
+}
+
 export function anisotropeSur<T extends THREE.MeshPhysicalMaterial>(m: T): T {
   m.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader.replace(

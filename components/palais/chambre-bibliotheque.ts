@@ -65,6 +65,8 @@ type Livre = {
   rayon?: number;
   /** Matériau propre (couverture pelliculée…), sinon celui de l'atlas des livres. */
   matiere?: THREE.Material;
+  /** Segments des arêtes arrondies (2 : vraiment arrondies ; 1 : simple chanfrein) */
+  seg?: number;
 };
 
 // ——— Outils propres à ce mur ———
@@ -96,6 +98,35 @@ function caseNette(atlas: Atlas, w: number, h: number, dessin: Dessin, pad = 3) 
   return { r, bord };
 }
 
+/**
+ * Donne à une couverture dessinée l'aspect d'une impression photographiée (juge : « net comme un aplat
+ * vectoriel ») : encre un peu baveuse (flou), couleurs moins franches, grain d'impression, lumière qui
+ * baisse doucement vers les bords. Sur toute la toile de `g`. Hasard local : la suite des objets ne bouge pas.
+ */
+function commePhoto(g: CanvasRenderingContext2D, flou = 0.7, saturation = 0.8, grainImpression = 0.035) {
+  const { width: w, height: h } = g.canvas;
+  const copie = document.createElement("canvas");
+  copie.width = w;
+  copie.height = h;
+  copie.getContext("2d")!.drawImage(g.canvas, 0, 0);
+  g.save();
+  g.filter = `blur(${flou}px)`;
+  g.drawImage(copie, 0, 0);
+  g.restore();
+  const img = g.getImageData(0, 0, w, h);
+  const d = img.data;
+  let germe = 4242;
+  const hasardP = () => (germe = (germe * 9301 + 49297) % 233280) / 233280;
+  for (let i = 0; i < d.length; i += 4) {
+    const x = ((i / 4) % w) / w - 0.5;
+    const y = Math.floor(i / 4 / w) / h - 0.5;
+    const lum = 0.3 * d[i] + 0.55 * d[i + 1] + 0.15 * d[i + 2];
+    const k = (1 - 0.1 * (x * x + y * y) * 2) * (1 + (hasardP() - 0.5) * 2 * grainImpression);
+    for (let c = 0; c < 3; c++) d[i + c] = Math.max(0, Math.min(255, (lum + (d[i + c] - lum) * saturation) * k));
+  }
+  g.putImageData(img, 0, 0);
+}
+
 /** Morceau d'une case (fractions de 0 à 1, v vers le haut). */
 function sous(r: Rect, u0: number, u1: number, v0: number, v1: number): Rect {
   return { u0: r.u0 + (r.u1 - r.u0) * u0, u1: r.u0 + (r.u1 - r.u0) * u1, v0: r.v0 + (r.v1 - r.v0) * v0, v1: r.v0 + (r.v1 - r.v0) * v1 };
@@ -124,9 +155,9 @@ function eclaircir<M extends THREE.Material>(m: M, k: number, gain = 1, contrast
 }
 
 /** Pavé aux arêtes arrondies dont chaque face prend une case d'atlas (ordre : +x, −x, +y, −y, +z, −z). */
-function paveAtlasArrondi(parent: THREE.Object3D, x: Bornes, y: Bornes, z: Bornes, m: THREE.Material, faces: (Rect | undefined)[], defaut: Rect, rayon: number, ombre = true) {
+function paveAtlasArrondi(parent: THREE.Object3D, x: Bornes, y: Bornes, z: Bornes, m: THREE.Material, faces: (Rect | undefined)[], defaut: Rect, rayon: number, ombre = true, segments = 1) {
   const [l, h, p] = [x[1] - x[0], y[1] - y[0], z[1] - z[0]];
-  const geo = new RoundedBoxGeometry(l, h, p, 1, Math.min(rayon, l / 2.2, h / 2.2, p / 2.2));
+  const geo = new RoundedBoxGeometry(l, h, p, segments, Math.min(rayon, l / 2.2, h / 2.2, p / 2.2));
   const uv = geo.attributes.uv as THREE.BufferAttribute;
   const parFace = uv.count / 6;
   for (let i = 0; i < uv.count; i++) {
@@ -546,11 +577,12 @@ export function construireBibliotheque(scene: THREE.Scene) {
           const noir = 22 + Math.round(hasard(k + 6) * 8);
           g.fillStyle = `rgb(${noir},${noir},${noir + 3})`;
           g.fillRect(0, 0, w, h);
-          g.filter = "blur(0.45px)";
+          g.filter = "blur(0.7px)";
+          g.globalAlpha = 0.88;
+          // Numéro du tome discret, gris clair (vers_porte : une petite marque claire en haut, pas de pavé de couleur)
+          g.globalAlpha = 0.75;
+          ecrire(g, l.haut ?? "", w * 0.18, h * 0.05 + dec * 0.3, w * 0.64, "900 %px Arial", Math.min(w * 0.42, 16), "#cfcfcc", true);
           g.globalAlpha = 0.92;
-          g.fillStyle = encre;
-          g.fillRect(w * 0.18, h * 0.028 + dec * 0.3, w * 0.64, h * 0.055);
-          ecrire(g, l.haut ?? "", w * 0.18, h * 0.056 + dec * 0.3, w * 0.64, "900 %px Arial", Math.min(w * 0.5, 22), `rgb(${noir},${noir},${noir + 3})`, true);
           vertical("CHERUB", h * 0.48 + dec, h * (0.39 + hasard(k + 7) * 0.02), "900 %px Arial Black, Arial, sans-serif", Math.min(w * 0.72, 34), encre);
           vertical(l.texte ?? "", h * 0.77 + dec * 0.5, h * 0.18, "bold %px Arial", Math.min(w * 0.26, 10), "#dcdcda");
           vertical("ROBERT MUCHAMORE", h * 0.2 + dec * 0.4, h * 0.2, "%px Arial", Math.min(w * 0.22, 9), "#c4c4c2");
@@ -668,7 +700,7 @@ export function construireBibliotheque(scene: THREE.Scene) {
       const matiere = l.matiere ?? atlasMat;
       if (!ph) {
         const za = sens > 0 ? z : z - l.ep;
-        const m = paveAtlasArrondi(parent, [x1 - prof, x1], [y0, y0 + hl], [za, za + l.ep], matiere, faces, pagesR, rayon);
+        const m = paveAtlasArrondi(parent, [x1 - prof, x1], [y0, y0 + hl], [za, za + l.ep], matiere, faces, pagesR, rayon, true, l.seg ?? 1);
         // Rangés droits, à peine de biais
         m.rotation.y = entre(-0.006, 0.006);
       } else {
@@ -679,7 +711,7 @@ export function construireBibliotheque(scene: THREE.Scene) {
         pivot.rotation.x = -sens * ph;
         parent.add(pivot);
         const za = sens > 0 ? 0 : -l.ep;
-        paveAtlasArrondi(pivot, [x1 - prof, x1], [0, hl], [za, za + l.ep], matiere, faces, pagesR, rayon);
+        paveAtlasArrondi(pivot, [x1 - prof, x1], [0, hl], [za, za + l.ep], matiere, faces, pagesR, rayon, true, l.seg ?? 1);
       }
       z += (pas + 0.0007) * sens;
     }
@@ -818,6 +850,29 @@ export function construireBibliotheque(scene: THREE.Scene) {
   hw.rotation.set(0, 0.03, 0);
   romans.add(hw);
   paveAtlasArrondi(hw, [-0.072, 0.072], [-0.016, 0.016], [-0.105, 0.105], atlasMat, [hawthorneDos, pagesR, hawthorneCouv, couv("#1c2848"), pagesR, pagesR], pagesR, 0.002);
+  // Rendu seulement (l'aspect des romans ne change pas) : leurs flancs, vus de biais entre deux livres, ont une
+  // très forte pente en profondeur ; dans les captures (rendu logiciel), ils perçaient l'éventail et les
+  // cartes postales posés 1 cm devant, en tirets verticaux réguliers. Ils sont repoussés selon leur pente.
+  {
+    const recul = new Map<THREE.Material, THREE.Material>();
+    romans.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh) return;
+      const tourner = (x: THREE.Material) => {
+        if (!recul.has(x)) {
+          const c = x.clone();
+          c.onBeforeCompile = x.onBeforeCompile;
+          c.customProgramCacheKey = x.customProgramCacheKey;
+          c.polygonOffset = true;
+          c.polygonOffsetFactor = 1;
+          c.polygonOffsetUnits = 4;
+          recul.set(x, c);
+        }
+        return recul.get(x)!;
+      };
+      m.material = Array.isArray(m.material) ? m.material.map(tourner) : tourner(m.material);
+    });
+  }
 
   // ——— Cartes postales : appuyées contre les romans, un peu bombées, carton de 0,5 mm ———
   const cartePostale = objet(scene, "carte-postale");
@@ -829,20 +884,24 @@ export function construireBibliotheque(scene: THREE.Scene) {
     g.fillStyle = "#000000";
     g.fillRect(9, 7, L - 18, H - 14);
   }, false);
-  // Ombre portée sur le plan des dos (carte appuyée en haut, décollée de 1,5 cm en bas) : plus sombre
-  // le long du bord haut, où elle touche les livres, à peine visible en bas
-  const ombreDos = texture(128, 96, (g, L, H) => {
+  // Ombre portée sur le plan des dos (carte appuyée en haut, décollée de 1,5 cm en bas) : halo d'1 cm qui
+  // déborde des bords de la carte (juge : « elle paraît collée »), plus sombre le long du bord haut, où elle
+  // touche presque les livres. Toile de 3 cm de plus que la carte en largeur, 2 cm en hauteur.
+  const ombreDos = texture(180, 120, (g, L, H) => {
     g.clearRect(0, 0, L, H);
     g.shadowColor = "rgba(0,0,0,1)";
-    g.shadowBlur = 8;
+    g.shadowBlur = 14;
+    g.shadowOffsetX = 1000;
     g.fillStyle = "#000000";
-    g.fillRect(9, 6, L - 18, H - 13);
+    g.fillRect(15 - 1000, 10, L - 30, H - 10);
+    g.shadowColor = "transparent";
     g.shadowBlur = 0;
+    g.shadowOffsetX = 0;
     g.globalCompositeOperation = "destination-in";
     const d = g.createLinearGradient(0, 0, 0, H);
     d.addColorStop(0, "rgba(0,0,0,1)");
-    d.addColorStop(0.25, "rgba(0,0,0,0.85)");
-    d.addColorStop(1, "rgba(0,0,0,0.25)");
+    d.addColorStop(0.3, "rgba(0,0,0,0.8)");
+    d.addColorStop(1, "rgba(0,0,0,0.35)");
     g.fillStyle = d;
     g.fillRect(0, 0, L, H);
   }, false);
@@ -904,7 +963,7 @@ export function construireBibliotheque(scene: THREE.Scene) {
       om.userData.garder = true;
     } else {
       // Sur le plan vertical des dos (x = planDos), sous la carte
-      const om = maille(cartePostale, new THREE.PlaneGeometry(l + 0.02, h + 0.014), new THREE.MeshBasicMaterial({ map: ombreDos, transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 }), [planDos, pied[1] + h / 2 - 0.001, pied[2]], [0, Math.PI / 2, 0], false);
+      const om = maille(cartePostale, new THREE.PlaneGeometry(l + 0.03, h + 0.02), new THREE.MeshBasicMaterial({ map: ombreDos, transparent: true, opacity: 0.7, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 }), [planDos, pied[1] + h / 2, pied[2]], [0, Math.PI / 2, 0], false);
       om.receiveShadow = false;
       om.userData.garder = true;
     }
@@ -1055,49 +1114,97 @@ export function construireBibliotheque(scene: THREE.Scene) {
     g.restore();
   });
   {
-    // Papier : maillage polaire depuis le centre, bombé de 8 mm vers la pièce, épaisseur de 0,8 mm
+    // Papier : grille régulière de 5 mm, bombée de 3 mm vers la pièce, épaisseur de 0,8 mm, découpée au contour
+    // par une carte de transparence (le maillage polaire d'avant faisait de longs triangles effilés vers les
+    // coins : de loin, ils laissaient passer des fils des tranches des romans, en tirets verticaux)
     const cx = 0;
     const cy = EV.H / 2;
     const n = contourEv.length;
-    const K = 8;
     const bombe = (r: number) => 0.003 * (1 - r * r);
+    // Rayon du contour selon l'angle vu du centre (le contour est étoilé depuis le centre)
+    const polaire = contourEv.map(([X, Y]) => ({ a: Math.atan2(Y - cy, X - cx), r: Math.hypot(X - cx, Y - cy) })).sort((p, q) => p.a - q.a);
+    const rayonContour = (a: number) => {
+      let k = polaire.findIndex((p) => p.a > a);
+      if (k < 0) k = 0;
+      const p = polaire[(k + polaire.length - 1) % polaire.length];
+      const q = polaire[k];
+      let da = q.a - p.a;
+      let t = a - p.a;
+      if (da <= 0) da += Math.PI * 2;
+      if (t < 0) t += Math.PI * 2;
+      return p.r + (q.r - p.r) * Math.min(1, t / da);
+    };
+    const dedansEv = (X: number, Y: number) => Math.hypot(X - cx, Y - cy) <= rayonContour(Math.atan2(Y - cy, X - cx));
+    const pas = 0.5;
+    const x0 = -EV.t - 0.5;
+    const y0 = -0.5;
+    const nx = Math.ceil((2 * EV.t + 1) / pas);
+    const ny = Math.ceil((EV.H + 1) / pas);
     const pos: number[] = [];
-    const uvs: number[] = [];
     const posDos: number[] = [];
-    for (let j = 0; j <= K; j++) {
-      const r = j / K;
-      for (let i = 0; i < (j === 0 ? 1 : n); i++) {
-        const [X, Y] = j === 0 ? [cx, cy] : contourEv[i];
-        const x = cx + (X - cx) * r;
-        const y = cy + (Y - cy) * r;
-        pos.push(x * 0.01, y * 0.01, bombe(r));
-        posDos.push(x * 0.01, y * 0.01, bombe(r) - 0.0008);
+    const uvs: number[] = [];
+    const uv1: number[] = [];
+    const ded: boolean[] = [];
+    for (let j = 0; j <= ny; j++)
+      for (let i = 0; i <= nx; i++) {
+        const X = x0 + i * pas;
+        const Y = y0 + j * pas;
+        const r = Math.min(1, Math.hypot(X - cx, Y - cy) / rayonContour(Math.atan2(Y - cy, X - cx)));
+        pos.push(X * 0.01, Y * 0.01, bombe(r));
+        posDos.push(X * 0.01, Y * 0.01, bombe(r) - 0.0008);
         // L'image est lue un peu en dedans du contour : jamais le fond de la photo au bord
-        const [u, v] = versPhoto(cx + (x - cx) * 0.975, cy + (y - cy) * 0.975);
+        const [u, v] = versPhoto(cx + (X - cx) * 0.975, cy + (Y - cy) * 0.975);
         uvs.push(u, v);
+        uv1.push(i / nx, j / ny);
+        ded.push(dedansEv(X, Y));
       }
-    }
+    const s = (i: number, j: number) => j * (nx + 1) + i;
+    // Cases gardées : un coin dedans, ou voisine d'une telle case (la transparence découpe le reste)
+    const garde = (i: number, j: number) => {
+      for (let dj = -1; dj <= 2; dj++)
+        for (let di = -1; di <= 2; di++) {
+          const a = i + di;
+          const b = j + dj;
+          if (a >= 0 && b >= 0 && a <= nx && b <= ny && ded[s(a, b)]) return true;
+        }
+      return false;
+    };
     const idx: number[] = [];
     const idxDos: number[] = [];
-    const s = (j: number, i: number) => (j === 0 ? 0 : 1 + (j - 1) * n + (i % n));
-    for (let i = 0; i < n; i++) {
-      idx.push(0, s(1, i), s(1, i + 1));
-      idxDos.push(0, s(1, i + 1), s(1, i));
-    }
-    for (let j = 1; j < K; j++)
-      for (let i = 0; i < n; i++) {
-        idx.push(s(j, i), s(j + 1, i), s(j + 1, i + 1), s(j, i), s(j + 1, i + 1), s(j, i + 1));
-        idxDos.push(s(j, i), s(j + 1, i + 1), s(j + 1, i), s(j, i), s(j, i + 1), s(j + 1, i + 1));
+    for (let j = 0; j < ny; j++)
+      for (let i = 0; i < nx; i++) {
+        if (!garde(i, j)) continue;
+        idx.push(s(i, j), s(i + 1, j), s(i + 1, j + 1), s(i, j), s(i + 1, j + 1), s(i, j + 1));
+        idxDos.push(s(i, j), s(i + 1, j + 1), s(i + 1, j), s(i, j), s(i, j + 1), s(i + 1, j + 1));
       }
+    // Découpe : le contour exact dessiné à 0,4 mm près, lu par le second jeu d'UV (uv1)
+    const decoupe = texture(512, 512, (g, l, h) => {
+      g.fillStyle = "#000000";
+      g.fillRect(0, 0, l, h);
+      g.fillStyle = "#ffffff";
+      g.beginPath();
+      contourEv.forEach(([X, Y], k) => {
+        const px = ((X - x0) / (nx * pas)) * l;
+        const py = (1 - (Y - y0) / (ny * pas)) * h;
+        if (k) g.lineTo(px, py);
+        else g.moveTo(px, py);
+      });
+      g.closePath();
+      g.fill();
+    }, false);
+    decoupe.channel = 1;
     const face = new THREE.BufferGeometry();
     face.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
     face.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+    face.setAttribute("uv1", new THREE.Float32BufferAttribute(uv1, 2));
     face.setIndex(idx);
     // Papier presque plat : une normale unique (les normales lissées sur le contour échancré dessinaient
     // des rayons sombres depuis le centre)
     face.setAttribute("normal", new THREE.Float32BufferAttribute(new Array(pos.length).fill(0).map((_, i) => (i % 3 === 2 ? 1 : 0)), 3));
     const dos = new THREE.BufferGeometry();
     dos.setAttribute("position", new THREE.Float32BufferAttribute(posDos, 3));
+    dos.setAttribute("uv", new THREE.Float32BufferAttribute(uv1, 2));
+    dos.setAttribute("uv1", new THREE.Float32BufferAttribute(uv1, 2));
     dos.setIndex(idxDos);
     dos.setAttribute("normal", new THREE.Float32BufferAttribute(new Array(posDos.length).fill(0).map((_, i) => (i % 3 === 2 ? -1 : 0)), 3));
     // Tranche du papier
@@ -1110,24 +1217,17 @@ export function construireBibliotheque(scene: THREE.Scene) {
     const tranche = new THREE.BufferGeometry();
     tranche.setAttribute("position", new THREE.Float32BufferAttribute(tr, 3));
     tranche.computeVertexNormals();
-    // Papier blanc crème (photo à l'ombre, éclaircie), qui laisse passer un peu de jour
-    const matPale = eclaircir(new THREE.MeshStandardMaterial({ map: avecPhoto(feuilleEv, "eventail"), roughness: 0.82, emissive: "#f2efe6", emissiveIntensity: 0.05 }), 2.4);
-    // Matériau à part (pas celui du cache) : le décalage de profondeur ne doit toucher que l'éventail
-    const papierDos = new THREE.MeshStandardMaterial({ color: "#e6e0d2", roughness: 0.85 });
-    // Tirets sur la photo de l'éventail quand il touchait les tranches des romans (profondeur trop proche) :
-    // 5 mm d'air au sommet, et l'éventail gagne au test de profondeur à égalité
-    for (const m of [matPale, papierDos]) {
-      m.polygonOffset = true;
-      m.polygonOffsetFactor = -1;
-      m.polygonOffsetUnits = -4;
-    }
-    // Debout sur l'étagère, son côté (b, 0)–(t, H) posé à plat, penché de 1,5° vers les tranches, sans les toucher
+    // Papier blanc crème (photo à l'ombre, éclaircie), qui laisse passer un peu de jour ; découpé au contour
+    const matPale = eclaircir(new THREE.MeshStandardMaterial({ map: avecPhoto(feuilleEv, "eventail"), roughness: 0.82, emissive: "#f2efe6", emissiveIntensity: 0.05, alphaMap: decoupe, alphaTest: 0.5, alphaToCoverage: true }), 2.4);
+    const papierDos = new THREE.MeshStandardMaterial({ color: "#e6e0d2", roughness: 0.85, alphaMap: decoupe, alphaTest: 0.5, alphaToCoverage: true });
+    // Debout sur l'étagère, son côté (b, 0)–(t, H) posé à plat, penché de 1° vers les tranches : le haut du
+    // papier reste à 1 cm des dos des romans (x = 0,2844), sans décalage de profondeur
     const support = new THREE.Group();
-    support.position.set(0.297, yRomans, 1.575);
+    support.position.set(0.2985, yRomans, 1.575);
     support.rotation.set(0, Math.PI / 2, 0, "YXZ");
     eventail.add(support);
     const penche = new THREE.Group();
-    penche.rotation.x = -0.026;
+    penche.rotation.x = -0.018;
     support.add(penche);
     const phi = -Math.atan2(EV.H, EV.t - EV.b);
     const ev = new THREE.Group();
@@ -1135,8 +1235,8 @@ export function construireBibliotheque(scene: THREE.Scene) {
     ev.position.set(-(EV.b * Math.cos(phi)) * 0.01 - 0.0935, -(EV.b * Math.sin(phi)) * 0.01, 0);
     penche.add(ev);
     maille(ev, face, matPale, [0, 0, 0]).userData.garder = true;
-    maille(ev, dos, papierDos, [0, 0, 0]);
-    maille(ev, tranche, papierDos, [0, 0, 0], undefined, false);
+    maille(ev, dos, papierDos, [0, 0, 0]).userData.garder = true;
+    maille(ev, tranche, new THREE.MeshStandardMaterial({ color: "#e6e0d2", roughness: 0.85 }), [0, 0, 0], undefined, false);
     // Manche en bambou plat : palette arrondie sur le devant du papier, puis la tige
     // Bambou clair à fibres longues, deux tons fondus (biblio_gone) : la même image pour la palette
     // (UV en mètres) et la tige (UV de 0 à 1 par face), fibres dans la longueur du manche
@@ -1507,6 +1607,49 @@ export function construireBibliotheque(scene: THREE.Scene) {
     g.fillRect(0, 0, L, H);
     titresCosmos(g, L, H, "rgb(0,120,235)");
   }, false);
+  // Couverture photographiée (biblio_cosmos, zone « cosmos-couv », couchée dans l'atlas) : redressée ici, et le
+  // masque de l'argent refait d'après la photo (lettres claires et grises du haut de la couverture)
+  avecPhoto(couvCosmos, "cosmos-couv");
+  couvCosmos.userData.apresPhotos = (toile: HTMLCanvasElement) => {
+    const L = toile.height;
+    const H = toile.width;
+    const droite = document.createElement("canvas");
+    droite.width = L;
+    droite.height = H;
+    const g = droite.getContext("2d", { willReadFrequently: true })!;
+    g.translate(L, 0);
+    g.rotate(Math.PI / 2);
+    g.drawImage(toile, 0, 0);
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    couvCosmos.image = droite;
+    couvCosmos.needsUpdate = true;
+    const m = document.createElement("canvas");
+    m.width = L;
+    m.height = H;
+    const gm = m.getContext("2d")!;
+    const src = g.getImageData(0, 0, L, H).data;
+    const img = gm.createImageData(L, H);
+    for (let i = 0; i < src.length; i += 4) {
+      const y = Math.floor(i / 4 / L) / H;
+      const r = src[i] / 255;
+      const v = src[i + 1] / 255;
+      const b = src[i + 2] / 255;
+      const max = Math.max(r, v, b);
+      const sat = max > 0 ? (max - Math.min(r, v, b)) / max : 0;
+      const lum = 0.3 * r + 0.55 * v + 0.15 * b;
+      const t = y < 0.34 ? Math.min(1, Math.max(0, (lum - 0.42) / 0.2)) * (sat < 0.22 ? 1 : 0) : 0;
+      img.data[i] = 0;
+      img.data[i + 1] = Math.round(255 - 135 * t);
+      img.data[i + 2] = Math.round(235 * t);
+      img.data[i + 3] = 255;
+    }
+    gm.putImageData(img, 0, 0);
+    gm.filter = "blur(0.6px)";
+    gm.drawImage(m, 0, 0);
+    masqueCosmos.dispose();
+    masqueCosmos.image = m;
+    masqueCosmos.needsUpdate = true;
+  };
   const dosCosmos = tranche({ ep: 0.026, h: 0.252, fond: "#0d0e12", texte: "LE SYSTÈME SOLAIRE  ·  ATLAS DU COSMOS", encre: "#f0f0f0", bas: "", zone: "dos-encyclo", dos: [68, 0, 18, 405] });
   {
     const a = 1.0; // couverture tournée de 57° vers la fenêtre
@@ -1673,7 +1816,8 @@ export function construireBibliotheque(scene: THREE.Scene) {
     s.lineTo(W, H * (1 - fr));
     s.lineTo(W, H);
     s.closePath();
-    const geo = new THREE.ExtrudeGeometry(s, { depth: e, bevelEnabled: true, bevelSize: 0.0005, bevelThickness: 0.0005, bevelSegments: 1, curveSegments: 1 });
+    // Bords du couvercle arrondis d'1 mm en deux segments (le contour ne grandit que de 0,5 mm, comme avant)
+    const geo = new THREE.ExtrudeGeometry(s, { depth: e, bevelEnabled: true, bevelSize: 0.001, bevelOffset: -0.0005, bevelThickness: 0.0008, bevelSegments: 2, curveSegments: 1 });
     // Si la photo montre aussi le dessus (prise d'en haut), la face avant n'en prend que le bas
     const r = sous(faces[i], 0, 1, 0, 1 - dessusPhoto);
     const pos = geo.attributes.position as THREE.BufferAttribute;
@@ -2115,6 +2259,8 @@ export function construireBibliotheque(scene: THREE.Scene) {
       g.fillStyle = `rgba(238,230,214,${entre(0.05, 0.16)})`;
       g.fillRect(x, y, 2, 2);
     }
+    // Aspect d'une illustration imprimée (vers_porte : couverture grise et sépia, détails fondus)
+    commePhoto(g, 1.1, 0.72, 0.04);
   });
   const bdCouv = new THREE.MeshStandardMaterial({ map: couvBd, roughness: 0.62 });
   const bdCarton = mat("#b3a68f", { roughness: 0.7 });
@@ -2141,8 +2287,10 @@ export function construireBibliotheque(scene: THREE.Scene) {
     a.rotation.y = Math.PI / 2 + entre(-0.03, 0.03);
     bd.add(a);
     const plat = 0.0017;
-    pave(a, [-0.1125, 0.1125], [epBd - plat, epBd], [-0.15, 0.15], [bdCarton, bdCarton, bdCouv, bdCarton, bdCarton, bdCarton]);
-    pave(a, [-0.1125, 0.1125], [0, plat], [-0.15, 0.15], bdCarton);
+    // Plats cartonnés aux arêtes arrondies (rayon 0,8 mm, deux segments) : un pavé net faisait des arêtes vives
+    const platArrondi = () => new RoundedBoxGeometry(0.225, plat, 0.3, 2, 0.0008);
+    maille(a, platArrondi(), [bdCarton, bdCarton, bdCouv, bdCarton, bdCarton, bdCarton], [0, epBd - plat / 2, 0]);
+    maille(a, platArrondi(), bdCarton, [0, plat / 2, 0]);
     pave(a, [-0.1125, -0.1098], [plat, epBd - plat], [-0.15, 0.15], bdDos);
     pave(a, [-0.1098, 0.1095], [plat, epBd - plat], [-0.147, 0.147], pagesBd, false);
   }
@@ -2337,16 +2485,17 @@ export function construireBibliotheque(scene: THREE.Scene) {
   const yBas = 0.02 + ep;
   const cherub = objet(scene, "cherub");
   // Encres des titres, désaturées de 18 % (impression sur papier, pas d'écran)
-  const titresCherub = ["#f2c230", "#5fbf6a", "#e05a9a", "#5fc9c4", "#f28a3a", "#9a7fe0", "#e05a5a", "#7fd06a", "#5fa8e0", "#f2c230", "#e05a9a"].map((c) => {
+  // Les six premiers dans l'ordre de vers_porte (bleu-vert, bleu clair, vert, orangé, violet, blanc-vert)
+  const titresCherub = ["#5fc9a8", "#62b8c8", "#6cbf5a", "#e0704e", "#a85cb8", "#bfe3d8", "#e05a5a", "#7fd06a", "#5fa8e0", "#f2c230", "#e05a9a"].map((c) => {
     const x = new THREE.Color(c);
     const hsl = { h: 0, s: 0, l: 0 };
     x.getHSL(hsl);
-    return "#" + x.setHSL(hsl.h, hsl.s * 0.82, hsl.l).getHexString();
+    return "#" + x.setHSL(hsl.h, hsl.s * 0.72, hsl.l * 0.94).getHexString();
   });
   const sousTitres = ["100 JOURS EN ENFER", "TRAFIC", "ARMES", "LA VAGUE", "PROFIL", "LE CLAN", "CODE ROUGE", "L'ÉPREUVE", "CRASH", "LE COMMANDO", "BLACK FRIDAY"];
   rangee(cherub, 1.928, 1.57, yBas, 0.282, [
     // Tomes un peu inégaux (épaisseur, hauteur ±3 mm), alignés
-    ...titresCherub.map((c, i): Livre => ({ ep: 0.024 + ((i * 7) % 3) * 0.0012, h: 0.195 + (((i * 7) % 5) - 2) * 0.0015, fond: "#121214", texte: sousTitres[i], encre: c, haut: String(i + 1), style: "cherub", prof: 0.135 })),
+    ...titresCherub.map((c, i): Livre => ({ ep: 0.024 + ((i * 7) % 3) * 0.0012, h: 0.195 + (((i * 7) % 5) - 2) * 0.0015, fond: "#121214", texte: sousTitres[i], encre: c, haut: String(i + 1), style: "cherub", prof: 0.135, rayon: 0.0025, seg: 2 })),
     { ep: 0.032, h: 0.21, fond: "#1b1c22", texte: "LA VOIE LACTÉE", encre: "#f2f2f2", style: "serif", prof: 0.19 },
     { ep: 0.02, h: 0.19, fond: "#2c3a52", texte: "ATLAS", encre: "#e8d9b8", prof: 0.15, penche: 0.07 },
   ]);
@@ -2671,15 +2820,16 @@ export function construireBibliotheque(scene: THREE.Scene) {
         const d = Math.hypot(x - s.x, z - s.z) - cote * 0.45;
         y = Math.max(y, (s.haut + 0.0006) * (d < 0 ? 1 : Math.exp(-(d * d) / (2 * 0.0042 * 0.0042))));
       }
-      // Film à peine ondulé
+      // Film à peine ondulé, et froissé en plis d'environ 1 cm (ses reflets blancs sur boites)
       y += 0.0003 * (1 + Math.sin(x * 520 + ph[2]) * Math.sin(z * 430 - x * 120));
+      y += 0.00045 * (Math.sin(x * 610 + z * 240 + ph[0]) * Math.sin(z * 560 - x * 180 + ph[1]) + 0.5 * Math.sin((x + z) * 900 + ph[2]));
       // Bord côté mur (fermeture) un peu relevé
       y += 0.0018 * Math.max(0, -bx / (P / 2) - 0.8) * 5;
       p.setXYZ(i, x, yh + y, z);
     }
     geoSac.computeVertexNormals();
     // Film qui passe sur les dés avec des reflets blancs de plastique froissé (boites)
-    const film = new THREE.MeshPhysicalMaterial({ color: "#f4f6f7", roughness: 0.07, transparent: true, opacity: 0.32, depthWrite: false, side: THREE.DoubleSide, clearcoat: 1, clearcoatRoughness: 0.05, normalMap: froisse(), normalScale: new THREE.Vector2(0.9, 0.9) });
+    const film = new THREE.MeshPhysicalMaterial({ color: "#f4f6f7", roughness: 0.07, transparent: true, opacity: 0.4, depthWrite: false, side: THREE.DoubleSide, clearcoat: 1, clearcoatRoughness: 0.05, normalMap: froisse(), normalScale: new THREE.Vector2(0.9, 0.9) });
     film.userData.refletLocal = pointDessus;
     film.userData.refletIntensite = 1.6;
     maille(piece, geoSac, film, [0, 0, 0], undefined, false).userData.garder = true;
@@ -2689,6 +2839,17 @@ export function construireBibliotheque(scene: THREE.Scene) {
     // Bande de fermeture (côté mur), translucide et un peu plus blanche
     const zip = new THREE.MeshStandardMaterial({ color: "#eef0f1", roughness: 0.35, transparent: true, opacity: 0.65, depthWrite: false });
     pave(piece, [cxS - P / 2 + 0.004, cxS - P / 2 + 0.0095], [yh + 0.0012, yh + 0.0036], [czS - L / 2 + 0.002, czS + L / 2 - 0.002], zip, false).userData.garder = true;
+    // Bord soudé de 4 mm sur les trois autres côtés : deux films collés, plus blancs et plus opaques
+    const soude = new THREE.MeshStandardMaterial({ color: "#f2f4f5", roughness: 0.3, transparent: true, opacity: 0.6, depthWrite: false });
+    for (const [xa, xb, za, zb] of [
+      [cxS + P / 2 - 0.004, cxS + P / 2, czS - L / 2, czS + L / 2],
+      [cxS - P / 2, cxS + P / 2 - 0.004, czS - L / 2, czS - L / 2 + 0.004],
+      [cxS - P / 2, cxS + P / 2 - 0.004, czS + L / 2 - 0.004, czS + L / 2],
+    ]) {
+      const b = new THREE.PlaneGeometry(xb - xa, zb - za);
+      b.rotateX(-Math.PI / 2);
+      maille(piece, b, soude, [(xa + xb) / 2, yh + 0.0014, (za + zb) / 2], undefined, false).userData.garder = true;
+    }
   }
   maille(piece, new THREE.SphereGeometry(0.0055, 14, 8), mat("#f6f6f4", { roughness: 0.5 }), [0.24, yh + 0.0018, 2.065]).scale.set(1, 0.34, 1);
 
@@ -2718,12 +2879,15 @@ export function construireBibliotheque(scene: THREE.Scene) {
   // Sur boites : les flancs sont satinés, gris doux, sans reflet net ; c'est le couvercle qui est poli
   // (ellipse sombre du pied des boîtes dans un bord brillant). Reflets pris juste devant la boîte.
   // (sans anisotropie : elle gardait un reflet net dans le sens de la hauteur, comme un chrome)
-  const acier = new THREE.MeshPhysicalMaterial({ color: "#b9bcc0", metalness: 1, roughness: 0.6, bumpMap: stries, bumpScale: 0.03 });
-  acier.userData.refletLocal = pointDessus;
-  acier.userData.refletIntensite = 0.4;
+  // Flancs en acier satiné clair (0,6 fois l'étagère sur boites) : plus lisses, reflet plus fort, pris 30 cm
+  // au-dessus du plateau (la pièce claire et la fenêtre s'y voient, plus le dessous sombre de l'étagère)
+  const pointRonde: Trio = [0.36, yh + 0.3, 1.86];
+  const acier = new THREE.MeshPhysicalMaterial({ color: "#b9bcc0", metalness: 1, roughness: 0.42, bumpMap: stries, bumpScale: 0.03 });
+  acier.userData.refletLocal = pointRonde;
+  acier.userData.refletIntensite = 1.3;
   // Couvercle embouti d'une autre tôle, poli, un ton plus clair
   const acierCouvercle = new THREE.MeshPhysicalMaterial({ color: "#d9dcdf", metalness: 1, roughness: 0.12 });
-  acierCouvercle.userData.refletLocal = pointDessus;
+  acierCouvercle.userData.refletLocal = pointRonde;
   acierCouvercle.userData.refletIntensite = 1;
   {
     const bx = 0.218;
@@ -2739,17 +2903,17 @@ export function construireBibliotheque(scene: THREE.Scene) {
       [r + 0.0006, 0.0203],
       [r + 0.0006, 0.0272],
       [r - 0.0012, 0.0292],
-      // Couvercle en anneau (boites) : un bord poli d'1,5 cm, ouvert au milieu sur l'intérieur sombre
-      [r - 0.005, 0.0294],
-      [0.0225, 0.0293],
-      [0.0212, 0.0286],
-      [0.0207, 0.0272],
-      [0.0207, 0.0065],
+      // Couvercle en anneau (boites) : un bord poli de 8 mm, large ouverture sur l'intérieur sombre
+      [r - 0.004, 0.0294],
+      [0.028, 0.0293],
+      [0.0268, 0.0286],
+      [0.0263, 0.0272],
+      [0.0263, 0.0065],
     ];
     maille(boiteRonde, geoTour(profil.slice(0, 5), 40, r), acier, [bx, yh, bz]);
     maille(boiteRonde, geoTour(profil.slice(4), 40, r), acierCouvercle, [bx, yh, bz]);
     // Fond intérieur (mousse noire) et menues pièces de métal dedans : vis, écrou, anneau
-    maille(boiteRonde, new THREE.CircleGeometry(0.0208, 32), mat("#1c1c1f", { roughness: 0.85 }), [bx, yh + 0.0065, bz], [-Math.PI / 2, 0, 0], false);
+    maille(boiteRonde, new THREE.CircleGeometry(0.0264, 32), mat("#1c1c1f", { roughness: 0.85 }), [bx, yh + 0.0065, bz], [-Math.PI / 2, 0, 0], false);
     const metalPetit = mat("#9ea2a7", { metalness: 1, roughness: 0.35 });
     for (const [dx, dz, a, lg] of [[-0.008, 0.006, 0.4, 0.016], [0.006, -0.007, 2.1, 0.012], [0.009, 0.007, 1.2, 0.01]] as const) {
       const vis = maille(boiteRonde, new THREE.CylinderGeometry(0.0017, 0.0017, lg, 10), metalPetit, [bx + dx, yh + 0.0065 + 0.0017, bz + dz]);
@@ -2786,18 +2950,34 @@ export function construireBibliotheque(scene: THREE.Scene) {
   // Zweig, Le Joueur d'échecs (poche, couverture rouge mate) sur un autre livre blanc
   const zweig = objet(scene, "zweig");
   const atlasZ = new Atlas(512, 512);
+  // Rouge poussiéreux et image grise (vers_porte, seule vue de la couverture, floue) ; dessin passé à la
+  // manière d'une impression photographiée
   const couvZweig = caseNette(atlasZ, 220, 340, (g, L, H) => {
-    g.fillStyle = "#a9524b";
+    const fond = g.createLinearGradient(0, 0, L, H);
+    fond.addColorStop(0, "#9c544c");
+    fond.addColorStop(1, "#8a4841");
+    g.fillStyle = fond;
     g.fillRect(0, 0, L, H);
-    ecrire(g, "Stefan Zweig", 20, 34, L - 40, "%px Georgia, serif", 22, "#f3ead8");
-    ecrire(g, "Le Joueur", 20, 70, L - 40, "bold %px Georgia, serif", 34, "#f3ead8");
-    ecrire(g, "d'échecs", 20, 104, L - 40, "bold %px Georgia, serif", 34, "#f3ead8");
-    g.fillStyle = "#6f8a6a";
+    ecrire(g, "Stefan Zweig", 20, 34, L - 40, "%px Georgia, serif", 22, "#eee4d2");
+    ecrire(g, "Le Joueur", 20, 70, L - 40, "bold %px Georgia, serif", 34, "#eee4d2");
+    ecrire(g, "d'échecs", 20, 104, L - 40, "bold %px Georgia, serif", 34, "#eee4d2");
+    // Photo d'échiquier en gris sourd, pièces floues, lumière de côté
+    const img = g.createLinearGradient(22, 138, L - 22, 308);
+    img.addColorStop(0, "#8d8f89");
+    img.addColorStop(1, "#5d605a");
+    g.fillStyle = img;
     g.fillRect(22, 138, L - 44, 170);
-    g.fillStyle = "#3e4a3a";
+    g.fillStyle = "rgba(40,42,38,0.45)";
     for (let k = 0; k < 4; k++) for (let j = 0; j < 4; j++) if ((k + j) % 2) g.fillRect(36 + k * 38, 152 + j * 38, 38, 38);
+    g.fillStyle = "rgba(25,25,24,0.7)";
+    for (const [x, y, r] of [[84, 196, 11], [150, 236, 13], [118, 270, 9]]) {
+      g.beginPath();
+      g.ellipse(x, y, r * 0.7, r, 0, 0, Math.PI * 2);
+      g.fill();
+    }
     g.fillStyle = "#1d1d1d";
     g.fillRect(L - 60, H - 26, 40, 14);
+    commePhoto(g, 0.8, 0.78);
   }).r;
   const dosZweig = caseNette(atlasZ, 220, 18, (g, L, H) => {
     g.fillStyle = "#a83c36";
@@ -2821,10 +3001,11 @@ export function construireBibliotheque(scene: THREE.Scene) {
   }).r;
   const matZ = new THREE.MeshStandardMaterial({ map: atlasZ.texture, roughness: 0.86 });
   {
-    const b = paveAtlasArrondi(zweig, [-0.0625, 0.0625], [0, 0.018], [-0.099, 0.099], matZ, [tranchePages, dosZweig, couvBlanc, couvBlanc, tranchePages, tranchePages], tranchePages, 0.0024);
+    // Arêtes arrondies de 3 mm, en deux segments (un seul faisait un chanfrein : arêtes encore vives)
+    const b = paveAtlasArrondi(zweig, [-0.0625, 0.0625], [0, 0.018], [-0.099, 0.099], matZ, [tranchePages, dosZweig, couvBlanc, couvBlanc, tranchePages, tranchePages], tranchePages, 0.003, true, 2);
     b.position.set(0.193, yh + 0.009, 1.556);
     b.rotation.y = Math.PI / 2 + 0.02;
-    const z = paveAtlasArrondi(zweig, [-0.055, 0.055], [0, 0.011], [-0.089, 0.089], matZ, [tranchePages, dosZweig, couvZweig, couvZweig, tranchePages, tranchePages], tranchePages, 0.002);
+    const z = paveAtlasArrondi(zweig, [-0.055, 0.055], [0, 0.011], [-0.089, 0.089], matZ, [tranchePages, dosZweig, couvZweig, couvZweig, tranchePages, tranchePages], tranchePages, 0.0025, true, 2);
     z.position.set(0.198, yh + 0.018 + 0.0055, 1.558);
     z.rotation.y = Math.PI / 2 + 0.1;
   }
@@ -3158,7 +3339,8 @@ export function construireBibliotheque(scene: THREE.Scene) {
   const cx: Bornes = [0.03, 0.43];
   const el = 0.012; // épaisseur des lattes
   // Lattes de 1,2 cm, chanfrein de 2 mm (bois scié et poncé, pas des cubes de jeu)
-  const latteC = (x: Bornes, y: Bornes, z: Bornes, m: THREE.Material, ombre = true) => arrondi(caisse, x, y, z, 0.002, m, ombre, 1);
+  // Chanfrein de 2 mm, arrondi en deux segments (un seul laissait les arêtes vives)
+  const latteC = (x: Bornes, y: Bornes, z: Bornes, m: THREE.Material, ombre = true) => arrondi(caisse, x, y, z, 0.002, m, ombre, 2);
   // Fond : trois lattes
   for (let k = 0; k < 3; k++) latteC([cx[0] + 0.01, cx[1] - 0.01], [0.012, 0.024], [cz[0] + 0.01 + k * 0.138, cz[0] + 0.01 + k * 0.138 + 0.12], latte(k + 12));
   // Quatre montants carrés aux coins, à l'intérieur
@@ -3244,39 +3426,83 @@ export function construireBibliotheque(scene: THREE.Scene) {
   const zMur = cz[0] + el + 0.002;
   const zFond = cz[1] - el - 0.003;
   const types = [3, 2, 1, 0, 4, 0, 1, 0, 4, 2, 0, 1, 4, 0, 0, 3, 1, 0, 4, 0, 2, 0, 1, 4, 0, 0, 1, 0, 4, 0];
-  let prec: { pivot: number; ep: number; ph: number; h: number } | null = null;
-  for (let i = 0; i < types.length; i++) {
+  const dimensions = (i: number) => {
     const t = types[i];
-    // 0 : cahier A4 souple ; 1 : cahier A4 à couverture plastique ; 2 : grand cahier à spirale ; 3 : petit cahier A5 ; 4 : manuel de poche
     const larg = t === 3 ? 0.17 : t === 4 ? 0.165 : 0.24 + (i % 3) * 0.012;
     const haut = t === 3 ? 0.21 : t === 2 ? 0.315 : t === 4 ? 0.24 : 0.297 + ((i * 7) % 3) * 0.004;
     const epc = t === 2 ? 0.012 : t === 1 ? 0.008 : t === 4 ? 0.011 : 0.003 + ((i * 5) % 4) * 0.0015;
-    const couleur = couleursCahiers[(i * 4) % couleursCahiers.length];
-    const plastiqueC = t === 1 || t === 2;
-    const couvM = i % 3 === 1 || t === 4 ? couvImprimee(couleur, t === 4 ? 1 : (i * 7) % 3, plastiqueC) : mat(couleur, plastiqueC ? { roughness: 0.3 } : { roughness: 0.85 });
-    // Penchés vers la fenêtre : presque droits contre la paroi, de plus en plus couchés vers la porte,
-    // chacun de ±8° au hasard (pas d'éventail régulier)
-    const ph = Math.max(0.02, Math.min(0.46, 0.035 + i * 0.0135 + entre(-0.14, 0.14)));
-    // Pivot = arête du bas côté fenêtre. Le coin du haut s'appuie sur le cahier précédent (ou la paroi).
-    let pivot: number;
-    if (!prec) pivot = zMur + haut * Math.sin(ph);
-    else {
-      const pied = prec.pivot + prec.ep * Math.cos(prec.ph) + 0.0008;
-      const yCoin = haut * Math.cos(ph);
-      const yHautPrec = prec.h * Math.cos(prec.ph) + prec.ep * Math.sin(prec.ph);
-      const zHautPrec = prec.pivot - prec.h * Math.sin(prec.ph) + prec.ep * Math.cos(prec.ph);
-      const appui =
-        yCoin <= yHautPrec
-          ? prec.pivot + prec.ep * Math.cos(prec.ph) - (yCoin - prec.ep * Math.sin(prec.ph)) * Math.tan(prec.ph) + haut * Math.sin(ph)
-          : zHautPrec + yHautPrec * Math.tan(ph);
-      pivot = Math.max(pied, appui + 0.0006);
+    return { t, larg, haut, epc };
+  };
+  type Appui = { pivot: number; ep: number; ph: number; h: number };
+  // Pivot = arête du bas côté fenêtre. Le coin du haut s'appuie sur le cahier précédent (ou la paroi).
+  const poser = (prec: Appui | null, haut: number, ph: number) => {
+    if (!prec) return zMur + haut * Math.sin(ph);
+    const pied = prec.pivot + prec.ep * Math.cos(prec.ph) + 0.0008;
+    const yCoin = haut * Math.cos(ph);
+    const yHautPrec = prec.h * Math.cos(prec.ph) + prec.ep * Math.sin(prec.ph);
+    const zHautPrec = prec.pivot - prec.h * Math.sin(prec.ph) + prec.ep * Math.cos(prec.ph);
+    const appui =
+      yCoin <= yHautPrec
+        ? prec.pivot + prec.ep * Math.cos(prec.ph) - (yCoin - prec.ep * Math.sin(prec.ph)) * Math.tan(prec.ph) + haut * Math.sin(ph)
+        : zHautPrec + yHautPrec * Math.tan(ph);
+    return Math.max(pied, appui + 0.0006);
+  };
+  // Tirages du hasard commun repris tels quels (rangée d'avant, en éventail) : la suite du hasard des objets
+  // construits après ne bouge pas. On n'en garde que les couvertures imprimées.
+  const couvsTirees: THREE.Material[] = [];
+  {
+    let prec: Appui | null = null;
+    for (let i = 0; i < types.length; i++) {
+      const { t, haut, epc } = dimensions(i);
+      const couleur = couleursCahiers[(i * 4) % couleursCahiers.length];
+      const plastiqueC = t === 1 || t === 2;
+      couvsTirees.push(i % 3 === 1 || t === 4 ? couvImprimee(couleur, t === 4 ? 1 : (i * 7) % 3, plastiqueC) : mat(couleur, plastiqueC ? { roughness: 0.3 } : { roughness: 0.85 }));
+      const ph = Math.max(0.02, Math.min(0.46, 0.035 + i * 0.0135 + entre(-0.14, 0.14)));
+      const pivot = poser(prec, haut, ph);
+      if (pivot + epc * Math.cos(ph) > zFond) break;
+      prec = { pivot, ep: epc, ph, h: haut };
+      entre(-0.035, 0.035);
+      entre(-0.09, 0.09);
     }
+  }
+  // Rangée rangée mais pas de catalogue (pc_caisse) : penchés de 3 à 8° par petits groupes, formats variés
+  // (hauteurs à ±2 cm), quelques millimètres de décalage. Hasard local.
+  let germeC = 9191;
+  const hasardC = () => (germeC = (germeC * 9301 + 49297) % 233280) / 233280;
+  const entreC = (a: number, b: number) => a + (b - a) * hasardC();
+  // Tranche des pages : blanc cassé, une ligne par millimètre (UV en mètres)
+  const traitsPages = texture(64, 64, (g, l, h) => {
+    g.fillStyle = "#f1ede3";
+    g.fillRect(0, 0, l, h);
+    for (let k = 0; k < 8; k++) {
+      g.fillStyle = `rgba(120,108,88,${0.18 + 0.12 * ((k * 5) % 3)})`;
+      g.fillRect(0, (k * h) / 8, l, 1.6);
+    }
+  });
+  traitsPages.wrapS = traitsPages.wrapT = THREE.RepeatWrapping;
+  const trancheCahier = mat("#ffffff", { map: traitsPages, roughness: 0.9 });
+  let prec: Appui | null = null;
+  let groupeReste = 0;
+  let penteGroupe = 0;
+  for (let i = 0; i < types.length; i++) {
+    const { t, larg } = dimensions(i);
+    let { haut, epc } = dimensions(i);
+    if (t === 0 || t === 1) haut = 0.297 + entreC(-0.02, 0.02);
+    epc *= entreC(0.9, 1.15);
+    const couvM = couvsTirees[i] ?? couvsTirees[i % Math.max(1, couvsTirees.length)];
+    if (groupeReste <= 0) {
+      groupeReste = 2 + Math.floor(hasardC() * 3);
+      penteGroupe = entreC(0.052, 0.14);
+    }
+    groupeReste--;
+    const ph = penteGroupe + entreC(-0.012, 0.012);
+    const pivot = poser(prec, haut, ph);
     if (pivot + epc * Math.cos(ph) > zFond) break;
     prec = { pivot, ep: epc, ph, h: haut };
     const g0 = new THREE.Group();
-    const xc = (cx[0] + cx[1]) / 2 + entre(-0.035, 0.035);
+    const xc = (cx[0] + cx[1]) / 2 + entreC(-0.03, 0.03);
     g0.position.set(xc, 0.025, pivot);
-    g0.rotation.set(-ph, entre(-0.09, 0.09), 0);
+    g0.rotation.set(-ph, entreC(-0.06, 0.06), 0);
     caisse.add(g0);
     // Deux cahiers basculés de côté (5°), sur un coin du bas
     const rz = i === 3 ? 0.085 : i === 10 ? -0.075 : 0;
@@ -3296,7 +3522,18 @@ export function construireBibliotheque(scene: THREE.Scene) {
       for (let k = 0; k < pc.count; k++) pc.setZ(k, pc.getZ(k) + fl * Math.pow(pc.getY(k) / haut, 2));
       geoC.computeVertexNormals();
     }
-    maille(g, geoC, [pagesCahier, couvM, pagesCahier, pagesCahier, couvM, couvM], [0, 0, 0], undefined, false);
+    // UV en mètres sur la tranche libre (+x) et le dessus (+y) : une ligne de page par millimètre d'épaisseur
+    {
+      const pc = geoC.attributes.position as THREE.BufferAttribute;
+      const uv = geoC.attributes.uv as THREE.BufferAttribute;
+      for (const gr of geoC.groups)
+        if (gr.materialIndex === 0 || gr.materialIndex === 2)
+          for (let k = gr.start; k < gr.start + gr.count; k++) {
+            const v = geoC.index!.getX(k);
+            uv.setXY(v, (gr.materialIndex === 0 ? pc.getY(v) : pc.getX(v)) / 0.1, pc.getZ(v) / 0.008);
+          }
+    }
+    maille(g, geoC, [trancheCahier, couvM, trancheCahier, pagesCahier, couvM, couvM], [0, 0, 0], undefined, false);
     // Étiquette blanche du nom sur la couverture (côté porte), un cahier sur deux
     if ((t === 0 || t === 1) && i % 2 === 0) pave(g, [dx - 0.045, dx + 0.035], [haut * 0.72, haut * 0.72 + 0.032], [epc + fl * 0.58, epc + fl * 0.58 + 0.0004], mat("#f6f4ee", { roughness: 0.7 }), false);
     if (t === 2) {
@@ -3441,11 +3678,24 @@ export function construireBibliotheque(scene: THREE.Scene) {
   // Pourtour : la bande de la fermeture, gris-bleu (photo), en sergé elle aussi
   const pourtourVx = new THREE.MeshPhysicalMaterial({ color: "#4b515e", roughness: 0.8, normalMap: serge, normalScale: new THREE.Vector2(0.3, 0.3), sheen: 0.25, sheenColor: new THREE.Color("#80848d"), sheenRoughness: 0.6 });
   const zip = mat("#202329", { roughness: 0.5 });
+  // Dents du zip : une bande claire par dent (le relief), deux rangées imbriquées, bord du ruban textile
+  const dents = texture(32, 32, (g, l, h) => {
+    g.fillStyle = "#3a3a3a";
+    g.fillRect(0, 0, l, h);
+    g.fillStyle = "#d8d8d8";
+    g.fillRect(2, h * 0.3, l / 2 - 4, h * 0.22);
+    g.fillRect(l / 2 + 2, h * 0.48, l / 2 - 4, h * 0.22);
+    g.fillStyle = "#606060";
+    g.fillRect(0, 0, l, h * 0.12);
+    g.fillRect(0, h * 0.88, l, h * 0.12);
+  }, false);
+  dents.wrapS = THREE.RepeatWrapping;
+  const railZip = mat("#23262c", { roughness: 0.55, bumpMap: dents, bumpScale: 1.2 });
   /**
    * Pochette zippée : face (+z) vers la pièce, dos penché en arrière contre la caisse. `face` : matériau
    * du coussin de la face (ses UV couvrent la face entière, bords arrondis compris).
    */
-  const pochette = (lx: number, hy: number, ez: number, rayon: number, cote: THREE.Material, face: THREE.Material, x: number, zPied: number, penche: number, rotY: number, bombe = 0) => {
+  const pochette = (lx: number, hy: number, ez: number, rayon: number, cote: THREE.Material, face: THREE.Material, x: number, zPied: number, penche: number, rotY: number, bombe = 0, rail = false) => {
     const g = new THREE.Group();
     g.position.set(x, 0, zPied);
     g.rotation.set(-penche, rotY, 0, "YXZ");
@@ -3477,8 +3727,54 @@ export function construireBibliotheque(scene: THREE.Scene) {
       [lx / 2 - r, 0.001, ez / 2],
       [-lx / 2 + 0.004, 0.002, ez / 2],
     ];
-    const tube = maille(g, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p))), 64, 0.002, 5, false), zip, [0, 0, 0]);
-    tube.scale.set(1, 1, Math.min(1, ez / 0.02));
+    if (!rail) {
+      const tube = maille(g, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p))), 64, 0.002, 5, false), zip, [0, 0, 0]);
+      tube.scale.set(1, 1, Math.min(1, ez / 0.02));
+      return g;
+    }
+    // Rail plat de 6 mm (biblio_gone) : ruban posé sur le flanc, au milieu de l'épaisseur, 0,6 mm en saillie,
+    // qui suit les coins arrondis ; dents en relief tous les 2,5 mm (carte de relief le long du ruban)
+    const trace: { p: THREE.Vector2; n: THREE.Vector2 }[] = [];
+    const ligne = (a: [number, number], b: [number, number], n: [number, number], k: number) => {
+      for (let i = 0; i < k; i++) trace.push({ p: new THREE.Vector2(a[0] + ((b[0] - a[0]) * i) / k, a[1] + ((b[1] - a[1]) * i) / k), n: new THREE.Vector2(...n) });
+    };
+    const coin = (c: [number, number], a0: number, k: number) => {
+      for (let i = 0; i < k; i++) {
+        const a = a0 - (i / k) * (Math.PI / 2);
+        trace.push({ p: new THREE.Vector2(c[0] + r * Math.cos(a), c[1] + r * Math.sin(a)), n: new THREE.Vector2(Math.cos(a), Math.sin(a)) });
+      }
+    };
+    ligne([-lx / 2 + 0.004, hy], [lx / 2 - r, hy], [0, 1], 24);
+    coin([lx / 2 - r, hy - r], Math.PI / 2, 8);
+    ligne([lx / 2, hy - r], [lx / 2, r], [1, 0], 24);
+    coin([lx / 2 - r, r], 0, 8);
+    ligne([lx / 2 - r, 0], [-lx / 2 + 0.004, 0], [0, -1], 24);
+    trace.push({ p: new THREE.Vector2(-lx / 2 + 0.004, 0), n: new THREE.Vector2(0, -1) });
+    const larg = 0.006;
+    const posR: number[] = [];
+    const uvR: number[] = [];
+    const nrmR: number[] = [];
+    const idR: number[] = [];
+    let long = 0;
+    trace.forEach((t, i) => {
+      if (i) long += t.p.distanceTo(trace[i - 1].p);
+      const q = t.p.clone().addScaledVector(t.n, 0.0006);
+      for (const dz of [-larg / 2, larg / 2]) {
+        posR.push(q.x, q.y, ez / 2 + dz);
+        nrmR.push(t.n.x, t.n.y, 0);
+        uvR.push(long / 0.0025, dz > 0 ? 1 : 0);
+      }
+      if (i) {
+        const a = 2 * (i - 1);
+        idR.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
+      }
+    });
+    const geoRail = new THREE.BufferGeometry();
+    geoRail.setAttribute("position", new THREE.Float32BufferAttribute(posR, 3));
+    geoRail.setAttribute("normal", new THREE.Float32BufferAttribute(nrmR, 3));
+    geoRail.setAttribute("uv", new THREE.Float32BufferAttribute(uvR, 2));
+    geoRail.setIndex(idR);
+    maille(g, geoRail, railZip, [0, 0, 0]);
     return g;
   };
   {
@@ -3502,11 +3798,13 @@ export function construireBibliotheque(scene: THREE.Scene) {
     const hV = 0.282;
     // Devant la pochette marine (13 mm d'épaisseur, mesurés le long de sa normale penchée)
     const [xV, zV] = pied(0.268 / Math.cos(penche), 0.0136 / Math.cos(penche), 0.08);
-    // Bord arrondi aplati d'un tiers (rayon de 11 mm au lieu de 16) : un bourrelet moins tubulaire
-    const v = pochette(0.27, hV, 0.044, 0.011, pourtourVx, faceM, xV, zV, penche, rot, 0.005);
-    // Curseur et tirette, côté libre en haut
-    pave(v, [0.27 / 2 - 0.004, 0.27 / 2 + 0.004], [hV - 0.06, hV - 0.044], [0.018, 0.026], mat("#1a1c20", { roughness: 0.35, metalness: 0.4 }), false);
-    pave(v, [0.27 / 2 + 0.002, 0.27 / 2 + 0.004], [hV - 0.085, hV - 0.06], [0.019, 0.025], mat("#2a2d33", { roughness: 0.6 }), false);
+    // Classeur aux coins nets (biblio_gone) : bourrelet de 1 cm de rayon, 3,5 cm d'épaisseur en tout (3,1 cm de
+    // flanc et 4 mm de face rembourrée), rail de zip plat
+    const eV = 0.031;
+    const v = pochette(0.27, hV, eV, 0.01, pourtourVx, faceM, xV, zV, penche, rot, 0.004, true);
+    // Curseur et tirette, côté libre en haut, sur le rail
+    pave(v, [0.27 / 2 - 0.0005, 0.27 / 2 + 0.0065], [hV - 0.06, hV - 0.044], [eV / 2 - 0.004, eV / 2 + 0.004], mat("#1a1c20", { roughness: 0.35, metalness: 0.4 }), false);
+    pave(v, [0.27 / 2 + 0.0045, 0.27 / 2 + 0.0065], [hV - 0.085, hV - 0.06], [eV / 2 - 0.003, eV / 2 + 0.003], mat("#2a2d33", { roughness: 0.6 }), false);
   }
 
   // ——— Poster de Porquerolles, cadre blanc en bois et sa vitre ———
@@ -3531,8 +3829,8 @@ export function construireBibliotheque(scene: THREE.Scene) {
     const yc = (y0 + y1) / 2;
     const zc = (z0 + z1) / 2;
     maille(poster, new THREE.PlaneGeometry(larg, haut), mat("#f7f6f2", { roughness: 0.7 }), [0.0075, yc, zc], [0, Math.PI / 2, 0], false);
-    // Affiche éclaircie d'environ 15 % (elle paraissait terne à côté de la photo), un peu moins chaude
-    maille(poster, new THREE.PlaneGeometry(larg - 0.03, haut - 0.03), eclaircir(new THREE.MeshStandardMaterial({ map: avecPhoto(affichePorquerolles(), "poster"), roughness: 0.6 }), 1.75, 1.08, 1.0, [1.0, 1.0, 0.99], 0.8), [0.008, yc, zc], [0, Math.PI / 2, 0], false);
+    // Affiche éclaircie (ciel visé à 0,72 fois le mur, comme sur poster.jpg) et vive comme la photo, un peu moins chaude
+    maille(poster, new THREE.PlaneGeometry(larg - 0.03, haut - 0.03), eclaircir(new THREE.MeshStandardMaterial({ map: avecPhoto(affichePorquerolles(), "poster"), roughness: 0.6 }), 2.3, 1.08, 1.0, [1.0, 1.0, 0.99], 1.05), [0.008, yc, zc], [0, Math.PI / 2, 0], false);
     // Vitre : reflet faible de la fenêtre et voile, en dégradé diagonal (0,18 en haut côté porte, rien
     // en bas côté fenêtre) ; vue depuis la porte, on devine le verre sans gêner la lecture de l'affiche.
     const reflet = texture(64, 128, (g, l, h) => {
@@ -3746,7 +4044,8 @@ export function construireBibliotheque(scene: THREE.Scene) {
   grainTapis.repeat.set(5, 4);
   {
     // (gris × 1,6 au tour 7 : il sortait presque noir à côté des élastiques)
-    const gris = mat("#707278", { roughness: 0.85, bumpMap: grainTapis, bumpScale: 0.6 });
+    // Gris foncé chaud (juge : rapport tapis / mur de la même image sur la photo)
+    const gris = mat("#4b4a48", { roughness: 0.85, bumpMap: grainTapis, bumpScale: 0.6 });
     const t = new THREE.Group();
     t.position.set(tapisC.x, 0, tapisC.z);
     t.rotation.y = tapisC.a;
@@ -4055,16 +4354,17 @@ export function construireBibliotheque(scene: THREE.Scene) {
 
 /** `eclat` : la photo de face montre la feuille qui reflète du sombre ; on éclaircit d'autant la couleur du métal. */
 /** `noir` : luminance (photo) sous laquelle l'encre est opaque (pas de feuille dessous). */
-type Feuille = { argent: number; or: number; fond: number; eclat: number; relief?: number; seuil?: number; noir?: number };
+/** `froid` : teinte du gris neutre vers lequel tire l'argent (un peu bleutée : blanc argenté, pas beige). */
+type Feuille = { argent: number; or: number; fond: number; eclat: number; relief?: number; seuil?: number; noir?: number; froid?: Trio };
 /** Part de feuille métallisée par couvercle (numéro du dessin), relevée sur depuis_lit et boites. */
 const FEUILLES: Feuille[] = [
   { argent: 0.9, or: 0.6, fond: 0.1, eclat: 0.4, seuil: 0.34 }, // 0 « Aventures ensemble » : le personnage
-  { argent: 0.55, or: 0.6, fond: 0.45, eclat: 0.12, relief: 0.6 }, // 1 Évoli : encre blanche sur feuille, motifs irisés
+  { argent: 0.55, or: 0.6, fond: 0.45, eclat: 0.3, relief: 0.6, froid: [0.97, 1, 1.05] }, // 1 Évoli : encre blanche sur feuille, blanc argenté (biblio_cosmos)
   { argent: 0, or: 0.5, fond: 0, eclat: 0.2 }, // 2 Ho-Oh : l'oiseau seulement (bleu mat)
-  { argent: 0.9, or: 0.9, fond: 0.85, eclat: 0.85, relief: 0.6, noir: 0.03 }, // 3 Pikachu : tout le couvercle, même le fond sombre
+  { argent: 0.9, or: 0.9, fond: 0.3, eclat: 0.3, relief: 0.6, noir: 0.03 }, // 3 Pikachu : l'or et l'argent ; le fond reste un noir neutre (boites)
   { argent: 0.7, or: 0.6, fond: 0.25, eclat: 0.35 }, // 4 vert et rose
   { argent: 0.5, or: 0.6, fond: 0.2, eclat: 0.4 }, // 5 vert sombre
-  { argent: 0.6, or: 1, fond: 0.55, eclat: 0.75, noir: 0.035 }, // 6 Lucario : contour doré, fond noir métallisé
+  { argent: 0.6, or: 1, fond: 0.08, eclat: 0.3, noir: 0.035 }, // 6 Lucario : contour doré ; fond noir neutre, presque pas de feuille (boites)
   { argent: 0.9, or: 0.6, fond: 0.15, eclat: 0.3 }, // 7 Terapagos : carapace et triangles
   { argent: 0.8, or: 0.6, fond: 0.15, eclat: 0.35 }, // 8 Ogerpon
 ];
@@ -4163,7 +4463,7 @@ function feuilleBoites(atlas: Atlas, faces: Rect[], materiaux: THREE.MeshPhysica
           const k2 = Math.min(4, cible / Math.max(lum, 0.03));
           // Les noirs perdent leur teinte ; l'argent tire vers un gris neutre à peine froid
           const gris = Math.min(1, lum * 6) * (1 - 0.6 * f.argent * argent);
-          const froid = [0.99, 1, 1.02];
+          const froid = f.froid ?? [0.99, 1, 1.02];
           const t = f.eclat * m;
           for (let c = 0; c < 3; c++) {
             const v = src[k * 4 + c] / 255;
@@ -4214,8 +4514,10 @@ function feuilleBoites(atlas: Atlas, faces: Rect[], materiaux: THREE.MeshPhysica
     relief.needsUpdate = true;
   };
   // Reflets pris devant chaque groupe de boîtes (la fenêtre s'y voit à sa place, boîte projetée sur la pièce)
+  // Le flash argenté de depuis_lit, c'est le ciel blanc de la fenêtre dans la feuille : le point des boîtes du
+  // dessus est pris au-dessus de la pile (1,4 m), dégagé, la fenêtre en face (vérifié : elle est dans le cube)
   const points: Trio[] = [
-    [0.45, 1.12, 2.1],
+    [0.55, 1.4, 1.95],
     [0.4, 0.43, 1.95],
   ];
   materiaux.forEach((m, k) => {
@@ -4234,7 +4536,7 @@ function feuilleBoites(atlas: Atlas, faces: Rect[], materiaux: THREE.MeshPhysica
     m.clearcoatRoughness = 0.1;
     const point = points[k] ?? points[0];
     m.userData.refletLocal = point;
-    m.userData.refletIntensite = 1.7;
+    m.userData.refletIntensite = 2;
     refletEnBoite(m, point, [0, 0, 0], [PIECE.l, PIECE.h, PIECE.p]);
     const avant = m.onBeforeCompile;
     m.onBeforeCompile = (sh, rendu) => {
@@ -4244,7 +4546,7 @@ function feuilleBoites(atlas: Atlas, faces: Rect[], materiaux: THREE.MeshPhysica
           "#include <metalnessmap_fragment>",
           `#include <metalnessmap_fragment>
   // Carton imprimé satiné, feuille plus lisse (le relief martelé casse le reflet)
-  roughnessFactor = mix( 0.5, 0.18, clamp( metalnessFactor / 0.85, 0.0, 1.0 ) );`,
+  roughnessFactor = mix( 0.5, 0.1, clamp( metalnessFactor / 0.85, 0.0, 1.0 ) );`,
         )
         .replace(
           "#include <lights_physical_fragment>",

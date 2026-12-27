@@ -798,7 +798,12 @@ fiches de révision ; le slider règle la longueur de la fiche.
     rebond (marches nettes sur les murs au tour 6, à cause du métal brossé de l'armoire : tout matériau `anisotropy` passe
     par `anisotropeSur()` d'`outils.ts`). Avec le fichier, appeler `grille.updateBoundingBox()` (sinon le volume reste
     centré sur l'origine). Cadrage au toucher : `vue` d'un objet de `OBJETS` impose caméra et cible quand le calcul
-    tombe derrière un meuble (multiprise, ordinateur).
+    tombe derrière un meuble (multiprise, ordinateur, classeurs, rideaux). **Reflet du projecteur** : `sansRefletDuSpot()`
+    d'`outils.ts` (appelée avant toute compilation) retire son reflet direct sur les vernis et le réduit au quart
+    ailleurs : comme source ponctuelle, il dessinait une tache ronde sur le parquet et le bureau, qu'un ciel couvert
+    ne fait pas. **Ombres portées sur les murs** (planches, plante) : peintes dans la `map` du mur, pas dans `aoMap`
+    (three.js n'applique `aoMap` qu'à la lumière rebondie). **Couleurs** : se régler sur le rapport objet / mur blanc
+    d'une même image, jamais sur une valeur seule (l'exposition des photos varie de 30 %).
     **Test de fluidité** (2026-12-26, demandé : « on peut tester plus de triangles, pour voir si je bug ») : panneau sous la
     visite, détails ×1 / ×2 / ×4 (`reglerDetail()` : `fusionner()` refait avec plus de segments les formes de Three.js
     restées intactes ; 561 k triangles en ×1, 852 k en ×2), « Mesurer (10 s) » (tour sur soi-même en plein écran : images
@@ -840,7 +845,8 @@ fiches de révision ; le slider règle la longueur de la fiche.
     bibliothèque est fondue en un maillage). Ombres PCF à petit rayon (VSM essayé : ombres fantômes sur les murs). **Tissus simulés
     dans Blender** (tour 4) : couette et oreiller lâchés en simulation de tissu (Blender 5.3 en module Python, `pip install bpy`,
     sans interface), exportés en glb **déjà à leur place** (coordonnées de la pièce, UV en mètres, quantifiés en gardant les UV :
-    `prune({ keepAttributes: true })`) ; `NOS_MODELES` et `enPlace()` de `modeles.ts` (pas de crédit), matières de Luno posées par
+    `prune({ keepAttributes: true })`) ; `NOS_MODELES` et `enPlace()` de `modeles.ts` (pas de crédit ; casque refait dans Blender au tour 8, d'après les
+    dimensions du BlackShark V2 Pro), matières de Luno posées par
     nom de matériau (`habiller()` de `chambre-lit.ts`) ; sans le fichier, la nappe calculée reste. Scripts dans le dossier de travail
     (`agents/blender/`), pas dans le dépôt. Tour 5 (chambre rangée) : couette du lit fait et oreiller entier dans sa taie
     **dessinés** dans Blender (la simulation froissait le coin ou donnait une taie vide), élastiques enroulés et sac

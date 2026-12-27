@@ -59,9 +59,9 @@ export const OBJETS: ObjetPalais[] = [
   // (la caisse est juste devant sa façade : vue d'en haut, côté sac, comme pc_caisse)
   { id: "pc", nom: "L'ordinateur", detail: "La tour aux trois ventilateurs violets, la vitre côté bureau.", vue: { camera: [0.9, 1.2, 1.5], cible: [0.15, 0.24, 0.6] } },
   { id: "fenetre", nom: "La fenêtre", detail: "Un seul battant, poignée à droite, un panneau fixe en bas ; dehors, les toits en zinc et les cheminées orange.", depuis: [0.75, 3.2] },
-  { id: "rideaux", nom: "Les rideaux bleu nuit", detail: "À œillets : un pan à gauche de la fenêtre, le grand rideau fermé jusqu'à l'armoire.", depuis: [1.0, 3.2] },
+  { id: "rideaux", nom: "Les rideaux bleu nuit", detail: "À œillets : un pan à gauche de la fenêtre, le grand rideau fermé jusqu'à l'armoire.", depuis: [1.0, 3.2], vue: { camera: [1.35, 1.5, 1.75], cible: [1.15, 1.85, 0.05] } },
   { id: "bureau", nom: "Le bureau", detail: "Un plateau en bois sur deux tréteaux blancs." },
-  { id: "classeurs", nom: "Les classeurs jaune et bleus", detail: "Empilés au bout gauche du bureau." },
+  { id: "classeurs", nom: "Les classeurs jaune et bleus", detail: "Empilés au bout gauche du bureau.", vue: { camera: [0.42, 1.25, 0.82], cible: [0.5, 0.76, 0.27] } },
   { id: "trousse", nom: "La trousse rouge", detail: "À côté des classeurs." },
   { id: "casque", nom: "Le casque et les écouteurs", detail: "Un casque noir à micro, posé à plat ; le boîtier blanc des écouteurs devant." },
   { id: "manette", nom: "La manette", detail: "Une manette Xbox vert olive, au bord du bureau." },

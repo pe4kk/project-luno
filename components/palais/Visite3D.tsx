@@ -12,7 +12,7 @@ import { lienFichier } from "@/lib/liens";
 import { construireChambre, OBJETS, PIECE } from "./scene-chambre";
 import { FENETRE } from "./chambre-structure";
 import { appliquerPhotos, chargerPhotos } from "./photos";
-import { prechargerMatieres, reglerDetail } from "./outils";
+import { prechargerMatieres, reglerDetail, sansRefletDuSpot } from "./outils";
 import { prechargerModeles } from "./modeles";
 
 type Vue = { camera: THREE.Vector3; cible: THREE.Vector3 };
@@ -117,6 +117,7 @@ export function Visite3D() {
     setChoisi(null);
     setMode("ensemble");
     reglerDetail(lireDetail());
+    sansRefletDuSpot();
     Promise.all([
       prechargerMatieres(),
       prechargerModeles(),
@@ -263,8 +264,8 @@ export function Visite3D() {
     // soleil ; par temps couvert (les photos), il ne reste que l'ombre de contact sous ses pieds (cuite).
     // Même chose pour l'écran (triangle net sur le tapis de souris), la pile de boîtes (pans nets sur
     // le mur et le bas de la porte) et la porte (bande du chambranle sur le mur) : leurs ombres de
-    // contact cuites suffisent.
-    for (const nom of ["chaise", "ecran", "boites", "porte"])
+    // contact cuites suffisent. L'armoire, elle, barrait la couette d'une bande droite en diagonale (tour 7).
+    for (const nom of ["chaise", "ecran", "boites", "porte", "armoire"])
       scene.getObjectByName(nom)?.traverse((o) => {
         if ((o as THREE.Mesh).isMesh) o.castShadow = false;
       });

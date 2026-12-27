@@ -178,6 +178,11 @@ export function cuireOmbres(scene: THREE.Scene, sol: THREE.Mesh, plafond: THREE.
     }
     // Ombre portée douce sur le mur, vers la porte (la lumière vient de la fenêtre, en haut) :
     // sous chaque planche de la bibliothèque, et derrière la plante (depuis_lit, biblio_gone).
+    // Peinte dans la couleur du mur (map), pas dans aoMap : three.js n'applique aoMap qu'à la lumière
+    // rebondie, et sur un mur éclairé par la fenêtre ces ombres s'effaçaient (0,92 du mur libre sous la
+    // planche du haut, contre 0,52 sur depuis_lit, tour 7). La toile est en sRGB : 0,55 = 55 % à l'écran.
+    const { c: cPortee, g: gPortee } = toileAo(w, h);
+    let portees = 0;
     const versPorte = (q: THREE.Vector3) => mur.abscisse(q.clone().setZ(q.z + 0.08)) - mur.abscisse(q);
     for (const b of dessous) {
       const lx = b.max.x - b.min.x;
@@ -188,7 +193,8 @@ export function cuireOmbres(scene: THREE.Scene, sol: THREE.Mesh, plafond: THREE.
       const coins = [new THREE.Vector3(b.min.x, 0, b.min.z), new THREE.Vector3(b.max.x, 0, b.max.z)].map((q) => mur.abscisse(q));
       const s0 = Math.min(...coins) + versPorte(b.min);
       const s1 = Math.max(...coins) + versPorte(b.min);
-      tache(g, s0, h - b.min.y, s1 - s0, 0.12, 0.08, 0.5 * (1 - proche / 0.35) + 0.25);
+      tache(gPortee, s0, h - b.min.y, s1 - s0, 0.17, 0.08, 0.5 * (1 - proche / 0.35) + 0.22);
+      portees++;
     }
     {
       const plante = objets.find((o) => o.id === "plante");
@@ -200,8 +206,9 @@ export function cuireOmbres(scene: THREE.Scene, sol: THREE.Mesh, plafond: THREE.
           const s0 = Math.min(...coins) + versPorte(b.min) * 1.5;
           const s1 = Math.max(...coins) + versPorte(b.min) * 1.5;
           // Feuillage : tache ronde et floue de 25 cm ; pot : plus nette, en bas
-          tache(g, s0, h - b.max.y + 0.02, s1 - s0, (b.max.y - b.min.y) * 0.6, 0.12, 0.3);
-          tache(g, s0 + (s1 - s0) * 0.2, h - b.min.y - 0.14, (s1 - s0) * 0.6, 0.14, 0.05, 0.25);
+          tache(gPortee, s0, h - b.max.y + 0.02, s1 - s0, (b.max.y - b.min.y) * 0.6, 0.12, 0.32);
+          tache(gPortee, s0 + (s1 - s0) * 0.2, h - b.min.y - 0.14, (s1 - s0) * 0.6, 0.14, 0.05, 0.3);
+          portees++;
         }
       }
     }
@@ -211,6 +218,13 @@ export function cuireOmbres(scene: THREE.Scene, sol: THREE.Mesh, plafond: THREE.
     ao.offset.set(0.5, 0);
     m.aoMap = ao;
     m.aoMapIntensity = 1;
+    if (portees) {
+      const t = new THREE.CanvasTexture(cPortee);
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.repeat.set(1 / w, 1 / h);
+      t.offset.set(0.5, 0);
+      m.map = t;
+    }
     m.needsUpdate = true;
   }
 

@@ -12,7 +12,7 @@ export type Zone = [x: number, y: number, largeur: number, hauteur: number];
 
 /** Image publiée et ses zones en pixels. Changer le nom du fichier à chaque nouvelle image. */
 export const PHOTOS_CHAMBRE = {
-  fichier: "palais/chambre-photos-v5.jpg",
+  fichier: "palais/chambre-photos-v6.jpg",
   zones: {
     poster: [0, 0, 750, 1050],
     "boite-0": [760, 0, 400, 200],
@@ -50,6 +50,8 @@ export const PHOTOS_CHAMBRE = {
     "hawthorne-couv": [1464, 1736, 200, 292],
     // Face de la Vault X plus grande, taches de lumière de la photo atténuées
     "vault-face-hd": [1680, 1732, 300, 314],
+    // Couverture de l'Atlas du Cosmos (biblio_cosmos), couchée d'un quart de tour : la scène la redresse
+    "cosmos-couv": [1280, 832, 300, 225],
   } satisfies Record<string, Zone>,
 };
 export type NomPhoto = keyof typeof PHOTOS_CHAMBRE.zones;
@@ -193,6 +195,9 @@ export function appliquerPhotos(scene: THREE.Object3D, image: CanvasImageSource)
       tex.dispose();
       tex.image = toile;
       tex.needsUpdate = true;
+      // Image redressée ou cartes tirées de la photo (métal d'un titre argenté) : faites par l'objet
+      const apres = tex.userData.apresPhotos as ((toile: HTMLCanvasElement) => void) | undefined;
+      if (apres) apres(toile);
     }
     const cases = tex.userData.cases as EnCase[] | undefined;
     if (cases) {

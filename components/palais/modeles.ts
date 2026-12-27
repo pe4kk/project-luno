@@ -20,7 +20,7 @@ export type NomModele = (typeof CREDITS)[number]["modele"];
  * Nos propres modèles, simulés dans Blender pour ce projet (tissus qui tombent sous leur poids) :
  * déjà à leur place, en coordonnées de la pièce, sans crédit à afficher.
  */
-const NOS_MODELES = ["couette", "oreiller", "elastiques", "sac-elastiques", "chiffon-bd"] as const;
+const NOS_MODELES = ["couette", "oreiller", "elastiques", "sac-elastiques", "chiffon-bd", "casque"] as const;
 export type NotreModele = (typeof NOS_MODELES)[number];
 const nosCharges = new Map<NotreModele, THREE.Object3D>();
 const charges = new Map<NomModele, THREE.Object3D>();
