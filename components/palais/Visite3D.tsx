@@ -264,8 +264,11 @@ export function Visite3D() {
     // soleil ; par temps couvert (les photos), il ne reste que l'ombre de contact sous ses pieds (cuite).
     // Même chose pour l'écran (triangle net sur le tapis de souris), la pile de boîtes (pans nets sur
     // le mur et le bas de la porte) et la porte (bande du chambranle sur le mur) : leurs ombres de
-    // contact cuites suffisent. L'armoire, elle, barrait la couette d'une bande droite en diagonale (tour 7).
-    for (const nom of ["chaise", "ecran", "boites", "porte", "armoire"])
+    // contact cuites suffisent. L'armoire garde son ombre (sans elle, le bord du faisceau du projecteur
+    // dessinait un arc net sur le mur du lit, tour 8), mais la couette et l'oreiller ne reçoivent plus
+    // d'ombre portée (bande droite en diagonale, tour 7 ; voir chambre-lit.ts). Penderie et tiroirs sont
+    // des groupes à part : le pull dessinait sa silhouette au-dessus du lit.
+    for (const nom of ["chaise", "ecran", "boites", "porte", "penderie", "tiroirs"])
       scene.getObjectByName(nom)?.traverse((o) => {
         if ((o as THREE.Mesh).isMesh) o.castShadow = false;
       });

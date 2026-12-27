@@ -61,25 +61,32 @@ let froisseCache: THREE.CanvasTexture | null = null;
  * reflets de la pièce. À appeler une fois, avant de compiler le moindre matériau.
  */
 export function sansRefletDuSpot() {
-  const chunk = THREE.ShaderChunk.lights_fragment_begin;
+  let chunk = THREE.ShaderChunk.lights_fragment_begin;
   if (chunk.includes("refletSpot")) return;
-  const debut = chunk.indexOf("#if ( NUM_SPOT_LIGHTS > 0 )");
   const appel = "RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );";
-  const i = debut < 0 ? -1 : chunk.indexOf(appel, debut);
-  if (i < 0) return;
-  // (accolades : le corps d'une boucle déroulée est recopié une fois par projecteur)
-  const nouveau = `{
+  // Les lumières ponctuelles (lueur de l'écran, des ventilateurs) ne sont là que pour leur lueur : leur
+  // reflet faisait aussi un point blanc brûlé sur le plateau (tour 8). Elles n'en gardent aucun.
+  const remplacer = (bloc: string, garde: number) => {
+    const debut = chunk.indexOf(bloc);
+    const i = debut < 0 ? -1 : chunk.indexOf(appel, debut);
+    if (i < 0) return;
+    // (accolades : le corps d'une boucle déroulée est recopié une fois par lumière)
+    const nouveau = `{
 vec3 refletSpot = reflectedLight.directSpecular;
 #ifdef USE_CLEARCOAT
 vec3 refletSpotVernis = clearcoatSpecularDirect;
 #endif
 ${appel}
-reflectedLight.directSpecular = mix( refletSpot, reflectedLight.directSpecular, 0.25 );
+reflectedLight.directSpecular = mix( refletSpot, reflectedLight.directSpecular, ${garde.toFixed(2)} );
 #ifdef USE_CLEARCOAT
 clearcoatSpecularDirect = refletSpotVernis;
 #endif
 }`;
-  THREE.ShaderChunk.lights_fragment_begin = chunk.slice(0, i) + nouveau + chunk.slice(i + appel.length);
+    chunk = chunk.slice(0, i) + nouveau + chunk.slice(i + appel.length);
+  };
+  remplacer("#if ( NUM_SPOT_LIGHTS > 0 )", 0.25);
+  remplacer("#if ( NUM_POINT_LIGHTS > 0 )", 0);
+  THREE.ShaderChunk.lights_fragment_begin = chunk;
 }
 
 export function anisotropeSur<T extends THREE.MeshPhysicalMaterial>(m: T): T {

@@ -34,6 +34,25 @@ function tache(g: CanvasRenderingContext2D, x: number, y: number, l: number, h: 
   g.restore();
 }
 
+/**
+ * Comme `tache`, mais sans cumul : la tache est peinte seule sur une toile blanche, puis posée en
+ * « assombrir » (le plus sombre des deux gagne). Deux ombres qui se recouvrent ne s'additionnent plus :
+ * au tour 8, les planches de la bibliothèque noircissaient le fond des cases à 0,13 du mur.
+ */
+function tacheSansCumul(g: CanvasRenderingContext2D, x: number, y: number, l: number, h: number, flou: number, force: number) {
+  const seule = document.createElement("canvas");
+  seule.width = g.canvas.width;
+  seule.height = g.canvas.height;
+  const gs = seule.getContext("2d")!;
+  gs.fillStyle = "#ffffff";
+  gs.fillRect(0, 0, seule.width, seule.height);
+  tache(gs, x, y, l, h, flou, force);
+  g.save();
+  g.globalCompositeOperation = "darken";
+  g.drawImage(seule, 0, 0);
+  g.restore();
+}
+
 function degrade(g: CanvasRenderingContext2D, x0: number, y0: number, x1: number, y1: number, force: number, rect: [number, number, number, number]) {
   const d = g.createLinearGradient(x0 * PPM, y0 * PPM, x1 * PPM, y1 * PPM);
   d.addColorStop(0, `rgba(0,0,0,${force})`);
@@ -193,7 +212,8 @@ export function cuireOmbres(scene: THREE.Scene, sol: THREE.Mesh, plafond: THREE.
       const coins = [new THREE.Vector3(b.min.x, 0, b.min.z), new THREE.Vector3(b.max.x, 0, b.max.z)].map((q) => mur.abscisse(q));
       const s0 = Math.min(...coins) + versPorte(b.min);
       const s1 = Math.max(...coins) + versPorte(b.min);
-      tache(gPortee, s0, h - b.min.y, s1 - s0, 0.17, 0.08, 0.5 * (1 - proche / 0.35) + 0.22);
+      // (au plus 0,4 : vise 0,6 du mur libre sous la planche, comme sur depuis_lit et biblio_cosmos)
+      tacheSansCumul(gPortee, s0, h - b.min.y, s1 - s0, 0.12, 0.08, Math.min(0.4, 0.3 * (1 - proche / 0.35) + 0.15));
       portees++;
     }
     {
@@ -206,8 +226,8 @@ export function cuireOmbres(scene: THREE.Scene, sol: THREE.Mesh, plafond: THREE.
           const s0 = Math.min(...coins) + versPorte(b.min) * 1.5;
           const s1 = Math.max(...coins) + versPorte(b.min) * 1.5;
           // Feuillage : tache ronde et floue de 25 cm ; pot : plus nette, en bas
-          tache(gPortee, s0, h - b.max.y + 0.02, s1 - s0, (b.max.y - b.min.y) * 0.6, 0.12, 0.32);
-          tache(gPortee, s0 + (s1 - s0) * 0.2, h - b.min.y - 0.14, (s1 - s0) * 0.6, 0.14, 0.05, 0.3);
+          tacheSansCumul(gPortee, s0, h - b.max.y + 0.02, s1 - s0, (b.max.y - b.min.y) * 0.6, 0.12, 0.3);
+          tacheSansCumul(gPortee, s0 + (s1 - s0) * 0.2, h - b.min.y - 0.14, (s1 - s0) * 0.6, 0.14, 0.05, 0.28);
           portees++;
         }
       }

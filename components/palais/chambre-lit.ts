@@ -1127,10 +1127,14 @@ function couetteSimulee(lit: THREE.Object3D) {
   groupe.name = "couette";
   // Coton bleu nuit mat. Se régler sur le rapport mur / couette d'une même image (6 à 8 sur vers_porte,
   // vers_lit, lit_cote), jamais sur la valeur seule : l'exposition des photos varie de 30 %. Au tour 7,
-  // un gris-bleu satiné (#45464d, sheen 0,7) tombait à 3 et faisait ardoise.
+  // un gris-bleu satiné (#45464d, sheen 0,7) tombait à 3 et faisait ardoise ; au tour 8, #22263a sortait
+  // outremer saturé (7, 14, 38 contre 34, 36, 43 sur lit_cote) : en lumière linéaire, un bleu sombre
+  // s'exagère. Albédo presque neutre, plis plus marqués pour qu'ils prennent la lumière.
   habiller(modele, {
-    couette: tissu("#22263a", { roughness: 0.92, sheen: 0.35, sheenRoughness: 0.8, sheenColor: new THREE.Color("#3c4258"), side: THREE.DoubleSide, normalMap: cotonRepasse(), normalScale: new THREE.Vector2(0.55, 0.55) }),
+    couette: tissu("#2b2d36", { roughness: 0.92, sheen: 0.2, sheenRoughness: 0.8, sheenColor: new THREE.Color("#55575e"), side: THREE.DoubleSide, normalMap: cotonRepasse(), normalScale: new THREE.Vector2(0.75, 0.75) }),
   });
+  // Pas d'ombre portée sur la couette : celle de l'armoire la barrait d'une bande droite (tours 6 et 7).
+  modele.traverse((x) => (x.receiveShadow = false));
   groupe.add(modele);
   lit.add(groupe);
   return true;
@@ -1142,9 +1146,10 @@ function oreillerSimule(scene: THREE.Scene) {
   if (!modele) return false;
   habiller(modele, {
     // Même coton que la couette ; relief propre à la taie : grain et petits plis aux coins pincés
-    taie: tissu("#22263a", { roughness: 0.92, side: THREE.DoubleSide, sheen: 0.35, sheenRoughness: 0.8, sheenColor: new THREE.Color("#3c4258"), normalMap: reliefTaie().normales, normalScale: new THREE.Vector2(1, 1), aoMap: reliefTaie().ombres, aoMapIntensity: 1 }),
+    taie: tissu("#2b2d36", { roughness: 0.92, side: THREE.DoubleSide, sheen: 0.2, sheenRoughness: 0.8, sheenColor: new THREE.Color("#55575e"), normalMap: reliefTaie().normales, normalScale: new THREE.Vector2(1, 1), aoMap: reliefTaie().ombres, aoMapIntensity: 1 }),
     creme: tissu("#ebe5d3", { roughness: 0.95, side: THREE.DoubleSide, sheen: 0.4, sheenColor: new THREE.Color("#fffaf0"), bumpMap: trame(5), bumpScale: 0.05 }),
   });
+  modele.traverse((x) => (x.receiveShadow = false));
   objet(scene, "oreiller").add(modele);
   return true;
 }
