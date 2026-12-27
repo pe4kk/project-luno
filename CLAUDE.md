@@ -861,8 +861,17 @@ fiches de révision ; le slider règle la longueur de la fiche.
     `Visite3D.tsx` : `materiau.userData.refletLocal = [x, y, z]` (caméra cube en ce point : laque de la bibliothèque, parquet
     vu au ras du sol) et `objet.userData.horsCuisson` (caché pendant la cuisson ; une lumière est éteinte, pas cachée, sinon tout
     recompile) pour les lueurs du PC. Ciel couvert gris (un ciel bleu teintait rideaux et couette par les sondes) ; projecteur
-    reculé d'un mètre sur son axe (le mur près de la fenêtre était brûlé). Dos de livres photographiés dans l'atlas v3. À faire : accrocher une notion à chaque objet, les autres
-    pièces.
+    reculé d'un mètre sur son axe (le mur près de la fenêtre était brûlé). Dos de livres photographiés dans l'atlas v3.
+    **Tour 11** : pull noir de la penderie **simulé** dans Blender (`pull` de `NOS_MODELES`, matériau `tricot`, cintres vides
+    reculés derrière lui) ; lumière de la pièce cuite en couleur de sommet sur couette, taie et pull, **stockée divisée par
+    1,25** (une couleur de sommet ne dépasse pas 1) : `remonterCouleurCuite()` de `chambre-lit.ts` rend le facteur à la
+    couleur du matériau ; élastiques posés par empilement (pas une simulation : le tissu explosait sur des rubans de
+    quelques mm), ombre de contact en couleur de sommet ; papier de la suspension : ombre des plis en couleur de sommet,
+    appliquée aussi à l'émissif, boule tournée de `TOUR_SUSPENSION`. `refletEnBoite()` (reflet projeté dans la boîte de la
+    pièce) est dans `outils.ts`, sur la laque de la bibliothèque et le parquet. **Points blancs du grand rideau** (tours 8 à
+    10) : défaut du rendu logiciel des captures (SwiftShader avec anticrénelage), pas de la scène ; ils restent avec un
+    matériau uni sans lumière et disparaissent sans anticrénelage : ne plus rien changer pour eux. À faire : accrocher une
+    notion à chaque objet, les autres pièces.
   - `ZoneAction` (`components/ui.tsx`) : entoure le bouton principal d'un écran ; s'il
     apparaît sous la barre du bas, la page défile pour le montrer. À utiliser pour tout
     nouveau bouton d'action qui apparaît après une réponse.

@@ -28,6 +28,7 @@ import {
   pave,
   paveAtlas,
   rectArrondi,
+  refletEnBoite,
   texture,
   tissu,
   toile,
@@ -400,41 +401,6 @@ function geoDisque(rExt: number, lip: number, rec: number, hub: number, rHub: nu
     [rTrou, -hub / 2],
   ];
   return geoTour(profil, 28, rExt);
-}
-
-/**
- * Reflet local corrigé de la parallaxe (« box projection ») : la vue de la caméra cube (`refletLocal`)
- * est prise pour celle des parois d'une boîte (la pièce) ; chaque point du plateau vise le point de paroi
- * qu'il voit vraiment au lieu de la direction brute. Le pied des boîtes et la fenêtre se reflètent alors
- * à leur place sur tout le dessus, et pas seulement près du point de prise de vue. Un seul rendu du cube
- * au chargement : rien de plus par image qu'un petit calcul dans le shader.
- */
-function refletEnBoite(m: THREE.MeshPhysicalMaterial, centre: Trio, min: Trio, max: Trio) {
-  const avant = "reflectVec = transformDirectionByInverseViewMatrix( reflectVec, viewMatrix );";
-  if (!THREE.ShaderChunk.envmap_physical_pars_fragment.includes(avant)) return;
-  m.onBeforeCompile = (shader) => {
-    shader.uniforms.bpMin = { value: new THREE.Vector3(...min) };
-    shader.uniforms.bpMax = { value: new THREE.Vector3(...max) };
-    shader.uniforms.bpCentre = { value: new THREE.Vector3(...centre) };
-    shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", "#include <common>\nvarying vec3 vBPMonde;")
-      .replace("#include <project_vertex>", "#include <project_vertex>\nvBPMonde = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;");
-    const morceau = THREE.ShaderChunk.envmap_physical_pars_fragment.replace(avant, avant + "\nreflectVec = enBoite( reflectVec );");
-    shader.fragmentShader = shader.fragmentShader.replace(
-      "#include <envmap_physical_pars_fragment>",
-      `varying vec3 vBPMonde;
-uniform vec3 bpMin;
-uniform vec3 bpMax;
-uniform vec3 bpCentre;
-vec3 enBoite( vec3 v ) {
-  vec3 r = max( ( bpMax - vBPMonde ) / v, ( bpMin - vBPMonde ) / v );
-  float t = min( min( r.x, r.y ), r.z );
-  return normalize( vBPMonde + v * t - bpCentre );
-}
-${morceau}`,
-    );
-  };
-  m.customProgramCacheKey = () => "reflet-en-boite";
 }
 
 export function construireBibliotheque(scene: THREE.Scene) {
@@ -1465,7 +1431,8 @@ export function construireBibliotheque(scene: THREE.Scene) {
     g.fillRect(0, 0, w, h);
   }).r;
   // Fer-blanc imprimé : l'encre reste mate et claire ; photos prises à l'ombre, éclaircies
-  const ferBlanc = () => new THREE.MeshPhysicalMaterial({ map: atlasTins.texture, bumpMap: reliefTins, bumpScale: 1.6, metalness: 0, roughness: 0.36, clearcoat: 0.6, clearcoatRoughness: 0.16 });
+  // (tour 11 : les couvercles brillaient comme du verre ; tôle imprimée au vernis satiné)
+  const ferBlanc = () => new THREE.MeshPhysicalMaterial({ map: atlasTins.texture, bumpMap: reliefTins, bumpScale: 1.6, metalness: 0.25, roughness: 0.5, clearcoat: 0.15, clearcoatRoughness: 0.45 });
   const tinMat = eclaircir(ferBlanc(), 2.1);
   // La boîte du fond, au fond de la case, sortait presque noire : sur biblio_cosmos, son vert, son
   // violet et son bleu se voient bien (photo encore plus à l'ombre que celle de devant)
@@ -1938,6 +1905,11 @@ export function construireBibliotheque(scene: THREE.Scene) {
   }).r;
   const flancBlanc = caseNette(atlasBoites, 32, 32, (g, w, h) => {
     g.fillStyle = "#dcdce1";
+    g.fillRect(0, 0, w, h);
+  }).r;
+  // Bout côté fenêtre de la boîte Ogerpon : sarcelle sombre (30, 46, 35 sur vers_porte), pas bleu nuit
+  const flancOgerpon = caseNette(atlasBoites, 32, 32, (g, w, h) => {
+    g.fillStyle = "#1f3a30";
     g.fillRect(0, 0, w, h);
   }).r;
   boiteCartes(petitesBoites, 1, [0.07, 0.24], [yb2, yb2 + 0.125], [1.958, 2.166], 0.015, flancBlanc, 0, { dessus: dessusEvoli, matiere: boiteRayon });
@@ -2620,7 +2592,7 @@ export function construireBibliotheque(scene: THREE.Scene) {
     const rang = Math.floor(i / 3);
     const y0 = yh + rang * (Hb + 0.0015);
     const n = [6, 7, 8, 3, 4, 5, 0, 1, 2][i];
-    const flancFenetre = i === 8 ? caseHoOh.r : i === 5 ? caseVert.r : undefined;
+    const flancFenetre = i === 8 ? caseHoOh.r : i === 5 ? caseVert.r : i === 2 ? flancOgerpon : undefined;
     boiteCartes(boites, n, [0.035 + dx, 0.175 + dx], [y0, y0 + Hb], [zHaut - W, zHaut - 0.004], rot, flancsHaut[i], 0, rang === 2 ? { dessus: dessusHaut[n], flancFenetre } : { flancFenetre });
   });
 
@@ -4510,13 +4482,13 @@ export function construireBibliotheque(scene: THREE.Scene) {
 /** `eclat` : la photo de face montre la feuille qui reflète du sombre ; on éclaircit d'autant la couleur du métal. */
 /** `noir` : luminance (photo) sous laquelle l'encre est opaque (pas de feuille dessous). */
 /** `froid` : teinte du gris neutre vers lequel tire l'argent (un peu bleutée : blanc argenté, pas beige). */
-type Feuille = { argent: number; or: number; fond: number; eclat: number; relief?: number; seuil?: number; noir?: number; froid?: Trio };
+type Feuille = { argent: number; or: number; fond: number; eclat: number; relief?: number; seuil?: number; noir?: number; froid?: Trio; gain?: number };
 /** Part de feuille métallisée par couvercle (numéro du dessin), relevée sur depuis_lit et boites. */
 const FEUILLES: Feuille[] = [
   // Fonds sans feuille (tour 9) : sur boites, les fonds sombres sont des noirs et des bleus nuit neutres, mats
   { argent: 0.9, or: 0.6, fond: 0, eclat: 0.4, seuil: 0.34 }, // 0 « Aventures ensemble » : le personnage
   { argent: 0.55, or: 0.6, fond: 0.45, eclat: 0.4, relief: 0.6, froid: [0.92, 1, 1.08] }, // 1 Évoli : encre blanche sur feuille, gris argent neutre (biblio_cosmos)
-  { argent: 0, or: 0, fond: 0, eclat: 0.2 }, // 2 Ho-Oh : l'oiseau seulement, sans or (il sortait kaki terne, tour 9)
+  { argent: 0, or: 0, fond: 0, eclat: 0.2, gain: 0.88 }, // 2 Ho-Oh : l'oiseau seulement, sans or (il sortait kaki terne, tour 9) ; 12 % plus sombre (0,96 du mur contre 0,84, tour 10)
   { argent: 0.9, or: 0.9, fond: 0, eclat: 0.3, relief: 0.6, noir: 0.03 }, // 3 Pikachu : l'or et l'argent ; le fond reste un noir neutre (boites)
   { argent: 0.7, or: 0.6, fond: 0, eclat: 0.35 }, // 4 vert et rose
   { argent: 0.5, or: 0.6, fond: 0, eclat: 0.4 }, // 5 vert sombre
@@ -4591,7 +4563,7 @@ function feuilleBoites(atlas: Atlas, faces: Rect[], materiaux: THREE.MeshPhysica
           // (sous la moyenne, l'écart s'éteint vers le noir : les fonds sombres ne sont pas écrasés)
           const l2 = l + 0.15 * (l - moyenne) * (l < moyenne ? l / Math.max(moyenne, 1) : 1);
           // (gain de 10 % au tour 10 : à côté de boites, les neuf couvercles restaient un peu sombres)
-          for (let c = 0; c < 3; c++) src[k * 4 + c] = Math.max(0, Math.min(255, Math.round(1.1 * (l2 + 1.1 * (src[k * 4 + c] - l)))));
+          for (let c = 0; c < 3; c++) src[k * 4 + c] = Math.max(0, Math.min(255, Math.round(1.1 * (f.gain ?? 1) * (l2 + 1.1 * (src[k * 4 + c] - l)))));
         }
       }
       const masque = gm.createImageData(w, h);
@@ -4760,10 +4732,17 @@ function feuilleBoites(atlas: Atlas, faces: Rect[], materiaux: THREE.MeshPhysica
     vec3 f0 = min( mix( vec3( lumF ), material.diffuseColor, 0.6 ) * 1.3, vec3( 1.0 ) );
     material.diffuseColor = f0;
     material.specularColorBlended = mix( material.specularColor, f0, metalnessFactor );
+    #ifdef USE_CLEARCOAT
+      // Vernis net et plein sur la feuille seulement (éclats de la fenêtre, juge B tour 10) ; le carton garde
+      // son pelliculage léger
+      float feuilleV = clamp( metalnessFactor / 0.85, 0.0, 1.0 );
+      material.clearcoat = mix( 0.22, 1.0, feuilleV );
+      material.clearcoatRoughness = mix( 0.1, 0.07, feuilleV );
+    #endif
   }`,
         );
     };
-    m.customProgramCacheKey = () => "feuille-boites-3";
+    m.customProgramCacheKey = () => "feuille-boites-4";
     m.needsUpdate = true;
   });
 }

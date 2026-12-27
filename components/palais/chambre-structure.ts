@@ -17,6 +17,7 @@ import {
   pave,
   rectArrondi,
   imageScannee,
+  refletEnBoite,
   scannee,
   texture,
   tissu,
@@ -65,7 +66,12 @@ export type Structure = {
 };
 
 // (un peu plus crème au tour 7 : les murs sortaient gris neutre, les photos tirent sur le crème)
-const blancMur = () => mat("#f3eee5", { roughness: 0.94, bumpMap: platreTex!, bumpScale: 0.18 });
+/** Rotation du modèle de la suspension autour de son axe vertical (radians), réglée au tour 11. */
+// Pente des tours de la boule perpendiculaire à la vue depuis la porte (tour 11 : le bas d'un tour à droite vu
+// de la porte, le haut à gauche ; −47° serait idéal depuis la porte mais effacerait la pente vue du lit)
+const TOUR_SUSPENSION = -0.33;
+// (#f2eee8 au tour 11 : les murs sortaient un peu beiges, R − B de 17 contre 9 sur vers_porte)
+const blancMur = () => mat("#f2eee8", { roughness: 0.94, bumpMap: platreTex!, bumpScale: 0.18 });
 let platreTex: THREE.Texture | null = null;
 
 export function construireStructure(scene: THREE.Scene): Structure {
@@ -97,12 +103,16 @@ export function construireStructure(scene: THREE.Scene): Structure {
       clearcoatRoughness: 0.2,
       // Scan désaturé (cheneDesature) et un peu éclairci : le parquet des photos est un brun miel
       // clair (168, 133, 90 sur depuis_porte), pas un brun sombre.
-      // (tour 10 : 1,18 et reflet à 0,7 ; avec les murs éclaircis du tour 8, le rapport sol / mur tombait à
-      // 0,53 sur yeux-depuis-porte, contre 0,83 sur depuis_porte)
-      color: new THREE.Color(1.18, 1.17, 1.18),
+      // (1,18 au tour 10 pour le rapport sol / mur vers la fenêtre ; le juge A a montré au tour 10 que le
+      // défaut venait de l'angle (reflet mal placé, corrigé par refletEnBoite) : vers la porte, le sol était
+      // déjà trop clair, 0,58 contre 0,52. Retour à 1,12)
+      color: new THREE.Color(1.12, 1.11, 1.12),
     });
     solMat.userData.refletLocal = [1.15, 0.2, 1.9];
     solMat.userData.refletIntensite = 0.7;
+    // Reflet projeté sur la boîte de la pièce (tour 11) : pris au milieu de la pièce sans correction, la
+    // fenêtre se reflétait au mauvais endroit et la traînée claire devant le bureau manquait
+    refletEnBoite(solMat, [1.15, 0.2, 1.9], [0, 0, 0], [l, PIECE.h, p]);
   } else {
     const { map, bump } = parquet();
     solMat = new THREE.MeshPhysicalMaterial({ map, bumpMap: bump, bumpScale: 0.9, roughness: 0.4, clearcoat: 0.2, clearcoatRoughness: 0.3, color: "#ffffff" });
@@ -347,6 +357,9 @@ export function construireStructure(scene: THREE.Scene): Structure {
     sheenRoughness: 0.8,
     side: THREE.DoubleSide,
   });
+  // (La colonne de points clairs que les juges voient sur le grand rideau, tours 8 à 10, vient du rendu logiciel
+  // des captures (SwiftShader) avec l'anticrénelage : elle apparaît même avec un matériau uni sans lumière, ne
+  // change pas selon ce qu'il y a derrière, et disparaît sans anticrénelage. Rien à corriger dans la scène.)
   const tringleY = 2.47;
   /**
    * Un pan de rideau : des plis de largeur et de profondeur inégales (8 à 9 cm entre deux œillets,
@@ -776,16 +789,38 @@ export function construireStructure(scene: THREE.Scene): Structure {
         douille: mat("#f0efe9", { roughness: 0.5, emissive: "#f0efe9", emissiveIntensity: 0.1 }),
         cordon: mat("#f3f2ee", { roughness: 0.5 }),
       };
+      // Tour 11 : lueur propre réduite (0,28 → 0,12) ; elle ajoutait un fond constant qui effaçait le relief
+      // des plis. Ombre des plis cuite dans Blender (couleur de sommet), appliquée aussi à la lueur.
+      const papierMat = lanterne.material as THREE.MeshStandardMaterial;
+      papierMat.emissiveIntensity = 0.12;
       modeleSusp.traverse((x) => {
         const m = x as THREE.Mesh;
         if (!m.isMesh) return;
         const nom = (m.material as THREE.Material).name;
         if (matieres[nom]) m.material = matieres[nom];
+        if (nom === "papier" && m.geometry.attributes.color) {
+          papierMat.vertexColors = true;
+          papierMat.onBeforeCompile = (sh) => {
+            sh.fragmentShader = sh.fragmentShader.replace(
+              "#include <emissivemap_fragment>",
+              "#include <emissivemap_fragment>\n#ifdef USE_COLOR\n  totalEmissiveRadiance *= vColor.rgb;\n#endif",
+            );
+          };
+          papierMat.customProgramCacheKey = () => "papier-plis";
+        }
         m.receiveShadow = true;
         m.userData.garder = true;
       });
       geo.dispose();
-      suspension.add(modeleSusp);
+      // Tourné autour de l'axe vertical de la lampe : la pente de l'hélice doit couper la vue depuis la porte
+      // (le long de z), pas la suivre
+      const pivot = new THREE.Group();
+      pivot.position.set(sx, 0, sz);
+      pivot.rotation.y = TOUR_SUSPENSION;
+      modeleSusp.position.x -= sx;
+      modeleSusp.position.z -= sz;
+      pivot.add(modeleSusp);
+      suspension.add(pivot);
       // Ampoule éteinte, sous la douille du modèle (bas de la douille à 2,176 m)
       boule(suspension, 0.03, mat("#f4f2ec", { roughness: 0.2, transparent: true, opacity: 0.9 }), [sx, 2.13, sz]);
     } else suspension.add(lanterne);
@@ -832,9 +867,10 @@ function cheneDesature(rep: [number, number]) {
   const px = d.data;
   for (let i = 0; i < px.length; i += 4) {
     const gris = 0.3 * px[i] + 0.59 * px[i + 1] + 0.11 * px[i + 2];
-    px[i] = gris + (px[i] - gris) * 0.65;
-    px[i + 1] = gris + (px[i + 1] - gris) * 0.65;
-    px[i + 2] = gris + (px[i + 2] - gris) * 0.65;
+    // (0,72 au tour 11 : (R − B) / R de 0,42 contre 0,56 sur les photos)
+    px[i] = gris + (px[i] - gris) * 0.72;
+    px[i + 1] = gris + (px[i + 1] - gris) * 0.72;
+    px[i + 2] = gris + (px[i + 2] - gris) * 0.72;
   }
   g.putImageData(d, 0, 0);
   const t = new THREE.CanvasTexture(toile);

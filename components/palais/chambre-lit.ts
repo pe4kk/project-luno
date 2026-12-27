@@ -1122,6 +1122,14 @@ function habiller(o: THREE.Object3D, matieres: Record<string, THREE.Material>) {
   });
 }
 
+/** Multiplie la couleur des matériaux qui lisent une couleur de sommet (lumière cuite dans Blender, divisée à l'export). */
+function remonterCouleurCuite(o: THREE.Object3D, facteur: number) {
+  o.traverse((x) => {
+    const m = x as THREE.Mesh;
+    if (m.isMesh && m.geometry.attributes.color) (m.material as THREE.MeshStandardMaterial).color.multiplyScalar(facteur);
+  });
+}
+
 /** Couette simulée dans Blender (une nappe lâchée sur le lit, retenue puis relâchée). */
 function couetteSimulee(lit: THREE.Object3D) {
   const modele = enPlace("couette");
@@ -1134,9 +1142,12 @@ function couetteSimulee(lit: THREE.Object3D) {
   // outremer saturé (7, 14, 38 contre 34, 36, 43 sur lit_cote) : en lumière linéaire, un bleu sombre
   // s'exagère. Albédo presque neutre, plis plus marqués pour qu'ils prennent la lumière.
   habiller(modele, {
-    // (sheen 0,4 au tour 10 : les deux juges lisaient un feutre noir, sans reflet sur les plis)
-    couette: tissu("#2b2d36", { roughness: 0.92, sheen: 0.4, sheenRoughness: 0.7, sheenColor: new THREE.Color("#5a5e68"), side: THREE.DoubleSide, normalMap: cotonRepasse(), normalScale: new THREE.Vector2(0.75, 0.75) }),
+    // (sheen 0,4 au tour 10, puis 0,6 au tour 11 : les deux juges lisaient un feutre noir, sans reflet sur les plis)
+    couette: tissu("#2b2d36", { roughness: 0.92, sheen: 0.6, sheenRoughness: 0.45, sheenColor: new THREE.Color("#72767f"), side: THREE.DoubleSide, normalMap: cotonRepasse(), normalScale: new THREE.Vector2(0.75, 0.75) }),
   });
+  // Lumière de la pièce cuite dans les plis (tour 11) : chaque sommet porte c / 1,25 (crêtes 1,25, creux 0,55),
+  // car une couleur de sommet ne dépasse pas 1. On rend le facteur à la couleur du matériau.
+  remonterCouleurCuite(modele, 1.25);
   // Pas d'ombre portée sur la couette : celle de l'armoire la barrait d'une bande droite (tours 6 et 7).
   modele.traverse((x) => (x.receiveShadow = false));
   groupe.add(modele);
@@ -1150,9 +1161,12 @@ function oreillerSimule(scene: THREE.Scene) {
   if (!modele) return false;
   habiller(modele, {
     // Même coton que la couette ; relief propre à la taie : grain et petits plis aux coins pincés
-    taie: tissu("#2b2d36", { roughness: 0.92, side: THREE.DoubleSide, sheen: 0.4, sheenRoughness: 0.7, sheenColor: new THREE.Color("#5a5e68"), normalMap: reliefTaie().normales, normalScale: new THREE.Vector2(1, 1), aoMap: reliefTaie().ombres, aoMapIntensity: 1 }),
+    taie: tissu("#2b2d36", { roughness: 0.92, side: THREE.DoubleSide, sheen: 0.6, sheenRoughness: 0.45, sheenColor: new THREE.Color("#6a6e78"), normalMap: reliefTaie().normales, normalScale: new THREE.Vector2(1, 1), aoMap: reliefTaie().ombres, aoMapIntensity: 1 }),
     creme: tissu("#ebe5d3", { roughness: 0.95, side: THREE.DoubleSide, sheen: 0.4, sheenColor: new THREE.Color("#fffaf0"), bumpMap: trame(5), bumpScale: 0.05 }),
   });
+  // Même cuisson que la couette (c / 1,25), mais la taie y gagnait trop (médiane 16 → 20 sur objet-lit) alors
+  // que le juge B trouvait sa teinte juste : on ne rend qu'une partie du facteur.
+  remonterCouleurCuite(modele, 1.12);
   modele.traverse((x) => (x.receiveShadow = false));
   objet(scene, "oreiller").add(modele);
   return true;
@@ -1956,7 +1970,8 @@ export function construireLit(scene: THREE.Scene, telephone: boolean) {
   // le pull crème à grosses côtes juste derrière, puis les vêtements sombres vers le fond.
   // Photo de la penderie : des cintres en fil de fer gainé blanc (pressing), pas en plastique : un
   // fil de 3,5 mm, crochet, cou torsadé, épaules presque droites et barre du bas
-  const blancCintre = mat("#f1f1ee", { roughness: 0.32 });
+  // (0,55 au tour 11 : gainés plastique mat, ils sortaient argentés)
+  const blancCintre = mat("#f1f1ee", { roughness: 0.55 });
   const yBras = (dz: number) => 1.912 - 0.047 * Math.pow(Math.min(1, Math.abs(dz) / 0.2), 1.4);
   /**
    * Un cintre : `penche` l'incline vers l'avant, `lacet` le tourne autour du crochet, `roulis` le
@@ -1979,9 +1994,11 @@ export function construireLit(scene: THREE.Scene, telephone: boolean) {
     arc(penderie, 0.017, 0.00175, blancCintre, [x, 1.93, zc], [penche, Math.PI / 2, -0.93], Math.PI * 1.4);
     if (dzc) fil(penderie, [[x, 1.916, zc], [x, 1.916, zc + dzc]], 0.00175, blancCintre, 2, 5);
   };
-  // Cintres vides tout devant, en faisceau comme sur la photo : serrés sur la tringle, chacun un peu
-  // tourné autour de son crochet et penché d'un côté, pas tous au même pas. Le bout qui part vers le
-  // fond s'arrête devant le pull (son devant est 5 cm derrière le premier cintre, au ras des épaules)
+  // Cintres vides en faisceau comme sur la photo : serrés sur la tringle, chacun un peu tourné autour de son
+  // crochet et penché d'un côté, pas tous au même pas. Ils sont derrière le pull noir, entre lui et le pull
+  // crème, et dépassent au-dessus de son épaule (armoire_penderie ; tour 11 : ils étaient devant ses épaules).
+  // Sans le pull simulé, ils restent devant le pull dessiné.
+  const pullSimule = enPlace("pull") !== null;
   [
     [0.004, 0.17, 0.01, 0.05],
     [0.008, -0.12, -0.012, -0.03],
@@ -1991,7 +2008,9 @@ export function construireLit(scene: THREE.Scene, telephone: boolean) {
     [0.0235, -0.03, -0.01, -0.05],
     [0.027, 0.06, 0.006, 0.035],
     [0.031, 0.02, -0.014, 0.0],
-  ].forEach(([dx, lacet, penche, roulis]) => cintre(xr0 + dx, penche, 0, lacet, roulis));
+  ].forEach(([dx, lacet, penche, roulis]) =>
+    pullSimule ? cintre(xr0 + 0.105 + dx, penche, 0, lacet * 0.5, roulis) : cintre(xr0 + dx, penche, 0, lacet, roulis),
+  );
 
   const tricotNoir = grosseMaille();
   const tricotCreme = grossesCotes();
@@ -2107,197 +2126,210 @@ export function construireLit(scene: THREE.Scene, telephone: boolean) {
     const px = xr0 + 0.08;
     const pz = zc - 0.042; // poussé vers le miroir : le pull crème dépasse à droite (photo)
     cintre(px, 0, pz - zc);
-    const D = 0.28; // demi-largeur du corps (large : la penderie ne fait que 71 cm)
-    const LONG = 0.72; // photo : le bas du corps arrive à mi-hauteur entre la tringle et la boîte jaune
-    const BORD = 0.06; // bord-côte du bas
-    const EP = 0.03; // demi-épaisseur du corps : deux couches de grosse maille
-    const g = 1.3;
-    const yBas = yBras(0) + 0.009 - LONG;
-    /** Haut du pull : posé sur les bras du cintre, puis l'épaule tombe au-delà de leur bout. */
-    const epaule = (dz: number) => {
-      const a = Math.abs(dz);
-      if (a <= 0.2) return yBras(dz) + 0.009;
-      const t = a - 0.2;
-      return yBras(0.2) + 0.009 - 0.9 * t - 6 * t * t;
-    };
-    // Tour 8 : bas moins droit (le juge le voyait « coupé net »)
-    const onde = (dz: number) => 0.011 * Math.sin(dz * 11 + g) + 0.005 * Math.sin(dz * 27 + 2 * g);
-    const col = (dz: number) => Math.max(0, 1 - (dz / 0.1) ** 2);
-    // Tour 8 : les bords rentrent de 2 cm entre les épaules et la taille, puis la maille s'évase de 3 cm
-    // au-dessus du bord-côte, qui la resserre (photo : le bas blouse, le pull n'est pas un panneau droit)
-    const largeur = (v: number) => D - 0.02 * Math.sin(Math.PI * borne(v / 0.8, 0, 1)) + 0.012 * lisse(0.65, 0.95, v);
-    /** Demi-épaisseur du corps à la largeur dz, à la hauteur relative v (0 en haut, 1 au bord-côte). */
-    const epais = (dz: number, v: number) => {
-      let b = EP * lisse(0, 0.14, v) * (1 + 0.2 * v) + 0.028 * col(dz) * (1 - lisse(0, 0.3, v));
-      b *= 1 + 0.45 * lisse(0.78, 1, v); // la maille blouse au-dessus du bord-côte
-      return b * (1 + 0.18 * crete(dz * 9 + g + v * 2) * v);
-    };
-    /** Plis verticaux qui s'ouvrent vers le bas, et deux plis en biais partis des bouts du cintre. */
-    const pli = (dz: number, v: number) => {
-      let r = (0.6 * crete(dz * 17 + g) + 0.4 * crete(dz * 29 + 2 * g)) * 0.01 * (0.4 + v) * lisse(0.04, 0.35, v);
-      for (const k of [-1, 1]) {
-        const d = dz - k * (0.19 - 0.24 * v);
-        r += 0.007 * Math.exp(-((d / 0.022) ** 2)) * lisse(0, 0.06, v) * (1 - lisse(0.3, 0.55, v));
-      }
-      return r;
-    };
-    /** Avancée du devant du corps (vers la chambre) : deux couches presque plates, bords arrondis. */
-    const devant = (dz: number, v: number) => epais(dz, v) * Math.pow(Math.max(0, 1 - (dz / largeur(v)) ** 2), 0.15) + pli(dz, v);
-    // Corps : tube aplati, le devant (−x, côté chambre) et le dos se rejoignent sur l'épaule ;
-    // l'encolure descend devant ; en bas, la maille se resserre sur le bord-côte
-    tubeParam(
-      penderie,
-      44,
-      30,
-      (u, v) => {
-        const th = u * Math.PI * 2;
-        const c = Math.cos(th);
-        const sn = Math.sin(th);
-        const serre = lisse(0.93, 1, v);
-        const dz = largeur(v) * (1 - 0.1 * serre) * c + 0.006 * Math.sin(v * 3 + g) * v;
-        const yh = epaule(dz);
-        let y = yh + v * (yBas + BORD + onde(dz) - yh);
-        if (sn > 0) y -= 0.04 * col(dz) * Math.sqrt(sn) * (1 - v);
-        const b = epais(dz, v) * (1 - 0.22 * serre);
-        const x = px - b * Math.sign(sn) * Math.pow(Math.abs(sn), 0.3) - pli(dz, v) + 0.008 * Math.sin(Math.PI * v) * Math.sin(g);
-        return [x, y, pz + dz];
-      },
-      pull,
-      (4.2 * D) / 0.13,
-      LONG / 0.13,
-    );
-    // Bord-côte : plus étroit, côtes plus serrées, bord du bas un peu roulé
-    // Tour 8 : côtes larges en relief (environ 1,3 cm, 88 côtes sur le tour), qui s'ouvrent un peu vers le bas
-    tubeParam(
-      penderie,
-      264,
-      5,
-      (u, v) => {
-        const th = u * Math.PI * 2;
-        const c = Math.cos(th);
-        const sn = Math.sin(th);
-        const dz = largeur(1) * 0.9 * (1 - 0.012 * v + 0.03 * v * v) * c + 0.006 * Math.sin(3 + g);
-        const y = yBas + onde(dz) + (1 - v) * BORD;
-        const cote = 0.5 + 0.5 * Math.cos(th * 88);
-        const b = EP * 0.95 * (1 + 0.25 * lisse(0.7, 1, v)) * (1 + 0.1 * crete(dz * 9 + g)) * (0.9 + 0.2 * cote);
-        return [px - b * Math.sign(sn) * Math.pow(Math.abs(sn), 0.3) - pli(dz, 1) * 0.8, y, pz + dz];
-      },
-      pull,
-      (3.8 * D) / 0.075,
-      BORD / 0.075,
-    );
-    // Manches : la couture du haut suit l'épaule, du bout du cintre jusqu'au-delà du corps ; elles
-    // pendent devant les côtés du corps, posées contre lui, se tassent au-dessus du poignet
-    const vCorps = (dz: number, y: number) => borne((epaule(dz) - y) / (epaule(dz) - (yBas + BORD + onde(dz))), 0, 1);
-    const appui = (cz: number, r: number, y: number) => {
-      let m = 0;
-      for (const k of [-0.85, -0.45, 0, 0.45, 0.85]) {
-        const dz = cz + k * r;
-        if (Math.abs(dz) >= D) continue;
-        m = Math.max(m, devant(dz, vCorps(dz, y)));
-      }
-      return m;
-    };
-    for (const cote of [-1, 1]) {
-      const gm = g + cote * 1.7;
-      const zi = cote * (D - 0.13);
-      const zo = cote * (D + 0.02);
-      const zH = (zi + zo) / 2;
-      const rH = Math.abs(zo - zi) / 2;
-      // D'aplomb : le milieu de la manche à 3 cm en dedans du bord du corps, son bord extérieur
-      // à environ 3 cm au-delà ; elle ne s'écarte pas en descendant
-      // Tour 8 : la manche côté cloison (−z) reste 6 mm plus en dedans (sinon elle touche la cloison)
-      const zP = cote * (D - (cote < 0 ? 0.036 : 0.03));
-      const LM = 0.72; // photo : les poignets touchent presque la boîte jaune
-      const yH = epaule(zH);
-      const yB = yH - LM;
-      // Tour 8 : la manche côté pull crème bombe de 1,4 cm vers l'extérieur à mi-longueur, puis le poignet
-      // revient vers le corps (le coude plie un peu) : la silhouette n'est plus un bord droit
-      const centreZ = (v: number) => zH + (zP - zH) * lisse(0, 0.3, v) + (cote > 0 ? 0.014 * Math.sin(Math.PI * v) * lisse(0.15, 0.4, v) : 0) - cote * 0.012 * v * v;
-      const largeurM = (v: number) => {
-        let r = rH + (0.064 - rH) * lisse(0, 0.22, v);
-        r *= (1 - 0.2 * lisse(0.3, 1, v)) * (1 - 0.18 * lisse(0.93, 1, v));
-        return r * (1 + 0.1 * crete(v * 26 + gm) * lisse(0.65, 0.93, v));
+    const modelePull = enPlace("pull");
+    if (modelePull) {
+      // Pull simulé dans Blender (tour 11), déjà à sa place : vrai tombé, manches qui pendent devant les bords du
+      // corps, côtes en biais en haut du devant. UV en mètres : la grosse maille fait 13 cm. Lumière de la
+      // penderie cuite en couleur de sommet, stockée divisée par 1,25.
+      tricotNoir.wrapS = tricotNoir.wrapT = THREE.RepeatWrapping;
+      tricotNoir.repeat.set(1 / 0.13, 1 / 0.13);
+      habiller(modelePull, { tricot: pull });
+      remonterCouleurCuite(modelePull, 1.25);
+      penderie.add(modelePull);
+    } else {
+      // Repli sans le fichier : pull dessiné
+      const D = 0.28; // demi-largeur du corps (large : la penderie ne fait que 71 cm)
+      const LONG = 0.72; // photo : le bas du corps arrive à mi-hauteur entre la tringle et la boîte jaune
+      const BORD = 0.06; // bord-côte du bas
+      const EP = 0.03; // demi-épaisseur du corps : deux couches de grosse maille
+      const g = 1.3;
+      const yBas = yBras(0) + 0.009 - LONG;
+      /** Haut du pull : posé sur les bras du cintre, puis l'épaule tombe au-delà de leur bout. */
+      const epaule = (dz: number) => {
+        const a = Math.abs(dz);
+        if (a <= 0.2) return yBras(dz) + 0.009;
+        const t = a - 0.2;
+        return yBras(0.2) + 0.009 - 0.9 * t - 6 * t * t;
       };
-      const epaisM = (v: number) => (0.0015 + 0.019 * lisse(0, 0.16, v)) * (1 + 0.35 * lisse(0.7, 0.93, v) * (0.6 + 0.4 * crete(v * 21 + 2 * gm))) * (1 - 0.15 * lisse(0.93, 1, v));
-      // Tour 8 : 4 mm de plus devant le corps, pour qu'on la distingue du corps (même noir)
-      const centreX = (v: number, cz: number, r: number, e: number) => px - appui(cz, r, yH + v * (yB - yH)) - e - 0.007 - 0.006 * Math.sin(v * 2.5 + gm) * v;
+      // Tour 8 : bas moins droit (le juge le voyait « coupé net »)
+      const onde = (dz: number) => 0.011 * Math.sin(dz * 11 + g) + 0.005 * Math.sin(dz * 27 + 2 * g);
+      const col = (dz: number) => Math.max(0, 1 - (dz / 0.1) ** 2);
+      // Tour 8 : les bords rentrent de 2 cm entre les épaules et la taille, puis la maille s'évase de 3 cm
+      // au-dessus du bord-côte, qui la resserre (photo : le bas blouse, le pull n'est pas un panneau droit)
+      const largeur = (v: number) => D - 0.02 * Math.sin(Math.PI * borne(v / 0.8, 0, 1)) + 0.012 * lisse(0.65, 0.95, v);
+      /** Demi-épaisseur du corps à la largeur dz, à la hauteur relative v (0 en haut, 1 au bord-côte). */
+      const epais = (dz: number, v: number) => {
+        let b = EP * lisse(0, 0.14, v) * (1 + 0.2 * v) + 0.028 * col(dz) * (1 - lisse(0, 0.3, v));
+        b *= 1 + 0.45 * lisse(0.78, 1, v); // la maille blouse au-dessus du bord-côte
+        return b * (1 + 0.18 * crete(dz * 9 + g + v * 2) * v);
+      };
+      /** Plis verticaux qui s'ouvrent vers le bas, et deux plis en biais partis des bouts du cintre. */
+      const pli = (dz: number, v: number) => {
+        let r = (0.6 * crete(dz * 17 + g) + 0.4 * crete(dz * 29 + 2 * g)) * 0.01 * (0.4 + v) * lisse(0.04, 0.35, v);
+        for (const k of [-1, 1]) {
+          const d = dz - k * (0.19 - 0.24 * v);
+          r += 0.007 * Math.exp(-((d / 0.022) ** 2)) * lisse(0, 0.06, v) * (1 - lisse(0.3, 0.55, v));
+        }
+        return r;
+      };
+      /** Avancée du devant du corps (vers la chambre) : deux couches presque plates, bords arrondis. */
+      const devant = (dz: number, v: number) => epais(dz, v) * Math.pow(Math.max(0, 1 - (dz / largeur(v)) ** 2), 0.15) + pli(dz, v);
+      // Corps : tube aplati, le devant (−x, côté chambre) et le dos se rejoignent sur l'épaule ;
+      // l'encolure descend devant ; en bas, la maille se resserre sur le bord-côte
       tubeParam(
         penderie,
-        16,
+        44,
         30,
         (u, v) => {
           const th = u * Math.PI * 2;
           const c = Math.cos(th);
           const sn = Math.sin(th);
-          const cz = centreZ(v);
-          const r = largeurM(v);
-          const e = epaisM(v);
-          const z = cz + r * c;
-          // En haut, la couture suit la pente de l'épaule ; plus bas, la manche pend d'aplomb
-          const y = yH + v * (yB - yH) + (epaule(z) + 0.004 - yH) * (1 - lisse(0, 0.35, v));
-          const x = centreX(v, cz, r, e) - e * Math.sign(sn) * Math.pow(Math.abs(sn), 0.5);
-          return [x, y, pz + z];
+          const serre = lisse(0.93, 1, v);
+          const dz = largeur(v) * (1 - 0.1 * serre) * c + 0.006 * Math.sin(v * 3 + g) * v;
+          const yh = epaule(dz);
+          let y = yh + v * (yBas + BORD + onde(dz) - yh);
+          if (sn > 0) y -= 0.04 * col(dz) * Math.sqrt(sn) * (1 - v);
+          const b = epais(dz, v) * (1 - 0.22 * serre);
+          const x = px - b * Math.sign(sn) * Math.pow(Math.abs(sn), 0.3) - pli(dz, v) + 0.008 * Math.sin(Math.PI * v) * Math.sin(g);
+          return [x, y, pz + dz];
         },
         pull,
-        (2.2 * 0.072) / 0.13,
-        LM / 0.13,
+        (4.2 * D) / 0.13,
+        LONG / 0.13,
       );
-      // Poignet en côtes serrées, 6 cm
-      const czB = centreZ(1);
-      const cxB = centreX(1, czB, largeurM(1), epaisM(1));
+      // Bord-côte : plus étroit, côtes plus serrées, bord du bas un peu roulé
+      // Tour 8 : côtes larges en relief (environ 1,3 cm, 88 côtes sur le tour), qui s'ouvrent un peu vers le bas
       tubeParam(
         penderie,
-        16,
+        264,
         5,
         (u, v) => {
           const th = u * Math.PI * 2;
+          const c = Math.cos(th);
           const sn = Math.sin(th);
-          const r = 0.047 * (1 - 0.03 * v);
-          const e = 0.016 * (1 + 0.25 * lisse(0.7, 1, v));
-          const z = czB - cote * 0.0015 * v + r * Math.cos(th);
-          return [cxB - e * Math.sign(sn) * Math.pow(Math.abs(sn), 0.5), yB - v * 0.06, pz + z];
+          const dz = largeur(1) * 0.9 * (1 - 0.012 * v + 0.03 * v * v) * c + 0.006 * Math.sin(3 + g);
+          const y = yBas + onde(dz) + (1 - v) * BORD;
+          const cote = 0.5 + 0.5 * Math.cos(th * 88);
+          const b = EP * 0.95 * (1 + 0.25 * lisse(0.7, 1, v)) * (1 + 0.1 * crete(dz * 9 + g)) * (0.9 + 0.2 * cote);
+          return [px - b * Math.sign(sn) * Math.pow(Math.abs(sn), 0.3) - pli(dz, 1) * 0.8, y, pz + dz];
         },
         pull,
-        (2.2 * 0.047) / 0.07,
-        0.06 / 0.07,
+        (3.8 * D) / 0.075,
+        BORD / 0.075,
+      );
+      // Manches : la couture du haut suit l'épaule, du bout du cintre jusqu'au-delà du corps ; elles
+      // pendent devant les côtés du corps, posées contre lui, se tassent au-dessus du poignet
+      const vCorps = (dz: number, y: number) => borne((epaule(dz) - y) / (epaule(dz) - (yBas + BORD + onde(dz))), 0, 1);
+      const appui = (cz: number, r: number, y: number) => {
+        let m = 0;
+        for (const k of [-0.85, -0.45, 0, 0.45, 0.85]) {
+          const dz = cz + k * r;
+          if (Math.abs(dz) >= D) continue;
+          m = Math.max(m, devant(dz, vCorps(dz, y)));
+        }
+        return m;
+      };
+      for (const cote of [-1, 1]) {
+        const gm = g + cote * 1.7;
+        const zi = cote * (D - 0.13);
+        const zo = cote * (D + 0.02);
+        const zH = (zi + zo) / 2;
+        const rH = Math.abs(zo - zi) / 2;
+        // D'aplomb : le milieu de la manche à 3 cm en dedans du bord du corps, son bord extérieur
+        // à environ 3 cm au-delà ; elle ne s'écarte pas en descendant
+        // Tour 8 : la manche côté cloison (−z) reste 6 mm plus en dedans (sinon elle touche la cloison)
+        const zP = cote * (D - (cote < 0 ? 0.036 : 0.03));
+        const LM = 0.72; // photo : les poignets touchent presque la boîte jaune
+        const yH = epaule(zH);
+        const yB = yH - LM;
+        // Tour 8 : la manche côté pull crème bombe de 1,4 cm vers l'extérieur à mi-longueur, puis le poignet
+        // revient vers le corps (le coude plie un peu) : la silhouette n'est plus un bord droit
+        const centreZ = (v: number) => zH + (zP - zH) * lisse(0, 0.3, v) + (cote > 0 ? 0.014 * Math.sin(Math.PI * v) * lisse(0.15, 0.4, v) : 0) - cote * 0.012 * v * v;
+        const largeurM = (v: number) => {
+          let r = rH + (0.064 - rH) * lisse(0, 0.22, v);
+          r *= (1 - 0.2 * lisse(0.3, 1, v)) * (1 - 0.18 * lisse(0.93, 1, v));
+          return r * (1 + 0.1 * crete(v * 26 + gm) * lisse(0.65, 0.93, v));
+        };
+        const epaisM = (v: number) => (0.0015 + 0.019 * lisse(0, 0.16, v)) * (1 + 0.35 * lisse(0.7, 0.93, v) * (0.6 + 0.4 * crete(v * 21 + 2 * gm))) * (1 - 0.15 * lisse(0.93, 1, v));
+        // Tour 8 : 4 mm de plus devant le corps, pour qu'on la distingue du corps (même noir)
+        const centreX = (v: number, cz: number, r: number, e: number) => px - appui(cz, r, yH + v * (yB - yH)) - e - 0.007 - 0.006 * Math.sin(v * 2.5 + gm) * v;
+        tubeParam(
+          penderie,
+          16,
+          30,
+          (u, v) => {
+            const th = u * Math.PI * 2;
+            const c = Math.cos(th);
+            const sn = Math.sin(th);
+            const cz = centreZ(v);
+            const r = largeurM(v);
+            const e = epaisM(v);
+            const z = cz + r * c;
+            // En haut, la couture suit la pente de l'épaule ; plus bas, la manche pend d'aplomb
+            const y = yH + v * (yB - yH) + (epaule(z) + 0.004 - yH) * (1 - lisse(0, 0.35, v));
+            const x = centreX(v, cz, r, e) - e * Math.sign(sn) * Math.pow(Math.abs(sn), 0.5);
+            return [x, y, pz + z];
+          },
+          pull,
+          (2.2 * 0.072) / 0.13,
+          LM / 0.13,
+        );
+        // Poignet en côtes serrées, 6 cm
+        const czB = centreZ(1);
+        const cxB = centreX(1, czB, largeurM(1), epaisM(1));
+        tubeParam(
+          penderie,
+          16,
+          5,
+          (u, v) => {
+            const th = u * Math.PI * 2;
+            const sn = Math.sin(th);
+            const r = 0.047 * (1 - 0.03 * v);
+            const e = 0.016 * (1 + 0.25 * lisse(0.7, 1, v));
+            const z = czB - cote * 0.0015 * v + r * Math.cos(th);
+            return [cxB - e * Math.sign(sn) * Math.pow(Math.abs(sn), 0.5), yB - v * 0.06, pz + z];
+          },
+          pull,
+          (2.2 * 0.047) / 0.07,
+          0.06 / 0.07,
+        );
+      }
+      // Col rond roulé : un ruban de côtes qui suit l'encolure (plus basse devant), son bord bas
+      // rentré dans le corps
+      const tour = (ph: number): Trio => {
+        const dz = 0.1 * Math.cos(ph);
+        const sn = Math.sin(ph);
+        const prof = 0.028 * col(dz * 0.97) + 0.007;
+        const y = epaule(dz) + 0.004 - (sn > 0 ? 0.04 * col(dz) * Math.sqrt(sn) : 0);
+        return [px - prof * Math.sign(sn) * Math.pow(Math.abs(sn), 0.6), y, pz + dz];
+      };
+      tubeParam(
+        penderie,
+        48,
+        6,
+        (u, v) => {
+          const ph = u * Math.PI * 2;
+          const [x, y, z] = tour(ph);
+          const a = tour(ph - 0.01);
+          const b = tour(ph + 0.01);
+          let nx = b[2] - a[2];
+          let nz = -(b[0] - a[0]);
+          const n = Math.hypot(nx, nz) || 1;
+          nx /= n;
+          nz /= n;
+          if (nx * (x - px) + nz * (z - pz) < 0) {
+            nx = -nx;
+            nz = -nz;
+          }
+          const al = -Math.PI / 2 + v * Math.PI;
+          const r = 0.0065 * Math.cos(al) - (al < 0 ? 0.004 * -Math.sin(al) : 0);
+          return [x + nx * r, y + 0.012 * Math.sin(al), z + nz * r];
+        },
+        pull,
+        0.42 / 0.07,
+        0.03 / 0.07,
       );
     }
-    // Col rond roulé : un ruban de côtes qui suit l'encolure (plus basse devant), son bord bas
-    // rentré dans le corps
-    const tour = (ph: number): Trio => {
-      const dz = 0.1 * Math.cos(ph);
-      const sn = Math.sin(ph);
-      const prof = 0.028 * col(dz * 0.97) + 0.007;
-      const y = epaule(dz) + 0.004 - (sn > 0 ? 0.04 * col(dz) * Math.sqrt(sn) : 0);
-      return [px - prof * Math.sign(sn) * Math.pow(Math.abs(sn), 0.6), y, pz + dz];
-    };
-    tubeParam(
-      penderie,
-      48,
-      6,
-      (u, v) => {
-        const ph = u * Math.PI * 2;
-        const [x, y, z] = tour(ph);
-        const a = tour(ph - 0.01);
-        const b = tour(ph + 0.01);
-        let nx = b[2] - a[2];
-        let nz = -(b[0] - a[0]);
-        const n = Math.hypot(nx, nz) || 1;
-        nx /= n;
-        nz /= n;
-        if (nx * (x - px) + nz * (z - pz) < 0) {
-          nx = -nx;
-          nz = -nz;
-        }
-        const al = -Math.PI / 2 + v * Math.PI;
-        const r = 0.0065 * Math.cos(al) - (al < 0 ? 0.004 * -Math.sin(al) : 0);
-        return [x + nx * r, y + 0.012 * Math.sin(al), z + nz * r];
-      },
-      pull,
-      0.42 / 0.07,
-      0.03 / 0.07,
-    );
   }
 
   // ——— Lit : cadre blanc, tête et pied arrondis côté chambre, deux tiroirs dessous ———

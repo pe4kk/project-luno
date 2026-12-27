@@ -598,3 +598,38 @@ export function scannee(nom: Matiere, repetition: [number, number], couleur = fa
   t.needsUpdate = true;
   return t;
 }
+
+/**
+ * Reflet local corrigé de la parallaxe (« box projection ») : la vue de la caméra cube (`refletLocal`)
+ * est prise pour celle des parois d'une boîte (la pièce) ; chaque point du plateau vise le point de paroi
+ * qu'il voit vraiment au lieu de la direction brute. Le pied des boîtes et la fenêtre se reflètent alors
+ * à leur place sur tout le dessus, et pas seulement près du point de prise de vue. Un seul rendu du cube
+ * au chargement : rien de plus par image qu'un petit calcul dans le shader.
+ */
+export function refletEnBoite(m: THREE.MeshPhysicalMaterial, centre: Trio, min: Trio, max: Trio) {
+  const avant = "reflectVec = transformDirectionByInverseViewMatrix( reflectVec, viewMatrix );";
+  if (!THREE.ShaderChunk.envmap_physical_pars_fragment.includes(avant)) return;
+  m.onBeforeCompile = (shader) => {
+    shader.uniforms.bpMin = { value: new THREE.Vector3(...min) };
+    shader.uniforms.bpMax = { value: new THREE.Vector3(...max) };
+    shader.uniforms.bpCentre = { value: new THREE.Vector3(...centre) };
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nvarying vec3 vBPMonde;")
+      .replace("#include <project_vertex>", "#include <project_vertex>\nvBPMonde = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;");
+    const morceau = THREE.ShaderChunk.envmap_physical_pars_fragment.replace(avant, avant + "\nreflectVec = enBoite( reflectVec );");
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <envmap_physical_pars_fragment>",
+      `varying vec3 vBPMonde;
+uniform vec3 bpMin;
+uniform vec3 bpMax;
+uniform vec3 bpCentre;
+vec3 enBoite( vec3 v ) {
+  vec3 r = max( ( bpMax - vBPMonde ) / v, ( bpMin - vBPMonde ) / v );
+  float t = min( min( r.x, r.y ), r.z );
+  return normalize( vBPMonde + v * t - bpCentre );
+}
+${morceau}`,
+    );
+  };
+  m.customProgramCacheKey = () => "reflet-en-boite";
+}

@@ -7,7 +7,7 @@ import { enPlace } from "./modeles";
 
 /** Latex des super bandes : satiné, un peu de vernis (vp_elast). */
 function latex(couleur: THREE.ColorRepresentation) {
-  return new THREE.MeshPhysicalMaterial({ color: couleur, roughness: 0.4, clearcoat: 0.35, clearcoatRoughness: 0.35 });
+  return new THREE.MeshPhysicalMaterial({ color: couleur, roughness: 0.5, clearcoat: 0.25, clearcoatRoughness: 0.35 });
 }
 
 export function poserElastiques(scene: THREE.Object3D) {
@@ -32,6 +32,8 @@ export function poserElastiques(scene: THREE.Object3D) {
       if (!m.isMesh) return;
       const nom = (m.material as THREE.Material).name;
       if (matieres[nom]) m.material = matieres[nom];
+      // Ombre de contact entre les bandes cuite dans Blender (tour 11), seulement si l'attribut existe
+      if (m.geometry.attributes.color) (m.material as THREE.MeshStandardMaterial).vertexColors = true;
       m.castShadow = m.receiveShadow = true;
       m.userData.garder = true;
     });

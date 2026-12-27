@@ -21,6 +21,7 @@ import {
   objet,
   pave,
   rectArrondi,
+  scannee,
   texture,
   tissu,
   tube,
@@ -1543,8 +1544,10 @@ export function construireBureau(scene: THREE.Scene) {
     // Couleur pas uniforme : le poil couché par endroits paraît plus clair et rosé, ailleurs plus sombre
     // (suédine usée), et un semis de fibres claires.
     // Tirée une seule fois sur toute la trousse (pas de répétition : on voyait 4 colonnes de taches)
+    // (fond gris moyen au tour 11, couleur du matériau relevée d'autant : sur un fond blanc, les plaques
+    // claires ne pouvaient pas éclaircir, et l'écart-type restait à 3 contre 40 sur pc_caisse)
     const nuances = texture(512, 512, (g, W, H) => {
-      g.fillStyle = "#ffffff";
+      g.fillStyle = "#c8c8c8";
       g.fillRect(0, 0, W, H);
       for (let k = 0; k < 70; k++) {
         const x = alea() * W;
@@ -1573,7 +1576,19 @@ export function construireBureau(scene: THREE.Scene) {
     nuances.repeat.set(1 / 9, 1 / 13.5);
     // Rouge mesuré sur pc_caisse : (141, 39, 49) à (163, 44, 55) sur la face éclairée. L'albédo est plus
     // clair et moins saturé que la mesure : le rendu (tone mapping neutre) écrase le vert et le bleu.
-    const feutrine = tissu("#b6524f", { map: nuances, roughness: 1, sheen: 0.7, sheenRoughness: 0.4, sheenColor: new THREE.Color("#c04848"), bumpMap: fibres, bumpScale: 1.5 });
+    // Tour 11 : relief du velours scanné des rideaux (poil écrasé par plaques, qui accroche la lumière
+    // inégalement), à la place des fibres dessinées quand il est chargé ; reflet du poil plus fort (0,85)
+    const veloursTrousse = scannee("velours-normale", [0.6, 0.6]);
+    const feutrine = tissu("#b6524f", {
+      map: nuances,
+      roughness: 1,
+      sheen: 0.85,
+      sheenRoughness: 0.38,
+      sheenColor: new THREE.Color("#c85050"),
+      ...(veloursTrousse ? { normalMap: veloursTrousse, normalScale: new THREE.Vector2(2.5, 2.5) } : { bumpMap: fibres, bumpScale: 1.5 }),
+    });
+    // 1 / 0,578 : le gris #c8c8c8 de la carte vaut 0,578 en linéaire
+    feutrine.color.multiplyScalar(1.73);
     const interieur = tissu("#1f0c0f", { roughness: 1, sheen: 0.3 });
     const Lb = 0.196; // longueur au ras du bureau (le dos est presque aussi long : bouts verticaux)
     const A0 = 0.039; // demi-largeur en bas
@@ -2882,10 +2897,40 @@ export function construireBureau(scene: THREE.Scene) {
       // Coque d'un seul tenant (8 mm, bord en demi-tube, taille de 29 cm), pieds en hêtre tronconiques
       // écartés de 21°, platines et entretoise sous l'assise : déjà à sa place dans la pièce. Le bord et
       // les pieds ont des UV en mètres : pas de texture d'assise sur eux.
+      // Tour 11 (juges A et B) : coque crème, pas grise (polypropylène blanc cassé sur depuis_lit et c1)
+      for (const m of [coqueMat, dosMat]) m.color.setRGB(1.04, 1.0, 0.93);
       const bord = coqueMat.clone();
       bord.map = null;
       bord.emissiveMap = null;
-      const matieres: Record<string, THREE.Material> = { dessus: coqueMat, dessous: dosMat, bord, pieds: hetre, metal: fer };
+      // Filet clair sur le bord du dossier (c1) : vernis net
+      bord.clearcoat = 0.5;
+      bord.clearcoatRoughness = 0.08;
+      // Pieds en hêtre veiné, plus foncés : 0,3 à 0,56 du dos sur les photos, 0,8 avec le beige uni (tour 10).
+      // UV en mètres : u fait le tour du pied (9 cm environ), v suit sa longueur ; veines dans la longueur.
+      let germeV = 4242;
+      const hasardV = () => (germeV = (germeV * 9301 + 49297) % 233280) / 233280;
+      const veinage = texture(128, 256, (g2, l, h) => {
+        g2.fillStyle = "#a88a64";
+        g2.fillRect(0, 0, l, h);
+        for (let x = 0; x < l; x++) {
+          const v = hasardV() * 2 - 1;
+          g2.fillStyle = v > 0 ? `rgba(196,168,128,${v * 0.22})` : `rgba(110,84,52,${-v * 0.26})`;
+          g2.fillRect(x, 0, 1, h);
+        }
+        // Quelques veines plus marquées, à peine ondulées
+        for (let k = 0; k < 6; k++) {
+          const x0 = hasardV() * l;
+          g2.strokeStyle = `rgba(100,74,44,${0.25 + hasardV() * 0.2})`;
+          g2.lineWidth = 1 + hasardV();
+          g2.beginPath();
+          for (let y = 0; y <= h; y += 16) g2.lineTo(x0 + Math.sin(y / 40 + k) * 2.5, y);
+          g2.stroke();
+        }
+      });
+      veinage.wrapS = veinage.wrapT = THREE.RepeatWrapping;
+      veinage.repeat.set(11, 2);
+      const hetreVeine = mat("#ffffff", { map: veinage, roughness: 0.5 });
+      const matieres: Record<string, THREE.Material> = { dessus: coqueMat, dessous: dosMat, bord, pieds: hetreVeine, metal: fer };
       modeleChaise.traverse((x) => {
         const m = x as THREE.Mesh;
         if (!m.isMesh) return;
