@@ -811,7 +811,12 @@ fiches de révision ; le slider règle la longueur de la fiche.
     visite, détails ×1 / ×2 / ×4 (`reglerDetail()` : `fusionner()` refait avec plus de segments les formes de Three.js
     restées intactes ; 561 k triangles en ×1, 852 k en ×2), « Mesurer (10 s) » (tour sur soi-même en plein écran : images
     par seconde, part d'images de plus de 1/30 s, pire image ; gardé dans `luno-palais-mesures`), compteur d'images par
-    seconde. Choix gardé dans `luno-palais-detail`. Attendre ses chiffres avant de changer le détail par défaut. Démarrage
+    seconde. Choix gardé dans `luno-palais-detail`. **Mesuré sur son iPhone le 2026-12-27** : ×2 (971 k triangles) 58 images/s, ×4
+    (2,2 M) 59 images/s, 0 % d'images lentes, pire image 37 ms : la carte graphique n'est pas la limite. Mais ×1, ×2 et ×4
+    sont identiques à l'œil (les formes de Three.js sont déjà lisses) et coûtent 48, 78 et 191 Mo de géométrie
+    (`__palais.geometrie()`), chargement +4 % et +9 % : défaut gardé à ×1. On peut donc monter le budget des modèles
+    (moins de simplification, textures de 1024 au lieu de 512, tissus de Blender plus denses) ; les vraies limites sont la
+    mémoire (textures surtout) et le temps de chargement. Démarrage
     (`preparer()` de `Visite3D.tsx`) : état final de la lumière posé avant de compiler (sinon chaque matériau était compilé
     deux fois), programmes compilés pour l'écran puis pour les rendus en texture et textures envoyées par tranches de 40 ms
     (« Préparation de ta chambre · N % ») ; 139 programmes ; sur téléphone, textures de 2048 px et cartes de relief divisées

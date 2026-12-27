@@ -929,6 +929,22 @@ export function Visite3D() {
           demander();
         },
         infos: () => rendu.info.render,
+        /** Triangles de la scène et mémoire des géométries (Mo), pour le test de fluidité. */
+        geometrie: () => {
+          let triangles = 0;
+          let octets = 0;
+          const vues = new Set<THREE.BufferGeometry>();
+          scene.traverse((o) => {
+            const g = (o as THREE.Mesh).isMesh ? (o as THREE.Mesh).geometry : null;
+            if (!g) return;
+            triangles += (g.index ? g.index.count : g.attributes.position.count) / 3;
+            if (vues.has(g)) return;
+            vues.add(g);
+            for (const a of Object.values(g.attributes)) octets += (a as THREE.BufferAttribute).array.byteLength;
+            if (g.index) octets += g.index.array.byteLength;
+          });
+          return { triangles: Math.round(triangles), mo: Math.round(octets / 1e6) };
+        },
         /** Ce qui est sous un point de l'image (x, y de 0 à 1) : maillage, objet, matériau, point touché. */
         quoi: (x: number, y: number) => {
           const r = new THREE.Raycaster();
