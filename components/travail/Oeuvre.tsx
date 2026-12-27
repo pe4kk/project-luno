@@ -1226,7 +1226,7 @@ function Quiz({ ctx }: { ctx: Ctx }) {
           {PAR_MANCHE} questions en QCM, comme à l&apos;éval : qui habite où, qui est parent de qui, qui a dit quoi, de qui
           parle-t-on. Une question ratée revient plus loin.
         </p>
-        <div className="mt-4 grid gap-2">
+        <div className="mt-4 grid grid-cols-1 gap-2">
           {(
             [
               [1, "L’essentiel", "Les personnages indispensables"],
@@ -1338,7 +1338,7 @@ function Quiz({ ctx }: { ctx: Ctx }) {
       <div className="rounded-[18px] border border-line bg-surface p-5 shadow-card sm:p-6">
         <p className="surtitre text-accent">{q.consigne}</p>
         <p className={`mt-2 leading-snug ${q.type === "citation" ? "font-display text-[20px] italic" : "text-[17px] font-medium"}`}>{q.question}</p>
-        <div className="mt-4 grid gap-2">
+        <div className="mt-4 grid grid-cols-1 gap-2">
           {q.choix.map((c, k) => {
             const etat = !repondu ? "" : k === q.bonne ? "juste" : k === choisi ? "faux" : "neutre";
             return (

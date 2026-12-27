@@ -142,7 +142,7 @@ function TaSemaine({ plan }: { plan: PlanSemaine }) {
                     <span className="ml-1 text-accent group-open:hidden">· voir le détail</span>
                   </p>
                 </summary>
-                <div className="mt-2 grid gap-2">
+                <div className="mt-2 grid grid-cols-1 gap-2">
                   {parEval(date).map(({ d, etapes }) => (
                     <Link key={d.id} href={`/preparer?d=${encodeURIComponent(d.id)}`} className="block rounded-xl bg-bg/60 px-3 py-2">
                       <span className="block text-[13px] font-semibold">{nomEval(d)}</span>

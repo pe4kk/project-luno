@@ -584,7 +584,7 @@ function TexteNote({ texte, couleur }: { texte: string; couleur: string }) {
       {blocs
         .filter((b) => b.titre || b.lignes.length)
         .map((b, i, visibles) => (
-          <section key={i} className="grid gap-2.5">
+          <section key={i} className="grid grid-cols-1 gap-2.5">
             {b.titre && (
               <h3 className="flex items-center gap-3 font-display text-[19px] leading-tight" style={{ color: foncee }}>
                 <span

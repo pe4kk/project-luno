@@ -127,12 +127,12 @@ function Ligne({ e, connue }: { e: ElementDecouverte & { jour: string }; connue:
         </span>
       </button>
       {ouvert && (
-        <div className="grid gap-2 px-4 pb-4 text-[14.5px] leading-relaxed sm:pl-[78px]">
+        <div className="grid grid-cols-1 gap-2 px-4 pb-4 text-[14.5px] leading-relaxed sm:pl-[78px]">
           {e.type === "oeuvre" && e.image && <ImageHistorique image={e.image} titre={e.titre} />}
           {e.type === "oeuvre" ? (
             <>
               {e.extrait && <blockquote className="border-l-[3px] border-accent pl-3 italic">{formule(e.extrait)}</blockquote>}
-              <ul className="grid gap-1">
+              <ul className="grid grid-cols-1 gap-1">
                 {e.points.map((p, i) => (
                   <li key={i}>› {formule(p)}</li>
                 ))}

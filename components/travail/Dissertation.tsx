@@ -515,7 +515,7 @@ function QuizCitations({ diss }: { diss: Dissertation }) {
         <p className="surtitre text-accent">De quel poème ?</p>
         <p className="mt-2 font-display text-[19px] italic leading-snug">{c.citation}</p>
         <Origine citation={c.citation} />
-        <div className="mt-4 grid gap-2">
+        <div className="mt-4 grid grid-cols-1 gap-2">
           {options.map((p) => {
             const etat = !repondu ? "" : p === c.poeme ? "juste" : p === choix ? "faux" : "neutre";
             return (

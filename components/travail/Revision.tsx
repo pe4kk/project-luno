@@ -463,7 +463,7 @@ export function Revision({
           </button>
           <div className="repli" data-ouvert={contexteOuvert}>
             <div>
-              <ul className="grid gap-1.5 px-3.5 pb-3 text-[14px] leading-relaxed">
+              <ul className="grid grid-cols-1 gap-1.5 px-3.5 pb-3 text-[14px] leading-relaxed">
                 {contexte.points.map((t) => (
                   <li key={t} className="flex gap-2">
                     <span className="mt-[9px] size-1.5 shrink-0 rounded-full bg-accent" />

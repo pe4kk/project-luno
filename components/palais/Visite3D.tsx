@@ -1562,7 +1562,7 @@ export function Visite3D() {
   const bas = pleinEcran ? "bottom-[max(0.75rem,env(safe-area-inset-bottom))]" : "bottom-3";
 
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       <div
         ref={cadre}
         className={
@@ -1805,26 +1805,26 @@ export function Visite3D() {
         )}
         {mesures.length > 0 && (
           <div className="mt-3 overflow-x-auto" data-defile>
-            <table className="w-full min-w-[420px] text-left text-[12.5px] tabular-nums">
+            <table className="w-full text-left text-[12px] sm:text-[12.5px] tabular-nums">
               <thead className="text-muted">
                 <tr>
-                  <th className="py-1 pr-3 font-medium">Détails</th>
-                  <th className="py-1 pr-3 font-medium">Triangles</th>
-                  <th className="py-1 pr-3 font-medium">Images/s</th>
-                  <th className="py-1 pr-3 font-medium">Lentes</th>
-                  <th className="py-1 pr-3 font-medium">Pire image</th>
-                  <th className="py-1 font-medium">Le</th>
+                  <th className="py-1 pr-2 sm:pr-3 font-medium">Détails</th>
+                  <th className="py-1 pr-2 sm:pr-3 font-medium">Triangles</th>
+                  <th className="py-1 pr-2 sm:pr-3 font-medium">Images/s</th>
+                  <th className="py-1 pr-2 sm:pr-3 font-medium">Lentes</th>
+                  <th className="py-1 pr-2 sm:pr-3 font-medium">Pire image</th>
+                  <th className="hidden py-1 font-medium sm:table-cell">Le</th>
                 </tr>
               </thead>
               <tbody>
                 {mesures.map((m, i) => (
                   <tr key={i} className="border-t border-line">
-                    <td className="py-1 pr-3 font-semibold">×{m.detail}</td>
-                    <td className="py-1 pr-3">{milliers(m.triangles)}</td>
-                    <td className={`py-1 pr-3 font-semibold ${m.images >= 50 ? "text-ink" : m.images >= 30 ? "text-accent" : "text-[color:var(--danger,#b5573d)]"}`}>{m.images}</td>
-                    <td className="py-1 pr-3">{m.lentes} %</td>
-                    <td className="py-1 pr-3">{m.pire} ms</td>
-                    <td className="py-1 text-muted">{m.le}</td>
+                    <td className="py-1 pr-2 sm:pr-3 font-semibold">×{m.detail}</td>
+                    <td className="py-1 pr-2 sm:pr-3">{milliers(m.triangles)}</td>
+                    <td className={`py-1 pr-2 sm:pr-3 font-semibold ${m.images >= 50 ? "text-ink" : m.images >= 30 ? "text-accent" : "text-[color:var(--danger,#b5573d)]"}`}>{m.images}</td>
+                    <td className="py-1 pr-2 sm:pr-3">{m.lentes} %</td>
+                    <td className="py-1 pr-2 sm:pr-3">{m.pire} ms</td>
+                    <td className="hidden py-1 text-muted sm:table-cell">{m.le}</td>
                   </tr>
                 ))}
               </tbody>

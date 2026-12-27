@@ -236,7 +236,7 @@ function Calendrier({ parJour }: { parJour: Map<string, number> }) {
         {/* Colonnes élastiques : les 18 semaines tiennent même à 320 px. */}
         <div className="grid max-w-[340px] gap-[3px]" style={{ gridTemplateColumns: `repeat(${semaines}, minmax(0, 1fr))` }} role="img" aria-label={`${pluriel(total, "révision")} sur ${pluriel(jours, "jour")} ces 18 dernières semaines`}>
           {colonnes.map((col, i) => (
-            <div key={i} className="grid gap-[3px]">
+            <div key={i} className="grid grid-cols-1 gap-[3px]">
               {col.map(({ d, n, futur }) => (
                 <span
                   key={d}
@@ -326,7 +326,7 @@ function Repartition({ etat }: { etat: { nouvelles: number; enCours: number; sol
       <div className="flex h-3 gap-[2px] overflow-hidden rounded-full" role="img" aria-label={lignes.map((l) => `${l.label} : ${l.n}`).join(", ")}>
         {lignes.map((l) => l.n > 0 && <span key={l.label} style={{ flex: l.n, background: l.fond }} />)}
       </div>
-      <ul className="grid gap-1.5">
+      <ul className="grid grid-cols-1 gap-1.5">
         {lignes.map((l) => (
           <li key={l.label} className="flex items-center gap-2.5 text-[14px]">
             <span className="size-3 shrink-0 rounded-[3px]" style={{ background: l.fond }} />

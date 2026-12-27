@@ -975,7 +975,9 @@ fiches de révision ; le slider règle la longueur de la fiche.
     obstacles ; vue imposée de la fenêtre, de face à hauteur d'yeux. Consignes selon l'appareil (`pointer-coarse` : glisse,
     pince, touche ; sinon molette et clique) ; pendant la préparation, ni consigne ni bouton de mode, seulement la barre
     de progression. Parcours en trois côtés (`ZONES` : bibliothèque, fenêtre, lit) ; « Test de fluidité » replié sous le
-    parcours, la durée du dernier chargement dans son titre. À faire : accrocher une notion à chaque objet, les autres pièces.
+    parcours, la durée du dernier chargement dans son titre. **Une grille qui contient un tableau ou une rangée
+    qui défile porte `grid-cols-1`** (2026-12-27, capture : le tableau des mesures élargissait toute la page) : sans colonnes
+    données, la grille prend la largeur du contenu. Tester les panneaux dépliés avec des données dedans. À faire : accrocher une notion à chaque objet, les autres pièces.
   - `ZoneAction` (`components/ui.tsx`) : entoure le bouton principal d'un écran ; s'il
     apparaît sous la barre du bas, la page défile pour le montrer. À utiliser pour tout
     nouveau bouton d'action qui apparaît après une réponse.

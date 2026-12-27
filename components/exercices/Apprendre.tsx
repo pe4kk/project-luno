@@ -163,7 +163,7 @@ export function ModeApprendre({
           <Carte className="h-fit lg:sticky lg:top-24">
             <p className="text-[17px] font-semibold">Où tu en es</p>
             <Jauge r={r} grande />
-            <ul className="mt-3 grid gap-1.5 text-[13.5px]">
+            <ul className="mt-3 grid grid-cols-1 gap-1.5 text-[13.5px]">
               <Ligne couleur="var(--ok)" label="Maîtrisées" n={r.maitrisees} />
               <Ligne couleur="var(--copper)" label="À écrire de tête" n={r.aEcrire} />
               <Ligne couleur="var(--blush)" label="À compléter" n={r.aCompleter} />
@@ -218,7 +218,7 @@ export function ModeApprendre({
           {maitrisees.length > 0 && (
             <div className="mt-4">
               <p className="text-[13.5px] font-semibold text-ok">Maîtrisées</p>
-              <ul className="mt-1 grid gap-1 text-[14px]">
+              <ul className="mt-1 grid grid-cols-1 gap-1 text-[14px]">
                 {maitrisees.map((x) => (
                   <li key={x.carteId} className="flex gap-2">
                     <Check size={15} className="mt-[3px] shrink-0 text-ok" />
@@ -231,7 +231,7 @@ export function ModeApprendre({
           {aRevoir.length > 0 && (
             <div className="mt-4">
               <p className="text-[13.5px] font-semibold text-bad">Pas encore</p>
-              <ul className="mt-1 grid gap-1 text-[14px]">
+              <ul className="mt-1 grid grid-cols-1 gap-1 text-[14px]">
                 {aRevoir.map((x) => (
                   <li key={x.carteId} className="flex gap-2">
                     <X size={15} className="mt-[3px] shrink-0 text-bad" />
@@ -511,7 +511,7 @@ function Question({
       )}
 
       {q.palier === 1 && q.choix && (
-        <div className="mt-4 grid gap-2" role="radiogroup" aria-label="Propositions">
+        <div className="mt-4 grid grid-cols-1 gap-2" role="radiogroup" aria-label="Propositions">
           {q.choix.map((c, i) => {
             const bon = c === (q.inverse ? carte.recto : carte.verso);
             const montre = verdict !== null;
@@ -589,7 +589,7 @@ function Question({
             })}
           </p>
           {verdict === null && aTrancher && (
-            <ZoneAction cle="trancher" className="mt-3 grid gap-2">
+            <ZoneAction cle="trancher" className="mt-3 grid grid-cols-1 gap-2">
               <p className="text-[13.5px] text-muted">
                 Tu as écrit :{" "}
                 {mots
@@ -627,7 +627,7 @@ function Question({
             </div>
           )}
           {verdict === null && choixExclus && (
-            <ZoneAction cle="exclus" className="mt-3 grid gap-2.5 rounded-xl border border-line p-3.5">
+            <ZoneAction cle="exclus" className="mt-3 grid grid-cols-1 gap-2.5 rounded-xl border border-line p-3.5">
               <p className="text-[13.5px] font-semibold">Touche les mots qui ne sont pas pertinents à apprendre :</p>
               <div className="flex flex-wrap gap-2">
                 {q.trous.map((t, i) => {
@@ -714,7 +714,7 @@ function Question({
             </>
           ) : (
             resultat && (
-              <div className="grid gap-3">
+              <div className="grid grid-cols-1 gap-3">
                 <div className="rounded-xl border border-line p-3.5">
                   <p className="surtitre">Ta réponse</p>
                   <p className="mt-1 whitespace-pre-line text-[14.5px]">{formule(scientifique ? versNotation(saisie) : saisie)}</p>
@@ -776,7 +776,7 @@ function Question({
                       </p>
                     )
                   ) : (
-                    <div className="grid gap-1 text-[13.5px] text-muted">
+                    <div className="grid grid-cols-1 gap-1 text-[13.5px] text-muted">
                       <p>Mots clés retrouvés : {resultat.presents.size} / {resultat.cles.length}</p>
                       {/* Les idées oubliées en entier plutôt qu'une liste de mots (« tend », « assimiler »
                           seuls ne disent rien ; « il tend à assimiler sa volonté à la loi », si). */}
@@ -788,7 +788,7 @@ function Question({
                     </div>
                   ))}
                 {resultat.contresens.length > 0 && (
-                  <div className="grid gap-1 rounded-xl border border-bad/40 p-3 text-[13.5px]" role="alert">
+                  <div className="grid grid-cols-1 gap-1 rounded-xl border border-bad/40 p-3 text-[13.5px]" role="alert">
                     {resultat.contresens.map((c) => (
                       <p key={c.ecrit}>
                         <span className="font-semibold text-bad">Contresens :</span> tu as écrit « {c.ecrit} », le

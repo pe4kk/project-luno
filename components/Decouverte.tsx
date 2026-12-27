@@ -97,7 +97,7 @@ function OngletsDecouverte({ d }: { d: ReturnType<typeof decouvertes>[number] })
     () => ONGLETS.find(([k]) => !connues.includes(d[k].id))?.[0] ?? "fait",
   );
   return (
-    <div className="grid gap-2.5">
+    <div className="grid grid-cols-1 gap-2.5">
       <div role="tablist" aria-label="La découverte du jour" className="flex gap-1.5">
         {ONGLETS.map(([k, nom]) => (
           <button
@@ -148,7 +148,7 @@ function Cadre({
 
   if (connue)
     return (
-      <article className="grid gap-2 rounded-[18px] border border-line bg-surface p-5 text-[14px] shadow-card">
+      <article className="grid grid-cols-1 gap-2 rounded-[18px] border border-line bg-surface p-5 text-[14px] shadow-card">
         <p className="flex items-start gap-2">
           <Check size={16} className="mt-0.5 shrink-0 text-ok" />
           <span>
@@ -242,7 +242,7 @@ function CarteOeuvre({ oeuvre }: { oeuvre: OeuvreDuJour }) {
   const image = oeuvre.image && (img.src || img.attente) ? oeuvre.image : undefined;
   const suite =
     oeuvre.extrait || oeuvre.suite ? (
-      <div className="grid gap-2">
+      <div className="grid grid-cols-1 gap-2">
         {oeuvre.extrait && (
           <blockquote className="border-l-[3px] border-accent pl-3 text-[14.5px] italic leading-relaxed">
             {formule(oeuvre.extrait)}
@@ -290,7 +290,7 @@ function CarteOeuvre({ oeuvre }: { oeuvre: OeuvreDuJour }) {
           {oeuvre.lieu && <p className="text-[13.5px] text-muted">{oeuvre.lieu}</p>}
         </div>
       </div>
-      <ul className="grid gap-1.5 text-[14px] leading-snug">
+      <ul className="grid grid-cols-1 gap-1.5 text-[14px] leading-snug">
         {oeuvre.points.map((p, i) => (
           <li key={i} className="grid grid-cols-[14px_minmax(0,1fr)] gap-1.5">
             <span className="font-bold text-accent">›</span>
@@ -332,7 +332,7 @@ function ImageAgrandie({
   const grande = copie && src ? src : image.url.replace(/\/(\d+)px-/, "/1920px-");
   return (
     <Fenetre ouverte={ouverte} fermer={fermer} titre={titre}>
-      <figure className="grid gap-2">
+      <figure className="grid grid-cols-1 gap-2">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={grande}

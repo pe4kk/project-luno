@@ -86,7 +86,7 @@ function Tableau({ chapitre, matiere, et }: { chapitre: Chapitre; matiere: Matie
 
   return (
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-start">
-      <Carte className="grid gap-3" >
+      <Carte className="grid grid-cols-1 gap-3" >
         <div className="flex items-baseline justify-between gap-3">
           <h2 className="text-[19px]">Types de questions</h2>
           <span className="shrink-0 text-[13px] font-semibold text-muted">
@@ -96,7 +96,7 @@ function Tableau({ chapitre, matiere, et }: { chapitre: Chapitre; matiere: Matie
         <div className="h-2 overflow-hidden rounded-full bg-line" role="progressbar" aria-valuemin={0} aria-valuemax={et.types.length} aria-valuenow={maitrises}>
           <div className="h-full rounded-full bg-accent transition-[width] duration-500" style={{ width: `${(maitrises / et.types.length) * 100}%` }} />
         </div>
-        <ul className="grid gap-2.5">
+        <ul className="grid grid-cols-1 gap-2.5">
           {et.types.map((t) => (
             <li key={t.id} className="flex items-start gap-3">
               <Case etat={etats.get(t.id) ?? null} />
@@ -114,7 +114,7 @@ function Tableau({ chapitre, matiere, et }: { chapitre: Chapitre; matiere: Matie
         </p>
       </Carte>
 
-      <div className="grid gap-3">
+      <div className="grid grid-cols-1 gap-3">
         <p className="text-[14px] leading-relaxed text-muted">
           {pluriel(et.exos.length, "exercice entier", "exercices entiers")} qui couvrent tout le chapitre. Rédige ta copie,
           puis compare à la correction et note-toi : un type est maîtrisé quand tu l&apos;as réussi seul.
@@ -272,11 +272,11 @@ function VueExo({ chapitre, matiere, et, exo }: { chapitre: Chapitre; matiere: M
 
       {vue === "sujet" && (
         <div className="grid grid-cols-1 gap-4">
-          <Carte className="grid gap-3">
+          <Carte className="grid grid-cols-1 gap-3">
             <p className="whitespace-pre-line text-[15px] leading-relaxed">{formule(exo.enonce)}</p>
             {exo.schema && <DessinSchema schema={exo.schema} className="max-w-[520px]" />}
           </Carte>
-          <ol className="grid gap-3">
+          <ol className="grid grid-cols-1 gap-3">
             {exo.questions.map((q, i) => (
               <li key={i} className="grid grid-cols-[28px_1fr] gap-1 rounded-[16px] border border-line bg-surface p-4">
                 <span className="font-semibold text-accent">{i + 1}.</span>

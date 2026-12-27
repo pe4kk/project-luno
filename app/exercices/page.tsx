@@ -280,7 +280,7 @@ function ModeSerie({
         {ratees.length > 0 && (
           <div className="mt-5 w-full text-left">
             <p className="surtitre text-muted">À revoir</p>
-            <ul className="mt-2 grid gap-1.5">
+            <ul className="mt-2 grid grid-cols-1 gap-1.5">
               {ratees.map((i) => (
                 <li key={i} className="rounded-xl bg-ink/5 px-3 py-2 text-[14px]">
                   {formule(enonceCourt(questions[i].q))}

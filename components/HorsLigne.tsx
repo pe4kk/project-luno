@@ -166,7 +166,7 @@ export function SectionHorsLigne() {
           : "La copie hors ligne se prépare… Reviens dans un instant."}
       </p>
       {docs && docs.total > 0 && (
-        <div className="mt-3 grid gap-2">
+        <div className="mt-3 grid grid-cols-1 gap-2">
           <p className="text-[13.5px] text-muted">
             PDF des profs et images des cours : {docs.gardes} sur {docs.total} gardés
             {complet ? "." : ` (ceux que tu as déjà ouverts). Tout : ${mo(docs.taille)}.`}

@@ -192,7 +192,7 @@ export function FenetreExplication({
   return (
     <Fenetre ouverte={passage !== null} fermer={fermer} titre="Demander une explication">
       {passage && (
-        <div className="grid gap-3">
+        <div className="grid grid-cols-1 gap-3">
           <blockquote className="rounded-xl border-l-4 border-accent bg-ink/5 px-3.5 py-2.5 text-[14.5px] leading-relaxed">
             {formule(passage)}
           </blockquote>
@@ -261,7 +261,7 @@ function ListeExplications({ liste }: { liste: Demande[] }) {
         <ChevronDown size={18} className={`shrink-0 text-muted transition-transform ${ouvert ? "rotate-180" : ""}`} />
       </button>
       {ouvert && (
-        <ul className="mt-3 grid gap-3">
+        <ul className="mt-3 grid grid-cols-1 gap-3">
           {liste.map((d) => (
             <Explication key={d.id} d={d} />
           ))}
@@ -274,7 +274,7 @@ function ListeExplications({ liste }: { liste: Demande[] }) {
 function Explication({ d }: { d: Demande }) {
   const r = d.statut === "prete" ? (d.reponse as ReponseExplication | null)?.explication : null;
   return (
-    <li className="grid gap-2 border-t border-line pt-3 first:border-t-0 first:pt-0">
+    <li className="grid grid-cols-1 gap-2 border-t border-line pt-3 first:border-t-0 first:pt-0">
       <div className="flex items-start gap-2">
         <blockquote className="min-w-0 flex-1 border-l-[3px] border-accent pl-3 text-[13.5px] italic leading-relaxed text-muted">
           {formule(d.meta.passage ?? "")}
@@ -284,7 +284,7 @@ function Explication({ d }: { d: Demande }) {
         </BoutonIcone>
       </div>
       {r ? (
-        <div className="grid gap-2 text-[14.5px] leading-relaxed">
+        <div className="grid grid-cols-1 gap-2 text-[14.5px] leading-relaxed">
           <p className="whitespace-pre-line">{formule(r.texte)}</p>
           {r.exemple && (
             <p>
