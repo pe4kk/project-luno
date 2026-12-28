@@ -997,6 +997,11 @@ fiches de révision ; le slider règle la longueur de la fiche.
     parcours, la durée du dernier chargement dans son titre. **Une grille qui contient un tableau ou une rangée
     qui défile porte `grid-cols-1`** (2026-12-27, capture : le tableau des mesures élargissait toute la page) : sans colonnes
     données, la grille prend la largeur du contenu. Tester les panneaux dépliés avec des données dedans. À faire : accrocher une notion à chaque objet, les autres pièces.
+    **Sources sauvées (2026-12-28)** : scripts Blender, poses, captures et atlas dans `scripts/palais-atelier/` (lire son
+    `LISEZMOI.md` ; « dossier de travail » plus haut = là) ; ses photos et les rapports des tours 17 et 18 dans son
+    stockage privé (`palais/photos/`, `palais/archive/`), à prendre là au lieu de les lui redemander.
+    **En attente de lui** : la page ne se fige plus sur son iPhone ? (sinon détails ×1, et à quel % de la barre) ; mesures au
+    mètre et photos listées au tour 18, plus le coin du tapis avec le logo Artisan ; Rugit-Lune est-il le bon coffret ?
   - `ZoneAction` (`components/ui.tsx`) : entoure le bouton principal d'un écran ; s'il
     apparaît sous la barre du bas, la page défile pour le montrer. À utiliser pour tout
     nouveau bouton d'action qui apparaît après une réponse.

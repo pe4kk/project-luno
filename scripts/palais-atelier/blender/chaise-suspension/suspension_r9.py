@@ -1,0 +1,293 @@
+"""Suspension : boule de papier de riz tendue sur un fil d'acier en hélice, coordonnées de la chambre.
+
+Repère des UV du papier (comme LatheGeometry de Three.js) : x = R sin(2πu), z = R cos(2πu) autour du centre,
+u = 0,5 face à la fenêtre (z négatif) ; v = jn de 0 (anneau du bas) à 1 (anneau du haut), jn linéaire en
+l'angle t du profil (x, y) = (r sin t, APLAT r cos t).
+
+Hélice (la même fonction doit dessiner le fil dans la texture du site) :
+    g(jn, u) = TOURS * (jn + decalage(jn, u)) + u ; le fil passe là où g est entier.
+"""
+import math
+import numpy as np
+
+CENTRE = np.array([2.65 / 2, 2.6 - 0.3 - 0.23, 1.75])
+R = 0.23
+APLAT = 0.9
+R_HAUT = 0.040   # rayon de l'ouverture du haut
+R_BAS = 0.047    # rayon de l'ouverture du bas
+TOURS = 15
+T0 = math.asin(R_HAUT / R)
+T1 = math.pi - math.asin(R_BAS / R)
+N_U = 128        # segments autour
+FRACS = (0.0, 0.085, 0.5, 0.915)  # rangs d'un tour : serrés de part et d'autre du fil (arête nette)
+FUSION = ("papier",)
+
+
+def decalage(jn, u):
+    """Pas irrégulier : selon la hauteur (comme le site), une inclinaison et un pas qui varie autour, et un
+    endroit où deux tours se rapprochent (côté droit vu de la porte, sous l'équateur : depuis_porte)."""
+    jn = np.asarray(jn, float)
+    u = np.asarray(u, float)
+    e = (u - 0.17 + 0.5) % 1.0 - 0.5
+    return (0.011 * np.sin(jn * 9 + 1.3) + 0.006 * np.sin(jn * 23 + 0.4)
+            + 0.009 * np.sin(2 * np.pi * u + 0.6) + 0.006 * np.sin(2 * np.pi * u + jn * 13 + 2.0)
+            + 0.010 * np.tanh((jn - 0.33) / 0.035) * np.exp(-(e / 0.11) ** 2))
+
+
+def jn_de(f, u, it=40):
+    """Hauteur jn du rang f (g = f) à la colonne u, par dichotomie (jn + decalage croît toujours avec jn)."""
+    f = np.asarray(f, float)
+    u = np.asarray(u, float)
+    c = (f - u) / TOURS
+    lo = np.full(np.broadcast(c, u).shape, -0.6)
+    hi = np.full_like(lo, 1.6)
+    for _ in range(it):
+        m = (lo + hi) / 2
+        dessous = m + decalage(m, u) < c
+        lo = np.where(dessous, m, lo)
+        hi = np.where(dessous, hi, m)
+    return (lo + hi) / 2
+
+
+def sphere(jn, u):
+    """Point de l'ellipsoïde et normale extérieure en (jn, u)."""
+    jn = np.asarray(jn, float)
+    u = np.asarray(u, float)
+    t = T1 - jn * (T1 - T0)
+    k = 1 + 0.006 * np.sin(2 * np.pi * u * 2 + jn * 4 + 0.7) + 0.004 * np.sin(2 * np.pi * u * 3 - jn * 7 + 2.1)
+    k = 1 + (k - 1) * np.sin(np.pi * np.clip(jn, 0, 1)) ** 0.5
+    rr = R * np.sin(t) * k
+    y = APLAT * R * np.cos(t) * (1 + (k - 1) * 0.5)
+    ph = 2 * np.pi * u
+    P = np.stack([rr * np.sin(ph), y, rr * np.cos(ph)], -1)
+    # normale de l'ellipsoïde x²/R² + y²/(aR)² + z²/R² = 1
+    Nn = np.stack([P[..., 0] / R ** 2, P[..., 1] / (APLAT * R) ** 2, P[..., 2] / R ** 2], -1)
+    Nn /= np.linalg.norm(Nn, axis=-1, keepdims=True)
+    return P, Nn
+
+
+def lisse(a, b, x):
+    x = np.clip((np.asarray(x, float) - a) / (b - a), 0, 1)
+    return x * x * (3 - 2 * x)
+
+
+def ecart_ang(u, u0):
+    d = (np.asarray(u) - u0 + 0.5) % 1.0 - 0.5
+    return d
+
+
+def bruit(u, jn, graine):
+    """Bruit doux périodique en u (somme de sinus)."""
+    rs = np.random.RandomState(graine)
+    s = 0
+    for k in range(5):
+        fu = rs.randint(1, 6)
+        fj = rs.uniform(2, 9)
+        s = s + np.sin(2 * np.pi * fu * u + fj * jn + rs.uniform(0, 6.28)) / (k + 1.5)
+    return s / 1.6
+
+
+def papier():
+    us = np.arange(N_U + 1) / N_U
+    g0 = TOURS * decalage(0.0, us) + us
+    g1 = TOURS * (1 + decalage(1.0, us)) + us
+    fmin = math.floor(g0.min()) - 1
+    fmax = math.ceil(g1.max()) + 1
+    fs = np.array([k + fr for k in range(fmin, fmax) for fr in FRACS] + [fmax])
+    U, Fg = np.meshgrid(us, fs)  # (nf, nu+1)
+    jn = jn_de(Fg, U)
+    jv = np.clip(jn, 0, 1)
+    k = np.floor(Fg + 1e-9)
+    jlo = np.clip(jn_de(k, U), 0, 1)
+    jhi = np.clip(jn_de(k + 1, U), 0, 1)
+    w = np.where(jhi - jlo > 1e-9, (jv - jlo) / np.maximum(jhi - jlo, 1e-9), 0.0)
+    Plo, Nlo = sphere(jlo, U)
+    Phi, Nhi = sphere(jhi, U)
+    Pc = Plo + (Phi - Plo) * w[..., None]       # corde : papier tendu d'un tour au suivant
+    Nc = Nlo + (Nhi - Nlo) * w[..., None]
+    Nc /= np.linalg.norm(Nc, axis=-1, keepdims=True)
+    L = np.linalg.norm(Phi - Plo, axis=-1)      # longueur de la corde
+    bande = np.sin(np.pi * w)
+    # creux entre deux tours (le papier tiré par les deux fils voisins se creuse) : 2 à 5 mm selon la bande et le côté
+    creux = (0.0022 + 0.0009 * bruit(U, jv, 3) + 0.0005 * np.sin(2 * np.pi * U * 3 + (k - U) * 1.7)) * np.clip(L / 0.04, 0, 1.2)
+    off = -creux * bande
+    # fronces de l'ouverture : le papier se plisse en se resserrant vers les anneaux (32 plis)
+    for bord, d0, a0, nb, gr in ((0.0, 0.09, 0.0034, 27, 5), (1.0, 0.075, 0.0028, 23, 9)):
+        d = np.abs(jv - bord)
+        env = np.sin(np.pi * np.clip(d / d0, 0, 1)) ** 1.2 * (d < d0)
+        ph = 2 * np.pi * nb * U + 1.6 * np.sin(2 * np.pi * U * 3 + gr) + 0.9 * np.sin(2 * np.pi * U * 7 + gr * 2) + 2.5 * d / d0
+        amp = 0.55 + 0.45 * bruit(U, d * 3, gr)
+        pl = (0.5 + 0.5 * np.cos(ph)) ** 1.5
+        off = off - a0 * env * pl * np.clip(amp, 0.15, 1.3) * (0.12 + 0.88 * bande)  # collé au fil sur les tours
+    # plis verticaux (raccords et plis du papier), creux étroits qui traversent quelques bandes
+    plis = [(0.08, 0.10, 0.62, 0.0026), (0.33, 0.25, 0.85, 0.0022), (0.61, 0.05, 0.55, 0.0028),
+            (0.86, 0.35, 0.95, 0.0024), (0.47, 0.55, 0.9, 0.0018), (0.73, 0.12, 0.42, 0.0020),
+            (0.20, 0.60, 0.88, 0.0016)]
+    for u0, a, b, prof in plis:
+        u_c = u0 + 0.006 * np.sin(jv * 11 + u0 * 20)
+        e = ecart_ang(U, u_c)
+        dans = lisse(a - 0.06, a + 0.02, jv) * (1 - lisse(b - 0.02, b + 0.06, jv))
+        off = off - prof * np.exp(-(e / 0.0085) ** 2) * dans * (0.12 + 0.88 * bande)
+    # papier lâche, bombé, au milieu de quelques bandes (côté gauche vu de la porte)
+    for u0, j0, su, sj, h in ((0.78, 0.58, 0.07, 0.12, 0.0055), (0.36, 0.30, 0.05, 0.08, 0.0035)):
+        e = ecart_ang(U, u0)
+        off = off + h * np.exp(-(e / su) ** 2 - ((jv - j0) / sj) ** 2) * bande
+    # bord de l'ouverture : le papier vient sur l'anneau (rien de plus)
+    off = off * (1 - (jv <= 0) - (jv >= 1))
+    P = Pc + Nc * off[..., None] + CENTRE
+    nf, nc = P.shape[:2]
+    V = P.reshape(-1, 3)
+    F, UV = [], []
+    idx = lambda a, b: a * nc + b
+    for a in range(nf - 1):
+        for b in range(nc - 1):
+            # sens : normale vers l'extérieur
+            f = [idx(a, b), idx(a, b + 1), idx(a + 1, b + 1), idx(a + 1, b)]
+            uvf = [(us[b], jv[a, b]), (us[b + 1], jv[a, b + 1]), (us[b + 1], jv[a + 1, b + 1]), (us[b], jv[a + 1, b])]
+            F.append(f)
+            UV.append(uvf)
+    return V, F, UV, None, (us, fs, jv)
+
+
+def tube(C, r, cotes=4, ferme=False, uv_m=True):
+    """Tube de rayon r le long de C (n, 3) ; normales radiales lisses ; UV en mètres."""
+    C = np.asarray(C, float)
+    n = len(C)
+    T = np.zeros_like(C)
+    for i in range(n):
+        a = C[(i - 1) % n] if (ferme or i > 0) else C[i]
+        b = C[(i + 1) % n] if (ferme or i < n - 1) else C[i]
+        T[i] = (b - a) / max(np.linalg.norm(b - a), 1e-12)
+    ref = np.array([0, 1.0, 0]) if abs(T[0][1]) < 0.9 else np.array([1.0, 0, 0])
+    Nn = ref - T[0] * np.dot(ref, T[0])
+    Nn /= np.linalg.norm(Nn)
+    Ns = [Nn]
+    for i in range(1, n):
+        v = Ns[-1] - T[i] * np.dot(Ns[-1], T[i])
+        Ns.append(v / max(np.linalg.norm(v), 1e-12))
+    V, N = [], []
+    for i in range(n):
+        Bv = np.cross(T[i], Ns[i])
+        for c in range(cotes):
+            a = 2 * np.pi * (c + 0.5) / cotes
+            d = np.cos(a) * Ns[i] + np.sin(a) * Bv
+            V.append(C[i] + r * d)
+            N.append(d)
+    long = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))])
+    F, UV = [], []
+    m = n if ferme else n - 1
+    for i in range(m):
+        j = (i + 1) % n
+        lj = long[j] if j > i else long[i] + np.linalg.norm(C[j] - C[i])
+        for c in range(cotes):
+            c2 = (c + 1) % cotes
+            F.append([i * cotes + c, i * cotes + c2, j * cotes + c2, j * cotes + c])
+            UV.append([(long[i], 2 * np.pi * r * c / cotes), (long[i], 2 * np.pi * r * (c + 1) / cotes),
+                       (lj, 2 * np.pi * r * (c + 1) / cotes), (lj, 2 * np.pi * r * c / cotes)])
+    return np.array(V), F, UV, np.array(N)
+
+
+def cylindre(c_bas, h, r_bas, r_haut, n=24, fond=True, toit=True):
+    """Cylindre vertical (axe y) de c_bas à c_bas + h, petits chanfreins arrondis, UV en mètres."""
+    c = np.asarray(c_bas, float)
+    V, N, F, UV = [], [], [], []
+    rangs = [(0.0, r_bas * 0.86, -1.0), (0.0, r_bas, -0.3), (h * 0.08, r_bas, 0.0), (h * 0.92, r_haut, 0.0), (h, r_haut, 0.3), (h, r_haut * 0.86, 1.0)]
+    for (dy, rr, ny) in rangs:
+        for k in range(n + 1):
+            th = 2 * np.pi * k / n
+            V.append(c + np.array([rr * np.sin(th), dy, rr * np.cos(th)]))
+            nn = np.array([np.sin(th) * (1 - abs(ny)), ny, np.cos(th) * (1 - abs(ny))])
+            N.append(nn / np.linalg.norm(nn))
+    for a in range(len(rangs) - 1):
+        for k in range(n):
+            i0 = a * (n + 1) + k
+            F.append([i0, i0 + 1, i0 + n + 2, i0 + n + 1])
+            UV.append([(k / n * 0.2, a * 0.01), ((k + 1) / n * 0.2, a * 0.01), ((k + 1) / n * 0.2, (a + 1) * 0.01), (k / n * 0.2, (a + 1) * 0.01)])
+    for (ri, sg, yy) in ((0, -1, 0.0), (len(rangs) - 1, 1, h)):
+        if (sg < 0 and not fond) or (sg > 0 and not toit):
+            continue
+        ce = len(V)
+        V.append(c + np.array([0, yy, 0]))
+        N.append(np.array([0, sg, 0.0]))
+        for k in range(n):
+            a_, b_ = ri * (n + 1) + k, ri * (n + 1) + k + 1
+            F.append([a_, ce, b_] if sg > 0 else [b_, ce, a_])
+            UV.append([(0, 0), (0.01, 0.01), (0.02, 0)])
+    V = np.array(V)
+    N = np.array(N)
+    # sens des faces latérales : vérifier une fois
+    p = V[F[2 * n][0]], V[F[2 * n][1]], V[F[2 * n][3]]
+    if np.dot(np.cross(p[1] - p[0], p[2] - p[0]), N[F[2 * n][0]]) < 0:
+        F = [f[::-1] for f in F]
+        UV = [u[::-1] for u in UV]
+    return V, F, UV, N
+
+
+def joindre(parts):
+    V, F, U, N = [], [], [], []
+    base = 0
+    for v, f, u, n in parts:
+        V.append(np.asarray(v))
+        N.append(np.asarray(n))
+        F.extend([[i + base for i in ff] for ff in f])
+        U.extend(u)
+        base += len(v)
+    return np.concatenate(V), F, U, np.concatenate(N)
+
+
+def construire():
+    Vp, Fp, Up, _, (us, fs, jv) = papier()
+    out = {"papier": (Vp, Fp, Up, None)}
+    # fil : une seule hélice continue, de l'anneau du haut à celui du bas, 1,5 mm sous le papier
+    K_HAUT = math.ceil(float((TOURS * (1 + decalage(1.0, us)) + us).max())) + 1
+    th = np.linspace(0, TOURS + 4, int((TOURS + 4) * 36) + 1)
+    uu = th - np.floor(th)
+    jj = jn_de(K_HAUT - np.floor(th), uu)  # rang entier f = K_HAUT - floor(th), u = th mod 1 : hélice continue
+    garde = (jj >= 0) & (jj <= 1)
+    i0, i1 = np.argmax(garde), len(garde) - np.argmax(garde[::-1])
+    jj, uu = jj[i0:i1], uu[i0:i1]
+    jj = np.clip(jj, 0, 1)
+    Pf, Nf = sphere(jj, uu)
+    Cf = Pf - Nf * 0.0027 + CENTRE
+    fil = [tube(Cf, 0.0011, cotes=4)]
+    # anneaux des ouvertures (le papier y est replié), fil de 3 mm
+    for jb, rr in ((0.0, R_BAS), (1.0, R_HAUT)):
+        P0, _ = sphere(jb, 0.0)
+        yy = P0[1] + CENTRE[1]
+        a = np.linspace(0, 2 * np.pi, 56, endpoint=False)
+        C = np.stack([CENTRE[0] + rr * np.sin(a), np.full_like(a, yy), CENTRE[2] + rr * np.cos(a)], -1)
+        fil.append(tube(C, 0.0016, cotes=6, ferme=True))
+    # écarteur : tige d'acier qui tient la boule ouverte, accrochée aux deux anneaux (vue par l'ouverture du bas)
+    Pb, _ = sphere(0.0, 0.3)
+    Ph, _ = sphere(1.0, 0.3)
+    a = Pb + CENTRE + np.array([0, 0.004, 0])
+    b = Ph + CENTRE - np.array([0, 0.004, 0])
+    mid = (a + b) / 2
+    dirx = np.array([np.sin(2 * np.pi * 0.3), 0, np.cos(2 * np.pi * 0.3)])
+    pts = [a, a * 0.6 + mid * 0.4 + dirx * 0.03, mid + dirx * 0.045, b * 0.6 + mid * 0.4 + dirx * 0.03, b]
+    from geo import spline_cr
+    fil.append(tube(spline_cr(np.array(pts), 40), 0.0012, cotes=4))
+    out["fil"] = joindre(fil)
+    # douille et cache-piton (plastique blanc)
+    Ph0, _ = sphere(1.0, 0.0)
+    y_haut = Ph0[1] + CENTRE[1]
+    cx, cz = CENTRE[0], CENTRE[2]
+    douille = [cylindre((cx, y_haut - 0.085, cz), 0.055, 0.0175, 0.016, n=24),
+               cylindre((cx, y_haut - 0.098, cz), 0.014, 0.0145, 0.0165, n=24, toit=False),
+               cylindre((cx, 2.6 - 0.024, cz), 0.024, 0.040, 0.036, n=32, toit=False)]
+    out["douille"] = joindre(douille)
+    # cordon souple de 3,5 mm, du plafond à la douille
+    pts = np.array([[cx, 2.6 - 0.024, cz], [cx + 0.004, 2.50, cz + 0.002], [cx + 0.003, (2.5 + y_haut) / 2, cz - 0.002],
+                    [cx - 0.002, y_haut + 0.03, cz + 0.001], [cx, y_haut - 0.03, cz]])
+    out["cordon"] = tube(spline_cr(pts, 60), 0.00175, cotes=8)
+    return out
+
+
+if __name__ == "__main__":
+    o = construire()
+    tot = 0
+    for k, (V, F, U, N) in o.items():
+        t = sum(len(f) - 2 for f in F)
+        tot += t
+        print(k, len(V), t, V.min(0).round(3), V.max(0).round(3), "nan", np.isnan(V).sum())
+    print("total (avant nettoyage)", tot)

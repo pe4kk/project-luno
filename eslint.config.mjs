@@ -14,6 +14,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Worker de pdf.js copié dans public/ à chaque build (next.config.ts).
     "public/pdf.worker.min.mjs",
+    // Scripts d'atelier de la chambre 3D, gardés tels quels.
+    "scripts/palais-atelier/**",
   ]),
 ]);
 
