@@ -971,7 +971,8 @@ fiches de révision ; le slider règle la longueur de la fiche.
     `etb-…` (`COFFRETS` de `chambre-bibliotheque.ts`, dans l'ordre des figures 0 à 8, + 2 seconds exemplaires sur l'étagère),
     59 objets au parcours : Aventures Ensemble, Évolutions Prismatiques, Faille Paradoxe (Rugit-Lune ; pris avant pour
     Ho-Oh, identifié d'après sa photo) et (Garde-de-Fer), Étincelles Déferlantes, Fable Nébuleuse, Zénith Suprême, Couronne
-    Stellaire, Mascarade Crépusculaire. `logos.ts` : œil ROG en contours vectoriels (Simple Icons, CC0) sur le socle, sous le
+    Stellaire, Mascarade Crépusculaire. **Doublons toujours distingués par leur place** (2026-12-28, demandé) : EV8.5 et EV9
+    « , en haut » (pile) et « , en bas » (étagère) dans le nom, le détail renvoie à l'autre. `logos.ts` : œil ROG en contours vectoriels (Simple Icons, CC0) sur le socle, sous le
     bandeau et au dos de l'écran ; logo Artisan du tapis sur son propre petit plan (lettrage approché, photo de près demandée).
     **Niveaux de détail** : les triangles seuls ne changent rien ; ×2 et ×4 doublent les segments **et** affinent les images
     (téléphone : 2048 px en ×2, aucune réduction en ×4 ; `Atlas` à `echelle` 2 pour les coffrets, couvercles en 800 × 400 dans
