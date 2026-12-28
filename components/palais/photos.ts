@@ -5,6 +5,7 @@
 // le navigateur et remplace les dessins du code ; sinon, les dessins restent.
 
 import * as THREE from "three";
+import type { Etapes } from "./tranches";
 import { supabase } from "@/lib/synchro";
 import type { Atlas, Rect } from "./outils";
 
@@ -174,7 +175,7 @@ export async function oublierPhotos() {
 }
 
 /** Remplace les dessins marqués par les zones de l'image. Renvoie le nombre de textures changées. */
-export function appliquerPhotos(scene: THREE.Object3D, image: CanvasImageSource, coffrets: CanvasImageSource | null = null) {
+export function* appliquerPhotos(scene: THREE.Object3D, image: CanvasImageSource, coffrets: CanvasImageSource | null = null): Etapes<number> {
   const textures = new Set<THREE.Texture>();
   scene.traverse((o) => {
     const m = (o as THREE.Mesh).material;
@@ -186,6 +187,7 @@ export function appliquerPhotos(scene: THREE.Object3D, image: CanvasImageSource,
   });
   const z = PHOTOS_CHAMBRE.zones;
   for (const tex of textures) {
+    yield;
     const entiere = tex.userData.photo as Entiere | undefined;
     if (entiere) {
       const [x, y, w, h] = z[entiere.nom];
@@ -211,8 +213,8 @@ export function appliquerPhotos(scene: THREE.Object3D, image: CanvasImageSource,
       tex.image = toile;
       tex.needsUpdate = true;
       // Image redressée ou cartes tirées de la photo (métal d'un titre argenté) : faites par l'objet
-      const apres = tex.userData.apresPhotos as ((toile: HTMLCanvasElement) => void) | undefined;
-      if (apres) apres(toile);
+      const apres = tex.userData.apresPhotos as ((toile: HTMLCanvasElement) => Etapes | void) | undefined;
+      yield* apres?.(toile) ?? [];
     }
     const cases = tex.userData.cases as EnCase[] | undefined;
     if (cases) {
@@ -234,7 +236,6 @@ export function appliquerPhotos(scene: THREE.Object3D, image: CanvasImageSource,
           g.drawImage(toile, c.x + c.w - 1, c.y - p, 1, c.h + 2 * p, c.x + c.w, c.y - p, p, c.h + 2 * p);
         }
       }
-      tex.needsUpdate = true;
       // Masque d'irisation tiré de l'image (boîtes holographiques)
       const iris = tex.userData.irisation as THREE.CanvasTexture | undefined;
       if (iris) {
@@ -242,8 +243,10 @@ export function appliquerPhotos(scene: THREE.Object3D, image: CanvasImageSource,
         iris.needsUpdate = true;
       }
       // Cartes tirées de l'image repeinte (métal, rugosité, relief des boîtes) : recalculées par l'objet
-      const apres = tex.userData.apresPhotos as ((toile: HTMLCanvasElement) => void) | undefined;
-      if (apres) apres(toile);
+      const apres = tex.userData.apresPhotos as ((toile: HTMLCanvasElement) => Etapes | void) | undefined;
+      yield* apres?.(toile) ?? [];
+      // (à la fin : la carte graphique ne reçoit l'image qu'une fois, retouches comprises)
+      tex.needsUpdate = true;
     }
   }
   return textures.size;

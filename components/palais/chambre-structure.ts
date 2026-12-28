@@ -108,7 +108,7 @@ function contreJour(m: THREE.MeshStandardMaterial, force: number) {
   return m;
 }
 
-export function construireStructure(scene: THREE.Scene): Structure {
+export function* construireStructure(scene: THREE.Scene): Generator<void, Structure> {
   const { l, p, h } = PIECE;
   platreTex = platre();
   platreTex.repeat.set(2, 2);
@@ -128,6 +128,7 @@ export function construireStructure(scene: THREE.Scene): Structure {
     return m;
   };
 
+  yield;
   // ——— Sol ———
   // Chêne verni satiné : reflet doux de la fenêtre. Matière scannée (vrai chêne, carreau tourné pour que les
   // lames aillent vers la fenêtre), sinon le parquet dessiné par le code.
@@ -267,6 +268,7 @@ export function construireStructure(scene: THREE.Scene): Structure {
   sol.receiveShadow = false;
   scene.add(sol);
 
+  yield;
   // ——— Plafond ———
   // Le plafond, tourné vers le bas, ne reçoit que la lumière rebondie : il sortait à 112 contre 179 sur c1
   // (tour 7). Une pointe d'émissif rend le rebond du sol clair et des murs près de la fenêtre.
@@ -280,6 +282,7 @@ export function construireStructure(scene: THREE.Scene): Structure {
   plafond.receiveShadow = true;
   scene.add(plafond);
 
+  yield;
   // ——— Murs (formes plates ; les coordonnées de texture sont en mètres) ———
   const murs: MurInfo[] = [];
   const faireMur = (
@@ -342,6 +345,7 @@ export function construireStructure(scene: THREE.Scene): Structure {
   const murLit = faireMur("lit", p, new THREE.Vector3(l, 0, p / 2), -Math.PI / 2, new THREE.Vector3(-1, 0, 0), (q) => q.z);
   void murBiblio;
 
+  yield;
   // ——— Embrasure de la fenêtre (épaisseur du mur) ———
   const embrasure = new THREE.Group();
   const e = FENETRE;
@@ -402,8 +406,10 @@ export function construireStructure(scene: THREE.Scene): Structure {
   scene.add(embrasure);
   murFenetre.avec.push(embrasure);
 
+  yield;
   // ——— Fenêtres : chacune un battant ouvrant au-dessus d'un panneau fixe. Celle qu'on voit a ses
   // paumelles à gauche et sa poignée à droite ; les suivantes alternent ———
+  yield;
   const fenetre = objet(scene, "fenetre");
   // PVC blanc, à contre-jour : un peu de lumière du dehors le traverse et l'entoure.
   // Tour 18 : le point de mesure voisin est dehors, il voit la façade jaune ; sur les photos, la face du dedans est d'un
@@ -592,7 +598,9 @@ export function construireStructure(scene: THREE.Scene): Structure {
   dehorsPres.position.set((FENETRE.x0 + FENETRE.x1) / 2, 1.56, -0.55);
   scene.add(dehorsPres);
 
+  yield;
   // ——— Rideaux bleu nuit (à œillets, du plafond au sol) ———
+  yield;
   const rideaux = objet(scene, "rideaux");
   const veloursNormale = scannee("velours-normale", [6, 8]);
   // Bleu nuit mesuré sur c1 et depuis_porte (15, 16, 22) : plus sombre, il sort noir et ses plis
@@ -813,7 +821,9 @@ export function construireStructure(scene: THREE.Scene): Structure {
   for (const x of [0.012, l - 0.012]) cylindre(rideaux, 0.02, 0.02, 0.022, laque, [x, tringleY, tringleZ], 20, [0, 0, Math.PI / 2]);
   murFenetre.avec.push(rideaux);
 
+  yield;
   // ——— Porte ———
+  yield;
   const porte = objet(scene, "porte");
   // Laque satinée, plus claire que le mur (comme sur la photo prise vers la porte).
   // (tour 17, lumière calculée : crème à côté du mur gris, 223, 221, 209 contre 214, 214, 211 sur vers_porte ; plus
@@ -924,8 +934,10 @@ export function construireStructure(scene: THREE.Scene): Structure {
   }
   murPorte.avec.push(porte);
 
+  yield;
   // ——— Interrupteur, entre la porte et la table de chevet : plaque carrée de 8 cm, gros bouton
   // rond de 5 cm légèrement bombé (vers_porte et c3 agrandies) ———
+  yield;
   const interrupteur = objet(scene, "interrupteur");
   {
     const ix = 0.913;
@@ -944,6 +956,7 @@ export function construireStructure(scene: THREE.Scene): Structure {
   }
   murPorte.avec.push(interrupteur);
 
+  yield;
   // ——— Ressaut du mur de la porte ———
   // De la bibliothèque jusqu'à 10 cm après l'interrupteur, le mur avance : on voit sa tranche du sol au
   // plafond sur vers_porte et vers_lit (juge A, tour 11). Le devant prend la matière du mur de la porte et ses UV
@@ -1018,7 +1031,9 @@ export function construireStructure(scene: THREE.Scene): Structure {
     }
   }
 
+  yield;
   // ——— Prises (entre la table de chevet et le lit) ———
+  yield;
   const prises = objet(scene, "prises");
   // Plastique blanc franc et brillant (chevet : plus blanc que le mur), joint d'ombre autour.
   // (une pointe d'émissif : au fond de la pièce, la plaque sortait de la même valeur que le mur, tour 6)
@@ -1073,7 +1088,9 @@ export function construireStructure(scene: THREE.Scene): Structure {
   scene.add(priseBureau);
   murLit.avec.push(priseBureau);
 
+  yield;
   // ——— Suspension : grosse boule en papier au milieu du plafond ———
+  yield;
   const suspension = objet(scene, "suspension");
   {
     // Tour 17 : au milieu de la pièce, centre à 2,107 m (photos calibrées). Le modèle Blender garde ses coordonnées de la

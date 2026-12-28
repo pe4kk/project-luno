@@ -18,6 +18,7 @@ import { cuireOmbres } from "./chambre-ao";
 import { eclairerMurs, oterLueurs } from "./lumiere-murs";
 import { poserElastiques } from "./chambre-simules";
 import { placer } from "./places";
+import type { Etapes } from "./tranches";
 
 export { PIECE };
 export type { Murs };
@@ -111,16 +112,17 @@ export type Chambre = {
   dehorsPres: THREE.Object3D;
 };
 
-export function construireChambre(scene: THREE.Scene, telephone = false, carteMurs: THREE.Texture | null = null): Chambre {
+/** Construit la pièce. À dérouler avec `parTranches()` : d'une traite, le téléphone se figeait plusieurs secondes. */
+export function* construireChambre(scene: THREE.Scene, telephone = false, carteMurs: THREE.Texture | null = null): Etapes<Chambre> {
   viderCache();
   semer(11);
-  const structure = construireStructure(scene);
+  const structure = yield* construireStructure(scene);
   semer(23);
-  construireBureau(scene);
+  yield* construireBureau(scene);
   semer(37);
-  construireBibliotheque(scene);
+  yield* construireBibliotheque(scene);
   semer(51);
-  construireLit(scene, telephone);
+  yield* construireLit(scene, telephone);
   // (décalage de la première chambre, que les modèles simulés ont déjà)
   for (const id of ["elastiques", "halteres"]) {
     const o = scene.getObjectByName(id);
@@ -128,15 +130,19 @@ export function construireChambre(scene: THREE.Scene, telephone = false, carteMu
   }
   // Élastiques et sac simulés à part (en coordonnées de la première chambre, décalage compris).
   poserElastiques(scene);
+  yield;
   // Chaque objet à sa vraie place, avant les ombres.
   placer(scene);
 
   // (murs, sol et plafond : leurs ombres sont dans la lumière calculée d'avance, quand elle est là ; au sol, il reste
   // le contact des pieds, trop fin pour elle)
-  cuireOmbres(scene, structure.sol, carteMurs ? null : structure.plafond, carteMurs ? [] : structure.murs, !!carteMurs);
+  yield* cuireOmbres(scene, structure.sol, carteMurs ? null : structure.plafond, carteMurs ? [] : structure.murs, !!carteMurs);
 
   // Fusion : un maillage par matériau et par objet (quelques centaines d'appels de dessin).
-  for (const o of [...scene.children]) if (o.type === "Group") fusionner(o);
+  for (const o of [...scene.children]) {
+    if (o.type === "Group") fusionner(o);
+    yield;
+  }
   if (carteMurs) {
     eclairerMurs(scene, carteMurs);
     oterLueurs(scene);

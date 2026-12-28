@@ -542,14 +542,16 @@ function feuille(parent: THREE.Object3D, l: number, p: number, m: THREE.Material
   return mesh;
 }
 
-export function construireBureau(scene: THREE.Scene) {
+export function* construireBureau(scene: THREE.Scene) {
   const noir = mat("#18191c", { roughness: 0.45 });
   const metal = mat("#b8bbbf", { metalness: 0.9, roughness: 0.28 });
   const gris = mat("#2b2d31", { roughness: 0.4, metalness: 0.5 });
   const cableNoir = mat("#141416", { roughness: 0.55 });
   const cableBlanc = mat("#ebe8df", { roughness: 0.42 });
 
+  yield;
   // ——— Plateau et tréteaux ———
+  yield;
   const bureau = objet(scene, "bureau");
   const L = BUREAU.x1 - BUREAU.x0;
   const D = BUREAU.z1 - BUREAU.z0;
@@ -728,9 +730,11 @@ export function construireBureau(scene: THREE.Scene) {
   treteau(0.434);
   treteau(2.0);
 
+  yield;
   // ——— Écran ASUS ROG Strix OLED XG27AQWMG (26,5 pouces) : corps 605 × 368 mm, bordures fines
   // sur trois côtés, bandeau du bas un peu plus haut ; pied au plus bas (c1, depuis_porte : le bas
   // de l'écran n'est qu'à 3 ou 4 cm du plateau). Barre lumineuse au-dessus. ———
+  yield;
   const ecran = objet(scene, "ecran");
   const ex: Bornes = [1.2 - 0.3025, 1.2 + 0.3025];
   const eb = Y + 0.036; // bas de l'écran
@@ -821,9 +825,11 @@ export function construireBureau(scene: THREE.Scene) {
   lueurEcran.position.set(1.2, yDalle, 0.5);
   ecran.add(lueurEcran);
 
+  yield;
   // ——— Clavier AULA F75 Max (donné par l'élève) : 75 %, 328 × 143 mm, 20 mm devant, molette
   // en métal et petit écran TFT en haut à droite. Boîtier anthracite au chant poli, touches gris
   // foncé aux légendes blanches imprimées sur le devant (pc_caisse), rétroéclairage bleuté ———
+  yield;
   const clavier = objet(scene, "clavier");
   const k0x = 1.054;
   const k0z = 0.334;
@@ -1189,7 +1195,9 @@ export function construireBureau(scene: THREE.Scene) {
     ], 0.0022, cableNoir, 48);
   }
 
+  yield;
   // ——— Tapis et souris ———
+  yield;
   const souris = objet(scene, "souris");
   {
     // Artisan Ninja FX Zero XXL Soft : 500 × 490 × 4 mm, noir (dit le 2026-12-27 : sur c1 il paraît brun-gris parce
@@ -1414,7 +1422,9 @@ export function construireBureau(scene: THREE.Scene) {
     };
   })();
 
+  yield;
   // ——— Classeurs : pile rangée de feuilles, chemise bleue, pochette, livret jaune imprimé (bout gauche) ———
+  yield;
   const classeurs = objet(scene, "classeurs");
   {
     const papier = mat("#f6f4ee", { roughness: 0.9, side: THREE.DoubleSide });
@@ -1731,8 +1741,10 @@ export function construireBureau(scene: THREE.Scene) {
     contactPlateau(classeurs, [xP + 0.004, zP + 0.006], [0.352, 0.272], r0, 0.6, 0.00305);
   }
 
+  yield;
   // ——— Trousse en suédine rouge (pc_caisse) : tonneau couché, fond large et plat, dos à hauteur
   // constante, bouts ronds (demi-cylindres vus de dessus) ; fermée et posée droite (chambre rangée) ———
+  yield;
   const trousse = objet(scene, "trousse");
   {
     // Feutre : des fibres en tous sens, pas de fil ni de côtes
@@ -2164,9 +2176,11 @@ export function construireBureau(scene: THREE.Scene) {
     }
   }
 
+  yield;
   // ——— Manette Xbox gris-vert chiné ———
   // Le scan d'une vraie manette Xbox (forme exacte : poignées courtes et massives, dos épais), recoloré
   // dans sa texture (corps chiné, sticks olive, boutons fumés) ; à défaut, la manette dessinée.
+  yield;
   const manette = objet(scene, "manette");
   // Tour 17 (pc_caisse) : poignées vers la droite, le long du bout du bureau (pointes mesurées en (0,411 ; 0,646) et
   // (0,419 ; 0,513))
@@ -2414,7 +2428,9 @@ export function construireBureau(scene: THREE.Scene) {
     manette.add(gM);
   }
 
+  yield;
   // ——— Bout droit : carnet, clés, chiffon noir ———
+  yield;
   const papiers = objet(scene, "papiers");
   {
     // Carnet A6 à spirale, couverture blanche cartonnée
@@ -2685,7 +2701,9 @@ export function construireBureau(scene: THREE.Scene) {
     }
   }
 
+  yield;
   // ——— Lampe boule en papier, sur un trépied en fil ———
+  yield;
   const lampe = objet(scene, "lampe");
   {
     // Coin arrière droit du bureau, derrière le tapis (c1, depuis_porte)
@@ -2907,7 +2925,9 @@ export function construireBureau(scene: THREE.Scene) {
     ], 0.0022, cableBlanc, 30);
   }
 
+  yield;
   // ——— Chaise : coque rembourrée d'un seul tenant, gainée de simili blanc cassé, pieds en hêtre ———
+  yield;
   const chaise = objet(scene, "chaise");
   {
     // Polypropylène blanc brillant, propre : ni traces grises ni traits de stylo (chambre rangée). Les
@@ -3372,7 +3392,9 @@ export function construireBureau(scene: THREE.Scene) {
     } else chaise.add(g);
   }
 
+  yield;
   // ——— Multiprises et câbles ———
+  yield;
   const multiprise = objet(scene, "multiprise");
   {
     // Plastique blanc un peu jauni par les années, satiné
@@ -3609,8 +3631,10 @@ export function construireBureau(scene: THREE.Scene) {
   // objets suivants.
   semer(160506);
 
+  yield;
   // ——— Poubelle : seau en métal laqué blanc cassé, brillant, à rebord roulé et nervures, petite
   // anse sur le côté ; vidée, trois papiers au fond (pas de sac : absent des photos) ———
+  yield;
   const poubelle = objet(scene, "poubelle");
   {
     const px = 1.855;
@@ -3740,7 +3764,9 @@ export function construireBureau(scene: THREE.Scene) {
     boulette(0.025, [px + 0.004, 0.027, pz - 0.048], [1.1, 0.8, 1], 3, papierMat);
   }
 
+  yield;
   // ——— Sac à dos noir, debout et net, adossé au tréteau de gauche (chambre rangée) ———
+  yield;
   const sac = objet(scene, "sac");
   {
     // Toile de polyester 600D, dans une carte de normales d'un seul tenant (une case UV ≈ 25 × 25 cm, soit
@@ -4127,8 +4153,10 @@ export function construireBureau(scene: THREE.Scene) {
     }
   }
 
+  yield;
   // ——— Casque posé sur ses oreillettes, coques serrées l'une contre l'autre, arceau penché en
   // arrière (pc_caisse), et boîtier d'écouteurs ———
+  yield;
   const casque = objet(scene, "casque");
   {
     // Plastique noir mat au grain fin (pas un noir parfait et lisse)
@@ -4512,9 +4540,11 @@ export function construireBureau(scene: THREE.Scene) {
     casque.add(gB);
   }
 
+  yield;
   // ——— Tour de l'ordinateur (pc_caisse) : façade en verre fumé et trois ventilateurs RGB vers la porte,
   // grand chanfrein du côté du bureau, dessus en grille sous verre fumé avec un ventilateur violet dessous,
   // panneau de verre noir sur le flanc ———
+  yield;
   const pc = objet(scene, "pc");
   {
     // Tour 17 : arêtes mesurées à la fois sur pc_caisse et depuis_lit : 19,6 × 42 × 42,5 cm (au lieu de 21 × 48 × 46).

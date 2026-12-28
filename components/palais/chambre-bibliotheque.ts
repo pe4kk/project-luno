@@ -38,6 +38,7 @@ import {
 import { affichePorquerolles, dessinCouvercle } from "./textures";
 import { avecPhoto, caseAvecPhoto, type NomPhoto } from "./photos";
 import { FENETRE } from "./chambre-structure";
+import type { Etapes } from "./tranches";
 import { MONTANTS, N, P, PLANCHE, ep } from "./etageres";
 
 type Dessin = (g: CanvasRenderingContext2D, w: number, h: number) => void;
@@ -310,7 +311,7 @@ function geoDisque(rExt: number, lip: number, rec: number, hub: number, rHub: nu
   return geoTour(profil, 28, rExt);
 }
 
-export function construireBibliotheque(scene: THREE.Scene) {
+export function* construireBibliotheque(scene: THREE.Scene) {
   // Mélaminé blanc satiné : chants un peu plus gris, rugosité légèrement irrégulière.
   const grainFin = textureBruit(128, 70);
   grainFin.repeat.set(3, 3);
@@ -318,6 +319,7 @@ export function construireBibliotheque(scene: THREE.Scene) {
   const chantMeuble = mat("#e6e4de", { roughness: 0.5 });
   const noir = mat("#18191c", { roughness: 0.45 });
 
+  yield;
   // ——— Atlas des tranches de livres ———
   const atlas = new Atlas(2048, 2048);
   const atlasMat = new THREE.MeshStandardMaterial({ map: atlas.texture, roughness: 0.7 });
@@ -624,10 +626,12 @@ export function construireBibliotheque(scene: THREE.Scene) {
     return z;
   };
 
+  yield;
   // ——— Bibliothèque en escalier ———
   // Vue de la pièce, de bas en haut : un cube au ras du sol (1,43 à 1,94), puis une étagère plus
   // large dont le bout côté porte est en porte-à-faux (la BD est par terre dessous), puis les romans
   // et, côté porte, le cube des boîtes en métal ouvert sur le côté, enfin le dessus.
+  yield;
   const biblio = objet(scene, "bibliotheque");
   // Dessus des planches laqués (photos : ils reflètent les boîtes et la fenêtre)
   const laque = new THREE.MeshPhysicalMaterial({ color: "#f6f6f3", roughness: 0.2, roughnessMap: grainFin, clearcoat: 0.8, clearcoatRoughness: 0.12 });
@@ -700,7 +704,9 @@ export function construireBibliotheque(scene: THREE.Scene) {
     c.userData.garder = c.userData.sansContact = true;
   }
 
+  yield;
   // ——— Romans (troisième niveau, entre le cube des boîtes en métal et le bout côté fenêtre) ———
+  yield;
   const romans = objet(scene, "romans");
   const yRomans = N.b3 + ep;
   // Tour 17 : rangée relevée livre par livre, en vraies coordonnées (haut des dos mesuré à la fois sur biblio_gone et
@@ -841,7 +847,9 @@ export function construireBibliotheque(scene: THREE.Scene) {
     });
   }
 
+  yield;
   // ——— Cartes postales : appuyées contre les romans, un peu bombées, carton de 0,5 mm ———
+  yield;
   const cartePostale = objet(scene, "carte-postale");
   /** `clarte` : éclaircit les photos prises à l'ombre. Carte : recto (photo) et verso blanc, légèrement cintrée ; pied posé sur l'étagère, penchée en arrière. */
   // Ombre portée sur le plan des dos (carte appuyée en haut, décollée de 1,5 cm en bas) : halo d'1 cm qui
@@ -978,10 +986,12 @@ export function construireBibliotheque(scene: THREE.Scene) {
   // La carte en couleur (10 × 15 cm, debout) est appuyée contre le montant du bout, face à la porte : on la voit de biais
   carte(0.1, 0.147, avecPhoto(photoCouleur, "carte-couleur"), [0.187, yRomans, 1.7805], -0.08, 0.53, 0, 0, 4.2);
 
+  yield;
   // ——— Éventail (uchiwa) : debout devant les Wings of Fire, penché de 10° contre eux, manche vers la porte ———
   // Forme relevée sur biblio_gone (contour ajusté à 0,6 mm près) : trapèze arrondi aux quatre coins
   // échancrés, chaque échancrure bordée de deux arrondis convexes. Repère de l'éventail en cm : bord du
   // manche en Y = 0 (coins ±b), bord opposé en Y = H (coins ±t). Posé sur son côté (b, 0)–(t, H).
+  yield;
   const eventail = objet(scene, "eventail");
   const EV = { b: 7.35, t: 10.95, H: 20.9 };
   // Tour 17 : vraie courbe (arcs) extrudée de 2 mm, au lieu d'une découpe par transparence dont le bord crénelait
@@ -1163,7 +1173,9 @@ export function construireBibliotheque(scene: THREE.Scene) {
     }
   }
 
+  yield;
   // ——— Cube de gauche : deux boîtes en métal à huit pans, protège-cartes, bouchons d'oreille ———
+  yield;
   const tins = objet(scene, "tins");
   const atlasTins = new Atlas(1024, 512);
   const fondKoraidon: Dessin = (g, w, h) => {
@@ -1705,7 +1717,9 @@ export function construireBibliotheque(scene: THREE.Scene) {
   }
   maille(tins, new THREE.SphereGeometry(0.0055, 16, 8), mat("#e9e7e1", { roughness: 0.5 }), [0.119, N.b3 + ep + 0.0012, 2.773]).scale.set(1, 0.35, 0.8);
 
+  yield;
   // ——— Deuxième niveau : encyclopédies et atlas tourné, deux boîtes couchées, livres de poche, étui ———
+  yield;
   const encyclopedies = objet(scene, "encyclopedies");
   const yb2 = N.b2 + ep;
   // Cartonnés pelliculés : arêtes arrondies de 3 mm, satinés (biblio_cosmos)
@@ -1850,7 +1864,9 @@ export function construireBibliotheque(scene: THREE.Scene) {
   }
 
   // (un objet par coffret, demandé le 2026-12-27 : chacun se touche et porte son vrai nom)
+  yield;
   const petiteEvoli = objet(scene, "etb-evoli-2");
+  yield;
   const petiteAventures = objet(scene, "etb-aventures-2");
   // 1280 × 1152 (tour 17) : les faces à la taille même des photos (400 × 200, au lieu de 320 × 160 qui les
   // ramollissait) ; le masque de la feuille est à demi-taille, l'ensemble pèse moins qu'avant
@@ -2336,6 +2352,7 @@ export function construireBibliotheque(scene: THREE.Scene) {
     }
   }
 
+  yield;
   const poches = objet(scene, "poches");
   // Relevés sur biblio_gone, de la boîte (côté porte) au montant : 24 poches serrés, rangés droits
   // (chambre rangée). z = arête du pied côté porte ; `dos` : leur dos photographié, zone « dos-poches ».
@@ -2387,6 +2404,7 @@ export function construireBibliotheque(scene: THREE.Scene) {
   });
 
   // Étui à lunettes souple en similicuir noir, posé de biais sur l'étagère devant les livres de poche
+  yield;
   const etui = objet(scene, "etui");
   // Rugosité de 0,55 à 0,8 (la carte multiplie la valeur du matériau : autour de 128, l'étui sortait laqué)
   const cuir = texture(128, 128, (g, l, h) => {
@@ -2582,7 +2600,9 @@ export function construireBibliotheque(scene: THREE.Scene) {
     decal.userData.garder = true;
   }
 
+  yield;
   // ——— Par terre sous le porte-à-faux : albums « Les enfants de la Résistance », chiffon turquoise ———
+  yield;
   const bd = objet(scene, "bd");
   // Tour 17 : à leur vraie place (vers_porte calée), plus d'entrée dans places.ts.
   // Couverture (22,5 × 28,2 cm) : bandeau du titre, illustration peinte (rue de
@@ -2832,8 +2852,10 @@ export function construireBibliotheque(scene: THREE.Scene) {
     chiffon.vertexColors = true;
     bd.userData.microfibre = chiffon;
   }
+  yield;
   // ——— Niveau du bas : série Cherub, La Voie lactée, boîtes en plastique ———
   const yBas = N.bas + ep;
+  yield;
   const cherub = objet(scene, "cherub");
   // Encres des titres, désaturées de 18 % (impression sur papier, pas d'écran)
   // Les six premiers dans l'ordre de vers_porte (bleu-vert, bleu clair, vert, orangé, violet, blanc-vert)
@@ -2863,6 +2885,7 @@ export function construireBibliotheque(scene: THREE.Scene) {
 
   // Deux tupperwares empilés en polypropylène gris fumé et dépoli (depuis_lit), au bout côté fenêtre, pleins de
   // cartes Pokémon (dit le 2026-12-27). Ils remplissent la case.
+  yield;
   const boitePlastique = objet(scene, "boite-plastique");
   // Paroi dépolie : grain fin dans la rugosité (0,5 en moyenne), opacité de 0,6 (deux parois vues l'une derrière l'autre)
   // (grain déjà tiré plus haut : pas de nouveau tirage, la suite du hasard des objets suivants ne bouge pas)
@@ -3030,6 +3053,7 @@ export function construireBibliotheque(scene: THREE.Scene) {
     paquet(0.197, 0.236, y, 1.452);
   });
 
+  yield;
   // ——— Dessus : neuf boîtes de cartes, pièce, dés, boîte ronde, support, Zweig, plante ———
   const COFFRETS = ["aventures", "evoli", "rugit-lune", "etincelles", "garde-de-fer", "fable", "zenith", "couronne", "mascarade"];
   const yh = N.haut + ep;
@@ -3070,6 +3094,7 @@ export function construireBibliotheque(scene: THREE.Scene) {
   );
 
   // Jeton noir à bord relevé, sachet zip de dés, petite pastille blanche
+  yield;
   const piece = objet(scene, "piece");
   // Relief en creux (sombre = creux) : deux sillons près du bord, Poké Ball au centre
   const faceJeton = texture(256, 256, (g, l, h) => {
@@ -3396,6 +3421,7 @@ export function construireBibliotheque(scene: THREE.Scene) {
 
   // Boîte ronde en acier brossé, couvercle en anneau ouvert sur un intérieur sombre, un clou posé en travers ;
   // support noir en L plus loin
+  yield;
   const boiteRonde = objet(scene, "boite-ronde");
   // Stries de tournage (carte de rugosité, concentriques : u fait le tour) et quelques rayures
   const stries = texture(64, 512, (g, l, h) => {
@@ -3537,6 +3563,7 @@ export function construireBibliotheque(scene: THREE.Scene) {
   pave(boiteRonde, [0.056, 0.07], [yh, yh + 0.004], [2.1255, 2.183], noir);
 
   // Zweig, Le Joueur d'échecs (poche, couverture rouge mate) sur un autre livre blanc
+  yield;
   const zweig = objet(scene, "zweig");
   const atlasZ = new Atlas(512, 768);
   // Rouge poussiéreux et image grise (vers_porte, seule vue de la couverture, floue) ; dessin passé à la
@@ -3649,9 +3676,11 @@ export function construireBibliotheque(scene: THREE.Scene) {
     z.rotation.y = Math.PI / 2 - 0.06;
   }
 
+  yield;
   // ——— Plante : pot en terre cuite à bord droit, soucoupe, deux troncs bruns, quatorze feuilles rondes ———
   // Tour 17 : vraies cotes (biblio_gone, depuis_lit, depuis_porte) : pot de 17,3 cm au bord, 16 cm de haut, soucoupe de
   // 19,2 cm ; la plante ne dépasse le bord que de 14 cm.
+  yield;
   const plante = objet(scene, "plante");
   const px = 0.124;
   const pz = 1.829;
@@ -3901,7 +3930,9 @@ export function construireBibliotheque(scene: THREE.Scene) {
     f.rotation.set(-monte, dir, roulis, "YXZ");
   });
 
+  yield;
   // ——— Caisse en pin à lattes espacées (coin de la fenêtre), cahiers en vrac, carton derrière ———
+  yield;
   const caisse = objet(scene, "caisse");
   const pin = texture(512, 128, (g, l, h) => {
     g.fillStyle = "#d2b27c";
@@ -4314,7 +4345,9 @@ export function construireBibliotheque(scene: THREE.Scene) {
     }
   }
 
+  yield;
   // ——— Vault X : classeur zippé rembourré gris, à plat en haut de la pile de classeurs de la planche du bas ———
+  yield;
   const classeur = objet(scene, "classeur");
   const toileVx = texture(256, 256, (g, l, h) => {
     grain(g, l, h, 128, 40, 1);
@@ -4656,7 +4689,9 @@ export function construireBibliotheque(scene: THREE.Scene) {
     }
   }
 
+  yield;
   // ——— Poster de Porquerolles, cadre blanc en bois et sa vitre ———
+  yield;
   const poster = objet(scene, "poster");
   {
     const cadre = mat("#f9f9f7", { roughness: 0.38 });
@@ -4719,7 +4754,9 @@ export function construireBibliotheque(scene: THREE.Scene) {
     maille(poster, new THREE.PlaneGeometry(larg, haut), new THREE.MeshPhysicalMaterial({ color: "#000000", roughness: 0.04, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1, transparent: true, opacity: 1, alphaMap: reflet, depthWrite: false, blending: THREE.AdditiveBlending }), [d - 0.003, yc, zc], [0, Math.PI / 2, 0], false).userData.garder = true;
   }
 
+  yield;
   // ——— Haltère (barre chromée moletée, disques en fonte peinte, écrous à ressort), près de la porte ———
+  yield;
   const halteres = objet(scene, "halteres");
   const chrome = mat("#d3d6da", { metalness: 1, roughness: 0.35 });
   const moletage = texture(64, 64, (g, l, h) => {
@@ -4937,7 +4974,9 @@ export function construireBibliotheque(scene: THREE.Scene) {
     });
   });
 
+  yield;
   // ——— Élastiques de musculation sur le tapis plié et le sac noir, près de la porte ———
+  yield;
   const elastiques = objet(scene, "elastiques");
   // Tour 17 : tout est à sa vraie place (vers_porte calée). Tapis de gym gris foncé plié en trois, contre le mur, de la
   // pile de BD jusqu'à l'haltère : 58 cm le long du mur, 29 cm de large, 3 cm d'épaisseur. scene-chambre.ts recule
@@ -4958,13 +4997,14 @@ export function construireBibliotheque(scene: THREE.Scene) {
   // Les bandes et le sac dessinés ici avant le tour 11 (effacés dès que les modèles arrivaient) tiraient 318 nombres
   for (let k = 0; k < 318; k++) alea();
 
+  yield;
   // ——— Feuille métallisée des boîtes de cartes ———
   // Sur depuis_lit, vues de biais, les couvercles flashent en blanc et en or : le carton est une feuille
   // d'aluminium imprimée d'encres en partie transparentes (Évoli et Pikachu sur tout le couvercle, le
   // personnage d'« Aventures ensemble », le contour doré de Lucario, le motif de Terapagos). De face
   // (boites.jpg), la même feuille reflète la pièce et paraît sombre. Masque par boîte, tiré de l'image
   // (photo ou dessin) : rouge = irisation, vert = épaisseur du film, bleu = métal ; relief martelé à part.
-  feuilleBoites(atlasBoites, faces, [boiteMat, boiteRayon]);
+  yield* feuilleBoites(atlasBoites, faces, [boiteMat, boiteRayon]);
 }
 
 /** `eclat` : la photo de face montre la feuille qui reflète du sombre ; on éclaircit d'autant la couleur du métal. */
@@ -5022,7 +5062,7 @@ function eclatFigure(f: Feuille | undefined) {
   return `vec4( ${(f?.flash ?? 1).toFixed(3)}, ${(f?.lamine ?? 0).toFixed(3)}, ${(f?.encre ?? 0.35).toFixed(3)}, ${(f?.argente ?? 0).toFixed(3)} )`;
 }
 
-function feuilleBoites(atlas: Atlas, faces: Rect[], materiaux: THREE.MeshPhysicalMaterial[]) {
+function* feuilleBoites(atlas: Atlas, faces: Rect[], materiaux: THREE.MeshPhysicalMaterial[]) {
   const L = atlas.canvas.width;
   const H = atlas.canvas.height;
   const E = atlas.echelle;
@@ -5058,7 +5098,7 @@ function feuilleBoites(atlas: Atlas, faces: Rect[], materiaux: THREE.MeshPhysica
     const d = hache(i + 1, j + 1);
     return a + (b - a) * su + (c - a) * sv + (a - b - c + d) * su * sv;
   };
-  const calculer = (source: HTMLCanvasElement) => {
+  function* calculer(source: HTMLCanvasElement): Etapes {
     const plein = document.createElement("canvas");
     plein.width = L;
     plein.height = H;
@@ -5068,9 +5108,10 @@ function feuilleBoites(atlas: Atlas, faces: Rect[], materiaux: THREE.MeshPhysica
     gr.fillStyle = "rgb(128,128,255)";
     gr.fillRect(0, 0, L, H);
     const gs = source.getContext("2d", { willReadFrequently: true })!;
-    faces.forEach((r, n) => {
+    for (const [n, r] of faces.entries()) {
       const f = FEUILLES[n];
-      if (!f) return;
+      if (!f) continue;
+      yield;
       const x0 = Math.max(0, Math.floor(r.u0 * L) - 3);
       const x1 = Math.min(L, Math.ceil(r.u1 * L) + 3);
       const y0 = Math.max(0, Math.floor((1 - r.v1) * H) - 3);
@@ -5101,6 +5142,7 @@ function feuilleBoites(atlas: Atlas, faces: Rect[], materiaux: THREE.MeshPhysica
       const poids = new Float32Array(w * h);
       const seuil = f.seuil ?? 0.42;
       for (let k = 0; k < w * h; k++) {
+        if (k % 12000 === 11999) yield;
         const R = src[k * 4] / 255;
         const V = src[k * 4 + 1] / 255;
         const B = src[k * 4 + 2] / 255;
@@ -5160,6 +5202,7 @@ function feuilleBoites(atlas: Atlas, faces: Rect[], materiaux: THREE.MeshPhysica
       // Relief martelé : petites bosses de 3 à 5 mm (4 à 6 px), seulement sur la feuille
       const haut = new Float32Array(w * h);
       for (let k = 0; k < w * h; k++) {
+        if (k % 12000 === 11999) yield;
         const x = x0 + (k % w);
         const y = y0 + Math.floor(k / w);
         haut[k] = (f.relief ?? 0) * poids[k] * (0.65 * bruit(x, y, 7 * E) + 0.35 * bruit(x + 91, y + 37, 3 * E));
@@ -5179,12 +5222,12 @@ function feuilleBoites(atlas: Atlas, faces: Rect[], materiaux: THREE.MeshPhysica
           rd[k * 4 + 3] = 255;
         }
       gr.putImageData(relief, x0, y0);
-    });
+    }
     const gd = cMasque.getContext("2d")!;
     gd.imageSmoothingQuality = "high";
     gd.drawImage(plein, 0, 0, L / 2 / E, H / 2 / E);
-  };
-  calculer(atlas.canvas);
+  }
+  yield* calculer(atlas.canvas);
   const masque = new THREE.CanvasTexture(cMasque);
   masque.colorSpace = THREE.NoColorSpace;
   masque.anisotropy = 8;
@@ -5192,8 +5235,8 @@ function feuilleBoites(atlas: Atlas, faces: Rect[], materiaux: THREE.MeshPhysica
   relief.colorSpace = THREE.NoColorSpace;
   relief.anisotropy = 8;
   // Recalculées quand les photos remplacent les dessins (photos.ts)
-  atlas.texture.userData.apresPhotos = (toile: HTMLCanvasElement) => {
-    calculer(toile);
+  atlas.texture.userData.apresPhotos = function* (toile: HTMLCanvasElement): Etapes {
+    yield* calculer(toile);
     atlas.texture.needsUpdate = true;
     masque.needsUpdate = true;
     relief.needsUpdate = true;

@@ -980,6 +980,12 @@ fiches de révision ; le slider règle la longueur de la fiche.
     regarde), raccourcis `COINS_CHAMBRE` (Entrée, Biblio, Bureau, Armoire, Lit), deux doigts ou molette pour avancer, flèches
     gauche et droite pour tourner, meubles hauts qu'on ne traverse pas (on glisse le long, `avancerDe()`), plein écran d'office
     en entrant sur téléphone.
+    **Page figée pendant le chargement (2026-12-28, capture : page à moitié vide en défilant)** : la construction de la pièce
+    tournait d'une traite. `construireChambre()`, `cuireOmbres()`, `appliquerPhotos()` et les constructions de chaque coin sont
+    des générateurs (`Etapes`, `tranches.ts`) déroulés par `parTranches()` ; **tout nouvel objet ou long calcul met un `yield`**
+    (ici, aucun pas de construction au-delà d'un quart de seconde), et l'annulation s'y vérifie. Formes envoyées par lots de 12, une vue
+    à 360° des reflets par image, barre de 0 à 40 % pour la construction. Jamais `ctx.filter = "blur"` dans une boucle de traits
+    (20 s sur ordinateur pour le bois du chevet, et Safari l'ignore) : dessiner petit puis agrandir.
     **Interface (critique de design du 2026-12-27)** : fiche d'un objet « Objet N sur 59 » avec Précédent / Suivant (le
     parcours se fait dans l'ordre), Échap la ferme ; sur téléphone la fiche prend toute la largeur, donc l'image remonte de
     la moitié de ce qu'elle cache (`setViewOffset`, ref `couvert` mesurée sur la fiche, glissé dans la boucle) et la caméra

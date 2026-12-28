@@ -331,49 +331,62 @@ function manguier() {
         g.fillRect(-r, -r, 2 * r, 2 * r);
         g.restore();
       }
-      g.filter = "blur(4px)";
-      g.lineCap = "round";
-      for (let k = 0; k < 30; k++) {
-        const y0 = entre(0, H);
-        const x0 = entre(-200, L);
-        const long = entre(120, 420);
-        const amp = entre(3, 14);
-        const per = entre(40, 110);
-        const ph = entre(0, 6.3);
-        const larg = entre(6, 22);
-        const a = entre(0.1, 0.22);
-        for (let x = 0; x < long; x += 6) {
-          const t = x / long;
-          g.strokeStyle = `rgba(238,200,145,${a * Math.sin(Math.PI * t)})`;
-          g.lineWidth = larg * (0.4 + Math.sin(Math.PI * t));
-          g.beginPath();
-          const ya = y0 + amp * Math.sin((x0 + x) / per + ph);
-          const yb = y0 + amp * Math.sin((x0 + x + 6) / per + ph);
-          for (const dy of [-H, 0, H]) {
-            g.moveTo(((x0 + x) % L + L) % L, ya + dy);
-            g.lineTo(((x0 + x) % L + L) % L + 6, yb + dy);
+      // Traits dessinés sur une petite toile puis agrandis : le flou vient de l'agrandissement. (`g.filter` floutait
+      // toute la toile à chacun des 1 300 traits, vingt secondes sur ordinateur, et Safari l'ignore.)
+      const flou = (reduction: number, dessin: (g: CanvasRenderingContext2D) => void) => {
+        const c = document.createElement("canvas");
+        c.width = L / reduction;
+        c.height = H / reduction;
+        const petit = c.getContext("2d")!;
+        petit.scale(1 / reduction, 1 / reduction);
+        dessin(petit);
+        g.imageSmoothingQuality = "high";
+        g.drawImage(c, 0, 0, L, H);
+      };
+      flou(8, (g) => {
+        g.lineCap = "round";
+        for (let k = 0; k < 30; k++) {
+          const y0 = entre(0, H);
+          const x0 = entre(-200, L);
+          const long = entre(120, 420);
+          const amp = entre(3, 14);
+          const per = entre(40, 110);
+          const ph = entre(0, 6.3);
+          const larg = entre(6, 22);
+          const a = entre(0.1, 0.22);
+          for (let x = 0; x < long; x += 6) {
+            const t = x / long;
+            g.strokeStyle = `rgba(238,200,145,${a * Math.sin(Math.PI * t)})`;
+            g.lineWidth = larg * (0.4 + Math.sin(Math.PI * t));
+            g.beginPath();
+            const ya = y0 + amp * Math.sin((x0 + x) / per + ph);
+            const yb = y0 + amp * Math.sin((x0 + x + 6) / per + ph);
+            for (const dy of [-H, 0, H]) {
+              g.moveTo(((x0 + x) % L + L) % L, ya + dy);
+              g.lineTo(((x0 + x) % L + L) % L + 6, yb + dy);
+            }
+            g.stroke();
           }
-          g.stroke();
         }
-      }
+      });
       // Moirure du manguier : par endroits, de fines rides claires en travers du fil
-      g.filter = "blur(1px)";
-      for (let k = 0; k < 14; k++) {
-        const cx = entre(0, L);
-        const cy = entre(0, H);
-        const lz = entre(60, 200);
-        const hz = entre(20, 60);
-        for (let x = -lz; x < lz; x += entre(5, 9)) {
-          const f = 1 - (x / lz) ** 2;
-          g.strokeStyle = `rgba(250,226,180,${0.16 * f})`;
-          g.lineWidth = entre(1.5, 3);
-          g.beginPath();
-          g.moveTo(cx + x, cy - hz * f);
-          g.quadraticCurveTo(cx + x + entre(-6, 6), cy, cx + x + entre(-4, 4), cy + hz * f);
-          g.stroke();
+      flou(2, (g) => {
+        for (let k = 0; k < 14; k++) {
+          const cx = entre(0, L);
+          const cy = entre(0, H);
+          const lz = entre(60, 200);
+          const hz = entre(20, 60);
+          for (let x = -lz; x < lz; x += entre(5, 9)) {
+            const f = 1 - (x / lz) ** 2;
+            g.strokeStyle = `rgba(250,226,180,${0.16 * f})`;
+            g.lineWidth = entre(1.5, 3);
+            g.beginPath();
+            g.moveTo(cx + x, cy - hz * f);
+            g.quadraticCurveTo(cx + x + entre(-6, 6), cy, cx + x + entre(-4, 4), cy + hz * f);
+            g.stroke();
+          }
         }
-      }
-      g.filter = "none";
+      });
       // Quelques traînées brunes plus marquées
       for (let k = 0; k < 8; k++) {
         g.save();
@@ -1426,7 +1439,7 @@ function oreillerDansSaTaie(scene: THREE.Scene) {
   return oreiller;
 }
 
-export function construireLit(scene: THREE.Scene, telephone: boolean) {
+export function* construireLit(scene: THREE.Scene, telephone: boolean) {
   const { p } = PIECE;
   const blancMeuble = mat("#f7f6f3", { roughness: 0.42 });
   // Alu brossé des profils : reflet étiré (anisotropie) dans le sens du profil et stries fines dans la
@@ -1471,7 +1484,9 @@ export function construireLit(scene: THREE.Scene, telephone: boolean) {
   };
   const A = ARMOIRE;
 
+  yield;
   // ——— Armoire : caisson, porte miroir coulissante ———
+  yield;
   const armoire = objet(scene, "armoire");
   const xi = A.x0 + 0.1; // façade du caisson, 35 cm de profondeur (derrière les rails)
   /** Un z de la première chambre (cloison du milieu à 0,76), dans la vraie armoire. */
@@ -1561,6 +1576,7 @@ export function construireLit(scene: THREE.Scene, telephone: boolean) {
   profilAlu([A.x0 + 0.036, A.x0 + 0.06], [0.025, A.h - 0.05], [zm1 - 0.012, zm1 + 0.008]);
   pave(armoire, [A.x0 + 0.02, A.x0 + 0.036], [0.025, A.h - 0.05], [zm1 - 0.014, zm1 - 0.011], mat("#1f2022", { roughness: 0.9 }), false);
 
+  yield;
   // ——— Intérieur ouvert : flancs percés, tiroirs vitrés, étagère, penderie ———
   // Occlusion cuite (photo de la penderie : le fond est gris sous les étagères, les coins
   // s'assombrissent) : les flancs foncent vers le fond et sous chaque planche (10 cm), un peu au-dessus
@@ -1648,7 +1664,9 @@ export function construireLit(scene: THREE.Scene, telephone: boolean) {
   });
   maille(armoire, new THREE.PlaneGeometry(largFond, A.h - 0.08), new THREE.MeshStandardMaterial({ map: fondTex, roughness: 0.8 }), [A.x1 - 0.013, A.h / 2, (Z(0.77) + A.z1 - 0.02) / 2], [0, -Math.PI / 2, 0], false).receiveShadow = true;
 
+  yield;
   // ——— Tiroirs à façade vitrée : du linge plié et rangé ———
+  yield;
   const tiroirs = objet(scene, "tiroirs");
   const facade = mat("#fbfaf7", { roughness: 0.35 });
   // Verre clair (photo de la penderie : on voit bien le linge derrière). Deux couches : un voile
@@ -1915,7 +1933,9 @@ export function construireLit(scene: THREE.Scene, telephone: boolean) {
   }
 
   semer(79286);
+  yield;
   // ——— Penderie ———
+  yield;
   const penderie = objet(scene, "penderie");
   // Étagère au-dessus des tiroirs : la boîte à chaussures et un tas de t-shirts noirs
   pave(penderie, [xi, A.x1 - 0.012], [YT - 0.018, YT], [Z(0.77), A.z1 - 0.02], blancMeuble);
@@ -2155,6 +2175,7 @@ export function construireLit(scene: THREE.Scene, telephone: boolean) {
     }
   }
 
+  yield;
   // ——— Le gros pull noir sur son cintre (photo de la penderie) ———
   // Large, épaules tombantes : corps de 56 × 72 cm dont un bord-côte de 6 cm resserré,
   // deux manches de 72 cm qui tombent droit le long des côtés du corps, collées à lui, poignets
@@ -2395,7 +2416,9 @@ export function construireLit(scene: THREE.Scene, telephone: boolean) {
     }
   }
 
+  yield;
   // ——— Lit : cadre blanc, tête et pied arrondis côté chambre, deux tiroirs dessous ———
+  yield;
   const lit = objet(scene, "lit");
   const L = LIT;
   const laque = dosClair(mat("#f6f5f2", { roughness: 0.38 }));
@@ -2474,8 +2497,10 @@ export function construireLit(scene: THREE.Scene, telephone: boolean) {
   if (!oreillerSimule(scene)) oreillerDansSaTaie(scene);
 
   semer(10901);
+  yield;
   // ——— Table de chevet en manguier huilé : caisson aux coins arrondis, ouvert devant, deux
   // tiroirs tressés en bas ; une pile de livres dessus, la tablette et le magazine dedans ———
+  yield;
   const chevet = objet(scene, "chevet");
   const C = CHEVET;
   const bois = manguier();
@@ -2914,8 +2939,10 @@ export function construireLit(scene: THREE.Scene, telephone: boolean) {
   yl = livre({ w: 0.205, d: 0.135, ep: 0.021, fond: "#26272b", encre: "#e9e6dc", dos: dosTitre("Cahiers de Douai", "Rimbaud", "#e4e0d4", "#5d8fa8"), pages: pagesJaunes, x: xP - 0.002, y0: yl, z: dans(0.135) + 0.001, rot: 0.035, cintre: 0.0025 });
   livre({ w: 0.198, d: 0.126, ep: 0.033, fond: "#e7dcc2", encre: "#5a4630", dos: dosTitre("Pot-Bouille", "Émile Zola", "#3a2c1f", "#9c3b30"), pages: pagesJaunes, x: xP + 0.003, y0: yl, z: dans(0.126) + 0.002, rot: -0.02, cintre: 0.004, incl: 0.017 });
 
+  yield;
   // ——— Gourde isotherme rouge mat poudré (bouchon noir à anse), entre la table de chevet et le lit ———
   semer(30517);
+  yield;
   const gourde = objet(scene, "gourde");
   const gx = 1.283;
   const gz = p - 0.275; // tour 17 : juste à gauche du chevet, à hauteur de sa façade (vers_porte, vers_lit)

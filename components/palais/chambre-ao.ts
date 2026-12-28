@@ -3,6 +3,7 @@
 // une fois, d'après la place des objets, sans rien coûter au rendu.
 import * as THREE from "three";
 import { PIECE } from "./outils";
+import type { Etapes } from "./tranches";
 import { PLATEAUX } from "./lumiere-murs";
 import { FENETRE, type MurInfo } from "./chambre-structure";
 
@@ -106,7 +107,7 @@ function empriseAuSol(m: THREE.Mesh, b: THREE.Box3) {
   return e.isEmpty() ? b : e;
 }
 
-export function cuireOmbres(scene: THREE.Scene, sol: THREE.Mesh | null, plafond: THREE.Mesh | null, murs: MurInfo[], fin = false) {
+export function* cuireOmbres(scene: THREE.Scene, sol: THREE.Mesh | null, plafond: THREE.Mesh | null, murs: MurInfo[], fin = false): Etapes {
   const { l, p, h } = PIECE;
   scene.updateMatrixWorld(true);
 
@@ -116,6 +117,7 @@ export function cuireOmbres(scene: THREE.Scene, sol: THREE.Mesh | null, plafond:
   for (const groupe of scene.children) {
     const id = groupe.userData.id as string | undefined;
     if (!id) continue;
+    yield;
     objets.push({ b: new THREE.Box3().setFromObject(groupe), id });
     groupe.traverse((o) => {
       const m = o as THREE.Mesh;
@@ -229,6 +231,7 @@ export function cuireOmbres(scene: THREE.Scene, sol: THREE.Mesh | null, plafond:
 
   // ——— Murs ———
   for (const mur of murs) {
+    yield;
     const w = mur.largeur;
     const { c, g } = toileAo(w, h);
     // Jonction avec le sol et le plafond, angles
@@ -362,52 +365,69 @@ export function cuireOmbres(scene: THREE.Scene, sol: THREE.Mesh | null, plafond:
     m.needsUpdate = true;
   }
 
-  ombresPosees(scene, pieces, fin);
+  yield* ombresPosees(scene, pieces, fin);
 }
 
 /**
  * Empreinte des objets posés sur un plateau dont la lumière est calculée : les triangles à moins de 6 mm de sa surface,
  * vus d'en haut, en deux flous serrés. Les ombres plus larges sont déjà dans `murs.png` (un texel tous les 2 cm).
  */
-function empreintes(g: CanvasRenderingContext2D, pieces: Boite[], porteur: Boite, ox: number, oy: number, PX: number) {
+function* empreintes(g: CanvasRenderingContext2D, pieces: Boite[], porteur: Boite, ox: number, oy: number, PX: number): Etapes {
   const S = porteur.b;
   const v = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
-  const trace = new Path2D();
+  // Silhouette noire à part, remplie par lots de triangles, puis floutée une seule fois. (Un seul tracé de plusieurs
+  // milliers de triangles, flouté deux fois, coûtait plus de vingt secondes de dessin d'un bloc, 2026-12-28.)
+  const M = 12;
+  const forme = document.createElement("canvas");
+  forme.width = Math.ceil((S.max.x - S.min.x) * PX) + 2 * M;
+  forme.height = Math.ceil((S.max.z - S.min.z) * PX) + 2 * M;
+  const gf = forme.getContext("2d")!;
+  gf.fillStyle = "#000";
+  let lot = 0;
   let vide = true;
   for (const { b, m } of pieces) {
     if (!m || m === porteur.m || Math.abs(b.min.y - S.max.y) > 0.008) continue;
     if (b.max.x < S.min.x || b.min.x > S.max.x || b.max.z < S.min.z || b.min.z > S.max.z) continue;
+    yield;
     const pos = m.geometry.getAttribute("position");
     const index = m.geometry.getIndex();
     const n = index ? index.count : pos.count;
     for (let i = 0; i < n; i += 3) {
+      if (i % 30000 === 29999) yield;
       let bas = true;
       for (let k = 0; k < 3 && bas; k++) {
         v[k].fromBufferAttribute(pos, index ? index.getX(i + k) : i + k).applyMatrix4(m.matrixWorld);
         bas = v[k].y < S.max.y + 0.006;
       }
       if (!bas) continue;
-      const q = v.map((w) => [ox + (w.x - S.min.x) * PX, oy + (w.z - S.min.z) * PX]);
+      const q = v.map((w) => [M + (w.x - S.min.x) * PX, M + (w.z - S.min.z) * PX]);
       // (tous dans le même sens : deux triangles superposés de sens contraire feraient un trou)
-      if ((q[1][0] - q[0][0]) * (q[2][1] - q[0][1]) < (q[2][0] - q[0][0]) * (q[1][1] - q[0][1])) q.reverse();
-      trace.moveTo(q[0][0], q[0][1]);
-      trace.lineTo(q[1][0], q[1][1]);
-      trace.lineTo(q[2][0], q[2][1]);
-      trace.closePath();
+      const aire = (q[1][0] - q[0][0]) * (q[2][1] - q[0][1]) - (q[2][0] - q[0][0]) * (q[1][1] - q[0][1]);
+      // (faces debout, vues par la tranche : rien à remplir)
+      if (Math.abs(aire) < 1e-4) continue;
+      if (aire < 0) q.reverse();
+      if (!lot) gf.beginPath();
+      gf.moveTo(q[0][0], q[0][1]);
+      gf.lineTo(q[1][0], q[1][1]);
+      gf.lineTo(q[2][0], q[2][1]);
+      gf.closePath();
       vide = false;
+      if (++lot === 150) {
+        gf.fill();
+        lot = 0;
+      }
     }
+    if (lot) gf.fill();
+    lot = 0;
   }
   if (vide) return;
   // (l'ombre d'une forme dessinée hors de la toile : Safari n'a pas de filtre de flou)
   const decal = 100000;
-  const hors = new Path2D();
-  hors.addPath(trace, new DOMMatrix([1, 0, 0, 1, -decal, 0]));
   g.shadowOffsetX = decal;
-  g.fillStyle = "#000";
   for (const [rayon, f] of [[0.014, 0.3], [0.004, 0.5]]) {
     g.shadowColor = `rgba(0,0,0,${f})`;
     g.shadowBlur = rayon * PX;
-    g.fill(hors);
+    g.drawImage(forme, ox - M - decal, oy - M);
   }
 }
 
@@ -416,7 +436,7 @@ function empreintes(g: CanvasRenderingContext2D, pieces: Boite[], porteur: Boite
  * de chevet…) : un voile sombre et flou sous chaque objet posé, qui assombrit la lumière directe
  * comme l'indirecte. Toutes les surfaces dans une seule texture et un seul maillage.
  */
-function ombresPosees(scene: THREE.Scene, pieces: Boite[], fin: boolean) {
+function* ombresPosees(scene: THREE.Scene, pieces: Boite[], fin: boolean): Etapes {
   const PX = 220; // pixels par mètre
   // Les porteurs : plaques horizontales assez grandes (planches, plateaux).
   const porteurs = pieces.filter(({ b }) => {
@@ -512,6 +532,7 @@ function ombresPosees(scene: THREE.Scene, pieces: Boite[], fin: boolean) {
     uvs.push(u0, v0, u0, v1, u1, v1, u0, v0, u1, v1, u1, v0);
   };
   for (const { pose, px, py, w, h } of places) {
+    yield;
     const S = pose.porteur.b;
     g.save();
     g.beginPath();
@@ -522,7 +543,7 @@ function ombresPosees(scene: THREE.Scene, pieces: Boite[], fin: boolean) {
     if (calcule) {
       // La vraie empreinte (les faces à moins de 6 mm du plateau), pas la boîte de l'objet : deux boîtes en métal et leurs
       // bouchons réunis couvraient d'un voile sombre toute la planche entre eux (134 → 64 sur biblio_cosmos)
-      empreintes(g, pieces, pose.porteur, px + 2, py + 2, PX);
+      yield* empreintes(g, pieces, pose.porteur, px + 2, py + 2, PX);
       g.restore();
       poser(px, py, w, h, S);
       continue;

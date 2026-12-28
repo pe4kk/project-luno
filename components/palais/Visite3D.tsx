@@ -9,10 +9,11 @@ import { LightProbeGridWebGL } from "three/examples/jsm/lighting/LightProbeGridW
 import { ChevronDown, ChevronLeft, ChevronRight, Expand, Footprints, Gauge, Maximize2, Rotate3d, Shrink, X } from "lucide-react";
 import { useSynchro } from "@/lib/synchro";
 import { lienFichier } from "@/lib/liens";
-import { construireChambre, OBJETS, PIECE } from "./scene-chambre";
+import { construireChambre, OBJETS, PIECE, type Chambre } from "./scene-chambre";
 import { FENETRE } from "./chambre-structure";
 import { SPOT_JOUR } from "./chambre-ao";
 import { appliquerPhotos, chargerPhotos } from "./photos";
+import { parTranches, prochaineImage, rythme } from "./tranches";
 import { chargerLumiereMurs, chargerSondes, posemetre, lampesSansDiffus } from "./lumiere-murs";
 import { bruitDeCapteur, courbeDeTelephone, ombresSansGrain, prechargerMatieres, reglerDetail, sansRefletDuSpot } from "./outils";
 import { prechargerModeles } from "./modeles";
@@ -29,6 +30,8 @@ const VUE_ENSEMBLE: Vue = {
 
 /** Debout dans l'embrasure de la porte, on regarde le bureau et la fenêtre. */
 const YEUX = 1.58;
+/** Part de la barre de préparation prise par la construction de la pièce (le reste : programmes et textures). */
+const PART_CONSTRUCTION = 40;
 /** Jour ajouté quand on regarde la chambre du dehors (dos des meubles). */
 const JOUR_PAR_DEHORS = 0.35;
 const ENTREE: Vue = {
@@ -178,9 +181,25 @@ export function Visite3D() {
       chargerLumiereMurs().then((t) => {
         carteMurs = essaiMurs() ? t : null;
       }),
-    ]).finally(() => {
-      if (!annule) nettoyer = demarrer(el, lumiere, carteMurs);
-    });
+    ])
+      .catch(() => undefined)
+      .then(async () => {
+        if (annule) return;
+        const debut = performance.now();
+        // Points de mesure fins (16 cases ou plus en profondeur) : la lumière des objets y est complète
+        if (lumiere && lumiere.res[2] > 12) lampesSansDiffus();
+        RectAreaLightUniformsLib.init();
+        const scene = new THREE.Scene();
+        // Une centaine d'étapes environ, qui comptent pour les premiers 40 % de la barre
+        let pas = 0;
+        const chambre = await parTranches(
+          construireChambre(scene, window.matchMedia("(pointer: coarse)").matches, carteMurs),
+          () => annule,
+          () => setPreparation(Math.round(PART_CONSTRUCTION * (1 - Math.exp(-++pas / 45)))),
+        );
+        if (chambre && !annule) nettoyer = demarrer(el, lumiere, scene, chambre, debut);
+      })
+      .catch((e) => console.warn("Palais : construction", e));
     return () => {
       annule = true;
       nettoyer?.();
@@ -233,16 +252,15 @@ export function Visite3D() {
   }, [pleinEcran]);
 
   /** Construit la scène dans `el` ; rend la fonction qui la défait. */
-  function demarrer(el: HTMLDivElement, lumiereCuite: LumiereCuite | null, carteMurs: THREE.Texture | null) {
+  function demarrer(el: HTMLDivElement, lumiereCuite: LumiereCuite | null, scene: THREE.Scene, chambre: Chambre, t0: number) {
     const telephone = window.matchMedia("(pointer: coarse)").matches;
     let arrete = false;
-    const t0 = performance.now();
     const jalon = (nom: string) => {
-      if (process.env.NODE_ENV !== "production") console.info("[palais]", nom, Math.round(performance.now()));
+      if (process.env.NODE_ENV !== "production") console.info("[palais]", nom, Math.round(performance.now()), "programmes", rendu.info.programs?.length ?? 0);
     };
-    jalon("démarrage");
 
     const rendu = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
+    jalon("démarrage");
     const restaure = () => setRelance((n) => n + 1);
     rendu.domElement.addEventListener("webglcontextrestored", restaure);
     rendu.setPixelRatio(Math.min(window.devicePixelRatio, telephone ? 2 : 1.75));
@@ -260,11 +278,7 @@ export function Visite3D() {
     rendu.domElement.style.touchAction = "none";
     rendu.domElement.style.display = "block";
 
-    // Points de mesure fins (16 cases ou plus en profondeur) : la lumière des objets y est complète
     const sondesCompletes = Boolean(lumiereCuite && lumiereCuite.res[2] > 12);
-    if (sondesCompletes) lampesSansDiffus();
-    RectAreaLightUniformsLib.init();
-    const scene = new THREE.Scene();
     const pmrem = new THREE.PMREMGenerator(rendu);
     scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     scene.environmentIntensity = 0.42;
@@ -316,7 +330,7 @@ export function Visite3D() {
     if (sondesCompletes) ciel.intensity = 12;
     scene.add(ciel);
 
-    const { murs, sol, dehorsLoin, dehorsPres, suspension } = construireChambre(scene, telephone, carteMurs);
+    const { murs, sol, dehorsLoin, dehorsPres, suspension } = chambre;
     jalon("chambre construite");
     const t1 = performance.now();
     // `?croquis` (développement) : matériaux tout simples et sans reflets, pour comparer les places et les
@@ -326,7 +340,7 @@ export function Visite3D() {
       const simples = new Map<THREE.Material, THREE.Material>();
       const simple = (m: THREE.Material) => {
         // (murs éclairés d'avance : gardés, leur lumière ne dépend pas des lampes)
-        if (carteMurs && m.userData.lumiereMur) return m;
+        if (m.userData.lumiereMur) return m;
         const deja = simples.get(m);
         if (deja) return deja;
         const s = m as THREE.MeshStandardMaterial;
@@ -651,7 +665,7 @@ export function Visite3D() {
       suspension.visible = suspensionVisible;
       for (const m of miroirs) m.visible = true;
     };
-    const refleterLocalement = () => {
+    const refleterLocalement = async () => {
       const parPoint = new Map<string, THREE.MeshStandardMaterial[]>();
       scene.traverse((o) => {
         if (!(o instanceof THREE.Mesh)) return;
@@ -665,6 +679,9 @@ export function Visite3D() {
         }
       });
       for (const [cle, mats] of parPoint) {
+        // (une vue à 360° par image : à la suite, elles figeaient la page)
+        await prochaineImage();
+        if (arrete) return;
         const cible = new THREE.WebGLCubeRenderTarget(telephone ? 64 : 128, { type: THREE.HalfFloatType });
         const [px, py, pz, vitre] = cle.split(",").map(Number);
         photographier(cible, new THREE.Vector3(px, py, pz), vitre);
@@ -679,7 +696,7 @@ export function Visite3D() {
         refletsLocaux.set(cle, texture);
       }
     };
-    const refleter = () => {
+    const refleter = async () => {
       const cible = new THREE.WebGLCubeRenderTarget(telephone ? 96 : 128, { type: THREE.HalfFloatType });
       photographier(cible, new THREE.Vector3(PIECE.l / 2, 1.3, PIECE.p / 2));
       const ancien = refletsPiece;
@@ -706,7 +723,7 @@ export function Visite3D() {
         }
       });
       ancien?.dispose();
-      refleterLocalement();
+      await refleterLocalement();
       demander();
     };
     if (dejaCuite) {
@@ -725,7 +742,6 @@ export function Visite3D() {
     let outilsDev: unknown = null;
     /** Pose exacte d'une photo posée par `__palais.photo()` : la boucle ne touche plus à la caméra. */
     let poseFixe = false;
-    const prochaineImage = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
     const preparer = async () => {
       type Programme = { isReady: () => boolean; getUniforms: () => unknown };
       const parallele = rendu.extensions.has("KHR_parallel_shader_compile");
@@ -772,6 +788,7 @@ export function Visite3D() {
       // partagée (copies d'une texture) et une même image donnée à plusieurs textures ne sont réduites qu'une fois.
       // (niveaux de détail : ×2 garde 2048 px, ×4 toute la finesse ; son iPhone tient les deux, mesuré le 2026-12-27)
       const finesse = lireDetail();
+      const pause = rythme();
       if (telephone && finesse < 4) {
         const reduites = new Map<unknown, Map<number, HTMLCanvasElement>>();
         const vues = new Set<THREE.Texture["source"]>();
@@ -797,6 +814,8 @@ export function Visite3D() {
             g.imageSmoothingQuality = "high";
             g.drawImage(im, 0, 0, petite.width, petite.height);
             parTaille.set(k, petite);
+            await pause();
+            if (arrete) return;
           }
           t.image = petite;
           t.needsUpdate = true;
@@ -816,15 +835,13 @@ export function Visite3D() {
       const cible = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
       const total = maillages.length * 2 + textures.size;
       let fait = 0;
-      let debut = performance.now();
       const enAttente: Programme[] = [];
+      const images = rythme(() => setPreparation(Math.round(PART_CONSTRUCTION + (100 - PART_CONSTRUCTION) * Math.min(1, fait / total))));
       const souffler = async () => {
-        if (performance.now() - debut < 40) return;
-        while (enAttente.some((p) => !p.isReady())) await prochaineImage();
-        enAttente.length = 0;
-        setPreparation(Math.round((fait / total) * 100));
-        await prochaineImage();
-        debut = performance.now();
+        await images();
+        // (les programmes demandés se compilent à côté : on n'en laisse pas s'accumuler plus de quelques-uns)
+        while (enAttente.length > 8 && enAttente.some((p) => !p.isReady())) await prochaineImage();
+        if (enAttente.length > 8) enAttente.length = 0;
       };
       for (const variante of [null, cible]) {
         for (const o of maillages) {
@@ -867,6 +884,32 @@ export function Visite3D() {
         fait++;
         await souffler();
       }
+      // Formes : envoyées par petits lots, en dessinant quelques maillages à la fois dans une image d'un pixel (les
+      // autres passent sur un calque que la caméra ne voit pas ; cachés, leurs lumières s'éteindraient avec eux).
+      const image1 = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
+      const calques = maillages.map((o) => o.layers.mask);
+      const ecartes = maillages.map((o) => o.frustumCulled);
+      const ombres = rendu.shadowMap.needsUpdate;
+      rendu.shadowMap.needsUpdate = false;
+      for (let i = 0; i < maillages.length; i += 12) {
+        if (arrete) return;
+        maillages.forEach((o, k) => {
+          const dansLeLot = k >= i && k < i + 12 && !miroirs.includes(o);
+          o.layers.mask = dansLeLot ? calques[k] : 0;
+          o.frustumCulled = dansLeLot ? false : ecartes[k];
+        });
+        rendu.setRenderTarget(image1);
+        rendu.render(scene, camera);
+        rendu.setRenderTarget(null);
+        maillages.forEach((o, k) => {
+          o.layers.mask = calques[k];
+          o.frustumCulled = ecartes[k];
+        });
+        await souffler();
+      }
+      image1.dispose();
+      rendu.shadowMap.needsUpdate = ombres;
+      jalon("formes envoyées");
       // Une fois envoyées à la carte graphique, les toiles ne servent plus : on les vide (iOS compte la mémoire
       // des toiles à part et recharge la page au-delà d'une limite). Celles que les photos repeignent restent.
       // Si le contexte graphique est perdu, la pièce est reconstruite (voir `webglcontextrestored`).
@@ -883,18 +926,24 @@ export function Visite3D() {
     };
     preparer()
       .catch((e) => console.warn("Palais : préparation", e))
-      .finally(() => {
+      .then(async () => {
+        if (arrete) return;
+        await prochaineImage();
+        exposer();
+        rendu.render(scene, camera);
+        jalon("première image");
+        // Reflets avant d'annoncer que c'est prêt : ils tombaient juste après, quand on touche déjà l'écran
+        await prochaineImage();
+        if (!croquis && !arrete) await refleter();
+        if (arrete) return;
+        jalon("reflets");
+        await prochaineImage();
         if (arrete) return;
         pret = true;
         setPreparation(null);
         jalon("préparé");
         const t2 = performance.now();
         setChargement({ fichiers: (t0 - debutChargement.current) / 1000, construction: (t1 - t0) / 1000, preparation: (t2 - t1) / 1000 });
-        exposer();
-        rendu.render(scene, camera);
-        jalon("première image");
-        if (!croquis) refleter();
-        jalon("reflets");
         demander();
         if (outilsDev) (window as unknown as { __palais?: unknown }).__palais = outilsDev;
       });
@@ -971,8 +1020,7 @@ export function Visite3D() {
       chargerPhotos(session.user.id, lireDetail() > 1)
         .then((photos) => {
           if (!photos || fini) return;
-          appliquerPhotos(scene, photos.chambre, photos.coffrets);
-          demander();
+          return parTranches(appliquerPhotos(scene, photos.chambre, photos.coffrets), () => fini).then(demander);
         })
         .catch(() => (photosChargees = false));
     };
@@ -1379,7 +1427,7 @@ export function Visite3D() {
         pose: () => [...camera.position.toArray(), ...controles.target.clone().sub(camera.position).normalize().toArray()].map((v) => +v.toFixed(2)),
         photos: async (url: string, coffrets?: string) => {
           const lire = async (u: string) => createImageBitmap(await (await fetch(u)).blob());
-          const n = appliquerPhotos(scene, await lire(url), coffrets ? await lire(coffrets) : null);
+          const n = await parTranches(appliquerPhotos(scene, await lire(url), coffrets ? await lire(coffrets) : null), () => fini);
           demander();
           return n;
         },
