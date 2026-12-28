@@ -1542,6 +1542,12 @@ un PDF ou une photo directement dans le chat.
 
 ## Préférences de l'utilisateur
 
+- (2026-12-28) **Annoncer le coût d'une grosse tâche avant de la lancer**, en part de sa limite d'abonnement (plusieurs
+  agents, boucle de tours, long travail) : dire en une phrase combien d'agents et de tours, l'ordre de grandeur en
+  tokens, si ça risque d'entamer sérieusement sa limite hebdomadaire, une version moins chère, puis attendre son accord.
+  Claude ne voit pas son compteur : ne jamais inventer un pourcentage. Repères mesurés sur les 18 tours du palais mental :
+  3,08 milliards de tokens en deux jours (98 % de relectures du cache), 76 agents ; un agent modeleur ≈ 43 M, un juge
+  ≈ 19 M, un tour avec 3 ou 4 agents et deux juges ≈ 210 à 275 M, un tour presque sans modeleurs ≈ 50 M.
 - (2026-12-27) **Ne pas s'excuser** quand il rappelle une information déjà donnée : corriger, sans excuses.
 - (2026-11-30) **Être honnête sur ses idées** (« si tu penses que mon idée n'est pas une bonne idée et qu'il y a des
   raisons précises, faut que tu me dises pourquoi », valable pour tout le projet) : avant de construire une demande,
