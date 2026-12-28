@@ -1531,6 +1531,10 @@ un PDF ou une photo directement dans le chat.
 
 ## Prochaines étapes
 
+- **Séances d'exercices corrigés** (2026-12-13, chimie chap. 3 et 4) : compte rendu, erreurs qui reviennent et
+  exo en cours (énoncé, corrigé, où il s'est arrêté) dans `rapports/seances/2026-12-13-exos-chimie.md`. À relire
+  avant toute nouvelle séance d'exercices ; il voulait reprendre l'exo 2 à la question 2.
+
 0. Découverte du jour : vérifier après le passage de 6 h du 19/11 qu'elle s'affiche chez lui
    (il doit d'abord toucher « Activer » sur l'accueil) et que l'image et les sources sont justes.
    Exos types : il enverra peut-être les exercices de ses profs ; si oui, les mettre à
