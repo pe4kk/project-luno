@@ -117,6 +117,11 @@ export type TexteBac = {
    * droit d'auteur, dépôt public) : l'élève lit le poème complet sur son polycopié.
    */
   extraits?: boolean;
+  /**
+   * Texte protégé : de quoi remettre en forme le poème collé par l'élève. `debuts` : les
+   * premiers mots des vers ; `strophe` : ce qui ouvre chaque strophe (texte sans accents ni majuscules).
+   */
+  miseEnForme?: { debuts: string[]; strophe: RegExp };
   /** Fiche à imprimer (PDF dans `public/`) qui contient ce texte, montrée en haut de la fiche. */
   imprimable?: string;
   /** Fiche faite d'après les notes de cours, en attente de l'analyse écrite du prof. */
