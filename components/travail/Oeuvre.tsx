@@ -124,7 +124,7 @@ export function VueOeuvre({
             role="tab"
             aria-selected={vue === id}
             onClick={() => aller(id)}
-            className={`flex min-h-12 min-w-0 flex-col items-center justify-center gap-0.5 rounded-[14px] px-0.5 text-[11px] font-semibold transition-colors duration-200 min-[400px]:text-[12px] sm:flex-row sm:gap-1.5 sm:text-[14px] ${
+            className={`flex min-h-12 min-w-0 flex-col items-center justify-center gap-0.5 rounded-[14px] px-0.5 text-[11px] font-semibold transition-colors duration-200 max-[359px]:text-[9.5px] min-[400px]:text-[12px] sm:flex-row sm:gap-1.5 sm:text-[14px] ${
               vue === id ? "bg-ink text-bg" : "text-muted hover:text-ink"
             }`}
           >
@@ -257,9 +257,9 @@ function Immeuble({ ctx }: { ctx: Ctx }) {
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(300px,380px)] lg:items-start">
       <div className="min-w-0">
         <div className="mb-4 rounded-[18px] border border-line bg-surface p-4 shadow-card">
-          <div className="flex items-baseline justify-between gap-3">
-            <p className="font-display text-[19px]">Au chapitre {ROMAINS[ch]}</p>
-            <p className="truncate text-[12.5px] text-muted">{resume?.titre}</p>
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+            <p className="shrink-0 font-display text-[19px]">Au chapitre {ROMAINS[ch]}</p>
+            <p className="min-w-0 text-[12.5px] leading-snug text-muted">{resume?.titre}</p>
           </div>
           <Curseur
             className="mt-2"

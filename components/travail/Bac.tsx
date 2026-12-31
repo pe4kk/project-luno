@@ -6,10 +6,11 @@ import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowLeft, BookOpen, Check, ChevronDown, ChevronRight, Eye, EyeOff, Mic, Printer, RotateCcw } from "lucide-react";
 import { LienPdf } from "@/components/LecteurPdf";
-import { formule } from "@/components/Formule";
+import { formule, insecables } from "@/components/Formule";
 import { Bouton, ZoneAction, pluriel } from "@/components/ui";
 import { PROGRAMME_BAC, TEXTES_BAC } from "@/contenu/bac-francais";
 import { OEUVRES } from "@/contenu/oeuvres";
+import { PoemePrive } from "@/components/travail/PoemePrive";
 import { VueOeuvre } from "@/components/travail/Oeuvre";
 import { DISSERTATIONS } from "@/contenu/dissertations";
 import { VueDissertation } from "@/components/travail/Dissertation";
@@ -18,6 +19,7 @@ import {
   ORAL_BAC,
   categoriesDe,
   estTexte,
+  titreDansPhrase,
   type AnnotationBac,
   type CategorieBac,
   type PassageBac,
@@ -342,7 +344,7 @@ function VueTexte({ matiere, texte, vue }: { matiere: Matiere; texte: TexteBac; 
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
         >
-          {vue === "annote" && <TexteAnnote texte={texte} foncee={foncee} />}
+          {vue === "annote" && <TexteAnnote matiere={matiere} texte={texte} foncee={foncee} />}
           {vue === "fiche" && <FicheTexte texte={texte} matiere={matiere} />}
           {vue === "recite" && <JeRecite texte={texte} matiere={matiere} versFiche={() => aller("annote")} />}
         </motion.div>
@@ -456,7 +458,7 @@ function PartieFiche({ id, nom, couleur, children }: { id: string; nom: string; 
   );
 }
 
-function TexteAnnote({ texte, foncee }: { texte: TexteBac; foncee: string }) {
+function TexteAnnote({ matiere, texte, foncee }: { matiere: Matiere; texte: TexteBac; foncee: string }) {
   const categories = categoriesDe(texte);
   const couleur = (cat: string) => categories.find((c) => c.id === cat)?.couleur ?? "var(--copper)";
   const nomCat = (cat: string) => categories.find((c) => c.id === cat)?.nom ?? "";
@@ -544,12 +546,7 @@ function TexteAnnote({ texte, foncee }: { texte: TexteBac; foncee: string }) {
         />
 
       </div>
-      {texte.extraits && (
-        <p className="mb-2 rounded-xl bg-ink/5 px-3.5 py-2 text-[13.5px] leading-relaxed text-muted">
-          Seulement les passages commentés : le poème est encore protégé par le droit d&apos;auteur. Lis-le en
-          entier sur ton polycopié.
-        </p>
-      )}
+      {texte.extraits && <PoemePrive matiere={matiere} texte={texte} />}
       {visibles && (
         <p className="mb-1 text-[12.5px] text-muted">
           {affichees} remarque{affichees > 1 ? "s" : ""} sur {total}
@@ -597,12 +594,21 @@ function TexteAnnote({ texte, foncee }: { texte: TexteBac; foncee: string }) {
                       }
                     >
                       {ligne.map((mo, x) => {
-                        if (mo.n === undefined || !visibles) return <Fragment key={x}>{mo.t}</Fragment>;
+                        if (mo.n === undefined || !visibles) return <Fragment key={x}>{insecables(mo.t)}</Fragment>;
                         const a = passage.annotations[mo.n - premier];
                         const c = couleur(a.cat);
                         return (
                           <Fragment key={x}>
-                            <button
+                            {/* Un <span> et pas un <button> : un passage long se coupe en fin de ligne comme le
+                                reste du vers, au lieu de partir d'un bloc à la ligne suivante. */}
+                            <span
+                              role="button"
+                              tabIndex={0}
+                              onKeyDown={(e) => {
+                                if (e.key !== "Enter" && e.key !== " ") return;
+                                e.preventDefault();
+                                e.currentTarget.click();
+                              }}
                               onClick={() => {
                                 setChoisi(choisi === mo.n ? null : mo.n!);
                                 const grand = window.matchMedia("(min-width: 1024px)").matches;
@@ -615,21 +621,26 @@ function TexteAnnote({ texte, foncee }: { texte: TexteBac; foncee: string }) {
                                 );
                               }}
                               aria-label={`${a.extrait} : ${a.titre}`}
-                              className="rounded-[5px] px-[3px] py-px indent-0 text-left transition-shadow"
+                              className="cursor-pointer rounded-[5px] px-[3px] py-px transition-shadow"
                               style={{
                                 background: fond(c),
                                 boxShadow: choisi === mo.n ? `0 0 0 2px ${c}` : undefined,
-                                font: "inherit",
+                                boxDecorationBreak: "clone",
+                                WebkitBoxDecorationBreak: "clone",
                               }}
                             >
-                              {mo.t}
-                            </button>
-                            <sup
-                              aria-hidden
-                              className="ml-0.5 inline-flex size-[16px] items-center justify-center rounded-full bg-ink indent-0 align-super font-sans text-[10px] font-semibold not-italic text-bg"
-                            >
-                              {mo.n}
-                            </sup>
+                              {/* Le numéro reste collé au dernier mot : il ne part pas seul à la ligne. */}
+                              {insecables(mo.t).replace(/\S+$/, "")}
+                              <span className="whitespace-nowrap">
+                                {insecables(mo.t).match(/\S+$/)?.[0]}
+                                <sup
+                                  aria-hidden
+                                  className="ml-0.5 inline-flex size-[16px] items-center justify-center rounded-full bg-ink indent-0 align-super font-sans text-[10px] font-semibold not-italic text-bg"
+                                >
+                                  {mo.n}
+                                </sup>
+                              </span>
+                            </span>
                           </Fragment>
                         );
                       })}
@@ -709,14 +720,14 @@ function FicheTexte({ texte, matiere }: { texte: TexteBac; matiere: Matiere }) {
           const m = texte.problematique.match(/^(.*?)\s*\(Autre problématique possible : (.*)\)$/);
           return m ? (
             <>
-              <p className="mt-1 text-[15.5px] leading-relaxed">{m[1]}</p>
+              <p className="mt-1 text-[15.5px] leading-relaxed">{insecables(m[1])}</p>
               <p className="mt-2 text-[14px] leading-relaxed text-muted">
                 <span className="font-semibold">Autre problématique possible : </span>
-                {m[2]}
+                {insecables(m[2])}
               </p>
             </>
           ) : (
-            <p className="mt-1 text-[15.5px] leading-relaxed">{texte.problematique}</p>
+            <p className="mt-1 text-[15.5px] leading-relaxed">{insecables(texte.problematique)}</p>
           );
         })()}
       </div>
@@ -754,7 +765,7 @@ function FicheTexte({ texte, matiere }: { texte: TexteBac; matiere: Matiere }) {
         <p className="mt-4 flex gap-2.5 text-[14px] leading-relaxed text-muted">
           <Mic size={16} className="mt-1 shrink-0" />
           <span>
-            <span className="font-semibold text-ink">Lecture (2 points).</span> {texte.lecture}
+            <span className="font-semibold text-ink">Lecture (2 points).</span> {insecables(texte.lecture)}
           </span>
         </p>
       )}
@@ -800,7 +811,7 @@ function FicheTexte({ texte, matiere }: { texte: TexteBac; matiere: Matiere }) {
             <ul className="grid gap-x-6 gap-y-1 sm:grid-cols-2">
               {m.passages
                 .flatMap((p) => p.annotations)
-                .filter((a) => a.cat === "figure" || a.cat === "vers")
+                .filter((a) => a.cle || a.cat === "figure" || a.cat === "vers")
                 .map((a, k) => (
                   <li key={k} className="flex items-baseline gap-2 text-[14px] leading-snug">
                     <span
@@ -808,7 +819,7 @@ function FicheTexte({ texte, matiere }: { texte: TexteBac; matiere: Matiere }) {
                       style={{ background: categories.find((c) => c.id === a.cat)?.couleur }}
                     />
                     <span className="min-w-0">
-                      <i className="font-display">« {a.extrait} »</i> : {a.titre.toLowerCase()}
+                      <i className="font-display">{insecables(`« ${a.extrait} »`)}</i> : {titreDansPhrase(a.titre)}
                     </span>
                   </li>
                 ))}
@@ -838,21 +849,60 @@ function FicheTexte({ texte, matiere }: { texte: TexteBac; matiere: Matiere }) {
   );
 }
 
-/** L'explication cachée : on la dit de tête, passage par passage, puis on coche. */
+/** Une idée à dire : une remarque du texte, ou un point de l'introduction ou de la conclusion. */
+type IdeeRecite = { extrait?: string; couleur?: string; titre?: string; texte: string };
+type EtapeRecite = { nom: string; mouvement?: string; consigne: string; passage?: PassageBac; idees: IdeeRecite[] };
+
+/** Les étapes de « Je récite » : introduction, chaque passage expliqué, conclusion. */
+function etapesRecite(texte: TexteBac, essentiel: boolean): EtapeRecite[] {
+  const categories = categoriesDe(texte);
+  const romains = ["I", "II", "III", "IV"];
+  const passages = texte.mouvements.flatMap((m, i) =>
+    m.passages
+      .filter((p) => !p.nonEtudie)
+      .map((p) => ({ p, idees: p.annotations.filter((a) => !essentiel || a.cle) }))
+      .filter(({ idees }) => idees.length > 0)
+      .map(({ p, idees }) => ({
+        mouvement: `${romains[i]} · ${m.titre}`,
+        consigne: "Explique ce passage à voix haute, comme devant l'examinateur : les procédés, puis ce qu'ils montrent.",
+        passage: p,
+        idees: idees.map((a) => ({
+          extrait: a.extrait,
+          couleur: categories.find((c) => c.id === a.cat)?.couleur,
+          titre: a.titre,
+          texte: a.texte,
+        })),
+      })),
+  );
+  return [
+    {
+      nom: "Introduction",
+      consigne: "Dis ton introduction à voix haute : l'auteur, l'œuvre et le texte, puis la problématique et le plan.",
+      idees: [
+        ...texte.introduction.map((t) => ({ texte: t })),
+        { titre: "Problématique", texte: texte.problematique },
+        { titre: "Plan", texte: texte.mouvements.map((m, i) => `${romains[i]}. ${m.titre}`).join(" ; ") },
+      ],
+    },
+    ...passages.map((e, i) => ({ ...e, nom: `Passage ${i + 1}` })),
+    {
+      nom: "Conclusion",
+      consigne: "Dis ta conclusion à voix haute : la réponse à la problématique, puis une ouverture.",
+      idees: texte.conclusion.map((t) => ({ texte: t })),
+    },
+  ];
+}
+
+/** L'explication cachée : on la dit de tête, étape par étape, puis on coche. */
 function JeRecite({ texte, matiere, versFiche }: { texte: TexteBac; matiere: Matiere; versFiche: () => void }) {
   const foncee = encre(matiere.couleur);
-  const categories = categoriesDe(texte);
-  const etapes = useMemo(
-    () =>
-      texte.mouvements.flatMap((m, i) =>
-        m.passages.filter((p) => !p.nonEtudie && p.annotations.length > 0).map((p) => ({ p, mouvement: `${["I", "II", "III", "IV"][i]} · ${m.titre}` })),
-      ),
-    [texte],
-  );
+  // Même choix que le texte annoté : l'explication complète ne tient pas en douze minutes.
+  const [mode, setMode] = useState<ModeAnnotations>(lireMode);
+  const etapes = useMemo(() => etapesRecite(texte, mode === "essentiel"), [texte, mode]);
   const [rang, setRang] = useState(0);
   const [montre, setMontre] = useState(false);
   const [coches, setCoches] = useState<Set<number>>(new Set());
-  const [bilan, setBilan] = useState<{ dites: number; total: number; oublis: { passage: number; extrait: string; titre: string }[] }>({
+  const [bilan, setBilan] = useState<{ dites: number; total: number; oublis: { etape: string; idee: IdeeRecite }[] }>({
     dites: 0,
     total: 0,
     oublis: [],
@@ -865,6 +915,14 @@ function JeRecite({ texte, matiere, versFiche }: { texte: TexteBac; matiere: Mat
     setCoches(new Set());
     setBilan({ dites: 0, total: 0, oublis: [] });
   };
+  const changerMode = (m: ModeAnnotations) => {
+    if (m === mode) return;
+    setMode(m);
+    recommencer();
+    try {
+      localStorage.setItem(CLE_MODE, m);
+    } catch {}
+  };
 
   if (!etape) {
     const pct = bilan.total ? Math.round((bilan.dites / bilan.total) * 100) : 0;
@@ -872,7 +930,7 @@ function JeRecite({ texte, matiere, versFiche }: { texte: TexteBac; matiere: Mat
       <div className="mx-auto max-w-[560px] rounded-[22px] border border-line bg-surface p-7 text-center shadow-card">
         <p className="font-display text-[26px]">Texte terminé</p>
         <p className="mt-1 text-[15px] text-muted">
-          Tu as pensé à dire {bilan.dites} idées sur {bilan.total} ({pct} %).
+          Tu as pensé à dire {pluriel(bilan.dites, "idée")} sur {bilan.total} ({pct} %).
         </p>
         <p className="font-hand mt-2 text-[22px] text-accent">
           {pct >= 80 ? "Tu tiens ton explication." : pct >= 50 ? "Encore un passage et ce sera solide." : "Relis le texte annoté, puis recommence."}
@@ -881,11 +939,12 @@ function JeRecite({ texte, matiere, versFiche }: { texte: TexteBac; matiere: Mat
           <div className="mt-4 text-left">
             <p className="text-[13.5px] font-semibold text-bad">À retravailler ({bilan.oublis.length})</p>
             <ul className="mt-1.5 grid gap-1.5 text-[14px] leading-snug">
-              {bilan.oublis.map((o, k) => (
+              {bilan.oublis.map(({ etape: e, idee: o }, k) => (
                 <li key={k} className="flex gap-2">
-                  <span className="shrink-0 text-[12.5px] font-semibold text-muted">Passage {o.passage}</span>
-                  <span>
-                    <span className="font-display">« {o.extrait} »</span> : <span className="font-semibold">{o.titre}</span>
+                  <span className="w-[76px] shrink-0 text-[12.5px] font-semibold text-muted">{e}</span>
+                  <span className="min-w-0">
+                    {o.extrait && <span className="font-display">{insecables(`« ${o.extrait} » : `)}</span>}
+                    {o.titre ? <span className="font-semibold">{insecables(o.titre)}</span> : <span className="line-clamp-2">{formule(o.texte)}</span>}
                   </span>
                 </li>
               ))}
@@ -904,33 +963,58 @@ function JeRecite({ texte, matiere, versFiche }: { texte: TexteBac; matiere: Mat
     );
   }
 
-  const { p } = etape;
+  const p = etape.passage;
   return (
     <div className="mx-auto max-w-[640px]">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div role="group" aria-label="Quantité d'idées à dire" className="flex rounded-full border border-line p-0.5">
+          {(
+            [
+              ["essentiel", "L’essentiel"],
+              ["tout", "Tout"],
+            ] as const
+          ).map(([m, nom]) => (
+            <button
+              key={m}
+              type="button"
+              aria-pressed={mode === m}
+              onClick={() => changerMode(m)}
+              className={`min-h-9 rounded-full px-3 text-[13px] font-semibold transition-colors ${
+                mode === m ? "bg-ink text-bg" : "text-muted hover:text-ink"
+              }`}
+            >
+              {nom}
+            </button>
+          ))}
+        </div>
+        <span className="text-[12.5px] text-muted">{etapes.reduce((n, e) => n + e.idees.length, 0)} idées en tout</span>
+      </div>
       <p className="surtitre" style={{ color: foncee }}>
-        Passage {rang + 1} sur {etapes.length} · {etape.mouvement}
+        {etape.nom}
+        {p ? ` sur ${etapes.length - 2} · ${etape.mouvement}` : ""}
       </p>
       <div className="mb-3 mt-2 h-1.5 overflow-hidden rounded-full bg-accent-soft">
         <div className="copper-bg h-full rounded-full transition-[width] duration-300" style={{ width: `${(rang / etapes.length) * 100}%` }} />
       </div>
-      <div
-        className={`rounded-[18px] border border-line bg-surface px-5 py-4 font-display text-[17px] leading-[1.75] shadow-card ${p.chapeau ? "text-center" : ""}`}
-        style={{ borderTop: `4px solid ${matiere.couleur}` }}
-      >
-        {p.lignes.map((l, i) => (
-          <p key={i} className={p.chapeau ? (i > 0 ? "text-[14.5px] italic" : "") : "pl-6 -indent-6"}>
-            {l}
-          </p>
-        ))}
-      </div>
+      {p && (
+        <div
+          className={`rounded-[18px] border border-line bg-surface px-5 py-4 font-display text-[17px] leading-[1.75] shadow-card ${p.chapeau ? "text-center" : ""}`}
+          style={{ borderTop: `4px solid ${matiere.couleur}` }}
+        >
+          {p.lignes.map((l, i) => (
+            <p key={i} className={p.chapeau ? (i > 0 ? "text-[14.5px] italic" : "") : "pl-6 -indent-6"}>
+              {insecables(l)}
+            </p>
+          ))}
+        </div>
+      )}
 
       {!montre ? (
         <>
           <p className="mt-4 text-[14.5px] leading-relaxed text-muted">
-            Explique ce passage à voix haute, comme devant l&apos;examinateur : les procédés, puis ce qu&apos;ils
-            montrent. {pluriel(p.annotations.length, "idée")} à retrouver.
+            {insecables(etape.consigne)} {pluriel(etape.idees.length, "idée")} à retrouver.
           </p>
-          <ZoneAction cle={p}>
+          <ZoneAction cle={etape}>
             <Bouton className="mt-3 w-full" onClick={() => setMontre(true)}>
               <Eye size={16} /> J&apos;ai fini : voir ce qu&apos;il fallait dire
             </Bouton>
@@ -940,9 +1024,8 @@ function JeRecite({ texte, matiere, versFiche }: { texte: TexteBac; matiere: Mat
         <>
           <p className="mb-1.5 mt-4 text-[14px] text-muted">Coche ce que tu as pensé à dire :</p>
           <ul className="rounded-[18px] border border-line bg-surface px-4 py-1.5 shadow-card">
-            {p.annotations.map((a, i) => {
+            {etape.idees.map((a, i) => {
               const coche = coches.has(i);
-              const c = categories.find((x) => x.id === a.cat)?.couleur ?? "var(--copper)";
               return (
                 <li key={i} className="border-t border-line first:border-t-0">
                   <button
@@ -966,10 +1049,15 @@ function JeRecite({ texte, matiere, versFiche }: { texte: TexteBac; matiere: Mat
                       {coche && <Check size={14} strokeWidth={3} />}
                     </span>
                     <span className="min-w-0 text-[14.5px] leading-relaxed">
-                      <span className="rounded-[5px] px-1 font-display" style={{ background: fond(c) }}>
-                        {a.extrait}
-                      </span>{" "}
-                      <span className="font-semibold">{a.titre}</span> : {formule(a.texte)}
+                      {a.extrait && (
+                        <>
+                          <span className="rounded-[5px] px-1 font-display" style={{ background: fond(a.couleur ?? "var(--copper)") }}>
+                            {insecables(a.extrait)}
+                          </span>{" "}
+                        </>
+                      )}
+                      {a.titre && <span className="font-semibold">{insecables(`${a.titre} : `)}</span>}
+                      {formule(a.texte)}
                     </span>
                   </button>
                 </li>
@@ -979,15 +1067,13 @@ function JeRecite({ texte, matiere, versFiche }: { texte: TexteBac; matiere: Mat
           <Bouton
             className="mt-3 w-full"
             onClick={() => {
-              // Les idées non cochées : le bilan dira sur quoi revenir, passage par passage.
+              // Les idées non cochées : le bilan dira sur quoi revenir, étape par étape.
               setBilan((b) => ({
                 dites: b.dites + coches.size,
-                total: b.total + p.annotations.length,
+                total: b.total + etape.idees.length,
                 oublis: [
                   ...b.oublis,
-                  ...p.annotations
-                    .filter((_, i) => !coches.has(i))
-                    .map((a) => ({ passage: rang + 1, extrait: a.extrait, titre: a.titre })),
+                  ...etape.idees.filter((_, i) => !coches.has(i)).map((idee) => ({ etape: etape.nom, idee })),
                 ],
               }));
               setCoches(new Set());
@@ -995,7 +1081,7 @@ function JeRecite({ texte, matiere, versFiche }: { texte: TexteBac; matiere: Mat
               setRang((r) => r + 1);
             }}
           >
-            {rang + 1 < etapes.length ? "Passage suivant" : "Voir mon bilan"} · {coches.size}/{p.annotations.length}
+            {rang + 1 < etapes.length ? "Suite" : "Voir mon bilan"} · {coches.size}/{etape.idees.length}
           </Bouton>
         </>
       )}

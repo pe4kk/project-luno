@@ -2,6 +2,7 @@ import { problemeDeDissertation } from "@/lib/dissertation";
 import type { ChapitrePublie } from "@/lib/types";
 import { DISSERTATION_RIMBAUD } from "./dissertations";
 import { DEF_FRANCAIS_RIMBAUD } from "./definitions";
+import { CARTES_TEXTES_POESIE } from "./cartes-textes-bac";
 import { FICHES_POEMES, RESUMES_POEMES } from "./rimbaud-poemes";
 
 /**
@@ -13,7 +14,7 @@ import { FICHES_POEMES, RESUMES_POEMES } from "./rimbaud-poemes";
  */
 export const FRANCAIS_RIMBAUD: ChapitrePublie = {
   id: "francais-1re-rimbaud-douai",
-  version: 18,
+  version: 19,
   documents: [
     {
       titre: "Rimbaud, Cahiers de Douai",
@@ -106,12 +107,12 @@ export const FRANCAIS_RIMBAUD: ChapitrePublie = {
     {
       recto: "Intertextualité externe",
       verso:
-        "Le poème réécrit le texte d'un autre auteur (palimpseste). Exemples : Villon pour « Le Bal des pendus », Molière pour « Le Châtiment de Tartufe ».",
+        "Le poème réécrit le texte d'un autre auteur (palimpseste). Exemples : Villon pour « Bal des pendus », Molière pour « Le Châtiment de Tartufe ».",
     },
     {
       recto: "Intertextualité interne",
       verso:
-        "Les poèmes de Rimbaud s'éclairent entre eux. Exemple : « Rages de Césars » éclaire « Le Châtiment de Tartufe » et « Le Bal des pendus ».",
+        "Les poèmes de Rimbaud s'éclairent entre eux. Exemple : « Rages de Césars » éclaire « Le Châtiment de Tartufe » et « Bal des pendus ».",
     },
     { recto: "Herméneutique", verso: "Art d'interpréter les textes." },
     {
@@ -140,7 +141,7 @@ export const FRANCAIS_RIMBAUD: ChapitrePublie = {
         "Cinq petits pauvres regardent cuire le pain devant le soupirail du boulanger. Lecture pathétique en apparence, détournée par le registre bas (« Leurs culs en rond ») et une critique indirecte de la religion.",
     },
     {
-      recto: "Quel texte « Le Bal des pendus » réécrit-il, et comment ?",
+      recto: "Quel texte « Bal des pendus » réécrit-il, et comment ?",
       verso:
         "Réécriture inversée de « La Ballade des pendus » de Villon : pas de pitié pour ces « paladins ». Poème politique contre la cour de Napoléon III.",
     },
@@ -179,6 +180,7 @@ export const FRANCAIS_RIMBAUD: ChapitrePublie = {
       verso:
         "Rimbaud reste dans une tradition : il écrit des sonnets, imite ses modèles, et c'est de l'intérieur qu'il les fait exploser.",
     },
+    ...CARTES_TEXTES_POESIE,
   ],
   fiche: {
     sections: [
@@ -300,7 +302,7 @@ export const FRANCAIS_RIMBAUD: ChapitrePublie = {
             n: 3,
           },
           {
-            t: "Exemple d'intertextualité interne : « Rages de Césars » éclaire « Le Châtiment de Tartufe » et « Le Bal des pendus ».",
+            t: "Exemple d'intertextualité interne : « Rages de Césars » éclaire « Le Châtiment de Tartufe » et « Bal des pendus ».",
             n: 4,
           },
           {
@@ -333,7 +335,7 @@ export const FRANCAIS_RIMBAUD: ChapitrePublie = {
             n: 2,
           },
           {
-            t: "Axe 1 (son milieu) : « Ma Bohème », « Sensation ». Axe 2 (les pouvoirs) : « Le Bal des pendus », « Le Châtiment de Tartufe », « Les Effarés », « Les Reparties de Nina ». Axe 3 (les modèles) : Villon et Molière réécrits, syllepses, ironie.",
+            t: "Axe 1 (son milieu) : « Ma Bohème », « Sensation ». Axe 2 (les pouvoirs) : « Bal des pendus », « Le Châtiment de Tartufe », « Les Effarés ». Axe 3 (les modèles) : « Les Reparties de Nina », Villon et Molière réécrits, syllepses, ironie.",
             n: 3,
           },
           {
@@ -421,7 +423,7 @@ export const FRANCAIS_RIMBAUD: ChapitrePublie = {
         "Quelle est la thèse d'Étiemble dans Le Mythe de Rimbaud (1952) ?",
       choix: [
         "Rimbaud était un mystique",
-        "Rimbaud n'a rien écrit lui-même",
+        "Rimbaud a construit lui-même sa légende",
         "Chaque commentateur fabrique son propre Rimbaud, ce qui éloigne du vrai",
         "Rimbaud a cessé d'écrire à cause de Verlaine",
       ],
@@ -432,9 +434,9 @@ export const FRANCAIS_RIMBAUD: ChapitrePublie = {
     {
       question: "Que signifie « Je est un autre » pour la lecture des poèmes ?",
       choix: [
-        "Que Rimbaud écrivait sous un pseudonyme",
+        "Que Rimbaud se confesse sincèrement dans ses poèmes",
         "Que le « je » du poème n'est pas l'homme Rimbaud",
-        "Que les poèmes ont été écrits par Verlaine",
+        "Que Rimbaud écrit toujours à la place de Verlaine",
         "Que Rimbaud refuse d'écrire à la première personne",
       ],
       bonneReponse: 1,
@@ -442,7 +444,7 @@ export const FRANCAIS_RIMBAUD: ChapitrePublie = {
         "La formule vient des lettres du Voyant (1871) : il y a toujours une distance entre le poète et le « je » qui parle.",
     },
     {
-      question: "De quel texte « Le Bal des pendus » est-il la réécriture ?",
+      question: "De quel texte « Bal des pendus » est-il la réécriture ?",
       choix: [
         "Tartuffe de Molière",
         "Les Châtiments de Victor Hugo",
@@ -531,12 +533,12 @@ export const FRANCAIS_RIMBAUD: ChapitrePublie = {
       choix: [
         "« Ma Bohème »",
         "« Le Dormeur du val »",
-        "Les lettres du Voyant",
+        "« Le Bateau ivre »",
         "« Les Effarés »",
       ],
       bonneReponse: 2,
       explication:
-        "Les lettres du Voyant datent de mai 1871 : on peut les citer en dissertation, en précisant qu'elles sont postérieures au recueil.",
+        "« Le Bateau ivre » date de 1871, après le recueil, comme les lettres du Voyant : on peut les citer en dissertation, en le précisant.",
     },
     {
       type: "ordre",
@@ -571,7 +573,7 @@ export const FRANCAIS_RIMBAUD: ChapitrePublie = {
     {
       type: "vraiFaux",
       affirmation:
-        "Dans « Le Bal des pendus », Rimbaud demande la pitié pour les pendus, comme Villon.",
+        "Dans « Bal des pendus », Rimbaud demande la pitié pour les pendus, comme Villon.",
       vrai: false,
       explication:
         "Il inverse le modèle : aucune pitié pour ces « paladins », qui figurent la cour de Napoléon III.",
@@ -600,7 +602,7 @@ export const FRANCAIS_RIMBAUD: ChapitrePublie = {
     {
       type: "ouverte",
       question:
-        "En quoi « Le Bal des pendus » illustre-t-il une émancipation à la fois politique et poétique ?",
+        "En quoi « Bal des pendus » illustre-t-il une émancipation à la fois politique et poétique ?",
       corrige:
         "Poétique : Rimbaud réécrit « La Ballade des pendus » de Villon en inversant le modèle (pas de pitié), le pastiche tourne à la parodie. Politique : le poème vise la cour de Napoléon III et ses fêtes de Saint-Cloud ; c'est un poème de circonstance contre la tyrannie.",
     },

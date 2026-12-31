@@ -17,7 +17,7 @@ export const A_LA_MUSIQUE: TexteBac = {
   titre: "À la Musique",
   auteur: "Arthur Rimbaud",
   date: "1870",
-  forme: "9 quatrains d’alexandrins, rimes croisées",
+  forme: "9 quatrains d’alexandrins, rimes croisées (embrassées dans le premier)",
   categories: { theme: "Objets : la réification", registre: "Satire et mots péjoratifs" },
   essentiel: [
     "==Une satire de la bourgeoisie de Charleville==, qui pastiche « Promenades d’hiver » de Glatigny mais en plus acerbe. Cahiers de Douai, 1870, Rimbaud a 15 ans.",
@@ -435,10 +435,10 @@ export const FEMME_NOIRE: TexteBac = {
         {
           lignes: [
             "Femme nue, femme noire",
-            "Vêtue de ta couleur qui est vie, de ta forme qui est beauté !",
-            "J’ai grandi à ton ombre ; la douceur de tes mains bandait mes yeux.",
+            "[…] ta couleur qui est vie, […] ta forme qui est beauté […]",
+            "J’ai grandi à ton ombre ; la douceur de tes mains […]",
             "Et voilà […] au cœur de l’Été et de Midi, je te découvre Terre promise du haut d’un haut col calciné",
-            "Et ta beauté me foudroie en plein cœur, comme l’éclair d’un aigle.",
+            "[…] comme l’éclair d’un aigle.",
           ],
           annotations: [
             {
@@ -470,7 +470,7 @@ export const FEMME_NOIRE: TexteBac = {
               retenir: "ombre = protection",
             },
             {
-              extrait: "la douceur de tes mains bandait mes yeux",
+              extrait: "la douceur de tes mains",
               cat: "figure",
               titre: "Le toucher",
               texte: "Le sens tactile dit la proximité entre la mère et l’enfant : elle le protège de l’extérieur et garde son innocence. Idée de protection, pas de « perfection ».",
@@ -528,11 +528,11 @@ export const FEMME_NOIRE: TexteBac = {
       passages: [
         {
           lignes: [
-            "Femme nue, femme obscure",
+            "[…] femme obscure",
             "Fruit mûr à la chair ferme, sombres extases du vin noir, bouche qui fais lyrique ma bouche",
             "Savane aux horizons purs, savane qui frémis aux caresses ferventes du Vent d’Est",
             "Tamtam sculpté, tamtam tendu qui grondes sous les doigts du vainqueur",
-            "Ta voix grave de contralto est le chant spirituel de l’Aimée.",
+            "[…] le chant spirituel de l’Aimée.",
           ],
           annotations: [
             {
@@ -588,7 +588,7 @@ export const FEMME_NOIRE: TexteBac = {
               texte: "La femme est comparée à un instrument que l’homme fait chanter, mais elle « gronde » comme le tonnerre : elle sait le remettre à sa place.",
             },
             {
-              extrait: "est le chant spirituel de l’Aimée",
+              extrait: "le chant spirituel de l’Aimée",
               cat: "registre",
               titre: "Le spirituel",
               texte: "Le présent de vérité générale élève la relation au-delà du corps : l’insistance sur le physique est contrebalancée.",
@@ -607,11 +607,10 @@ export const FEMME_NOIRE: TexteBac = {
       passages: [
         {
           lignes: [
-            "Femme nue, femme obscure",
-            "Huile que ne ride nul souffle, huile calme aux flancs de l’athlète, aux flancs des princes du Mali",
+            "Huile que ne ride nul souffle, […] aux flancs de l’athlète, […] princes du Mali",
             "Gazelle aux attaches célestes, les perles sont étoiles sur la nuit de ta peau",
-            "[…] les reflets de l’or rouge sur ta peau qui se moire",
-            "À l’ombre de ta chevelure, s’éclaire mon angoisse aux soleils prochains de tes yeux.",
+            "[…] l’or rouge sur ta peau qui se moire",
+            "[…] s’éclaire mon angoisse aux soleils prochains de tes yeux.",
           ],
           annotations: [
             {
@@ -684,7 +683,7 @@ export const FEMME_NOIRE: TexteBac = {
           lignes: [
             "Femme nue, femme noire",
             "Je chante ta beauté qui passe, forme que je fixe dans l’Éternel",
-            "Avant que le Destin jaloux ne te réduise en cendres pour nourrir les racines de la vie.",
+            "[…] le Destin jaloux […] pour nourrir les racines de la vie.",
           ],
           annotations: [
             {
@@ -960,7 +959,7 @@ export const VENUS_ANADYOMENE: TexteBac = {
               cle: true,
               cat: "figure",
               titre: "Oxymore baudelairien",
-              texte: "« Étrangement » dit une odeur inédite, indescriptible. Comme Baudelaire, qui extrait « l’or de la boue » (« Une Charogne »), Rimbaud fait d’un sujet dégradé un poème en alexandrins, contre le culte romantique de la beauté.",
+              texte: "« Étrangement » dit une odeur inédite, indescriptible. Comme Baudelaire, qui tire de la beauté du laid dans « Une Charogne », Rimbaud fait d’un sujet dégradé un poème en alexandrins, contre le culte romantique de la beauté.",
             },
             {
               extrait: "on remarque",
@@ -1030,7 +1029,7 @@ export const VENUS_ANADYOMENE: TexteBac = {
     "==Les deux interprétations, parodique-misogyne et féministe-sociale, montrent la difficulté d’un poème en apparence simple== : il faut connaître le contexte idéologique, les références à Glatigny et aux autres poèmes de Rimbaud, et lire les différents sens d’un même mot.",
     "Aujourd’hui, la lecture féministe paraît la plus convaincante : il a fallu plus d’un siècle pour retrouver le sens initial du poème. Comprendre une œuvre est un exercice d’humilité.",
     "Rimbaud vise le Parnasse et l’art pour l’art : son poème choque, non gratuitement, mais pour faire prendre conscience de la condition des prostituées et de l’hypocrisie bourgeoise, qui condamne la prostitution tout en la pratiquant. Comme chez Daumier, la caricature attire l’attention sur une réalité sordide.",
-    "Ouvertures : « Nana » de Zola (1880), « La Maison Tellier » de Maupassant (1881), « La Vengeance d’une femme » de Barbey d’Aurevilly (1883) ; ou Baudelaire, qui transforme la boue en or (« Une Charogne »).",
+    "Ouvertures : « Nana » de Zola (1880), « La Maison Tellier » de Maupassant (1881), « La Vengeance d’une femme » de Barbey d’Aurevilly (Les Diaboliques, 1874) ; ou Baudelaire, « Une Charogne », où la beauté naît du laid.",
   ],
 };
 

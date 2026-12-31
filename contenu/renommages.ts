@@ -127,6 +127,7 @@ export const RECTOS_RENOMMES: Record<string, string> = {
   // francais-pot-bouille
   "qui sont les maîtresses d’octave avant le chapitre xvi de pot-bouille ?": "Qui sont les maîtresses d’Octave dans Pot-Bouille ?",
   // francais-rimbaud
+  "quel texte « le bal des pendus » réécrit-il, et comment ?": "Quel texte « Bal des pendus » réécrit-il, et comment ?",
   "fil rouge du cours sur rimbaud": "Quel est le fil rouge du cours sur Rimbaud ?",
   "étiemble, le mythe de rimbaud (1952)": "Que montre Étiemble dans Le Mythe de Rimbaud (1952) ?",
   "claudel sur rimbaud (préface de 1912)": "Que dit Claudel de Rimbaud dans sa préface de 1912 ?",
@@ -134,7 +135,7 @@ export const RECTOS_RENOMMES: Record<string, string> = {
   "10 juillet 1873": "Que se passe-t-il le 10 juillet 1873 à Bruxelles ?",
   "pastiche et parodie": "Quelle différence entre un pastiche et une parodie ?",
   "« les effarés »": "Que raconte le poème « Les Effarés » ?",
-  "« le bal des pendus »": "Quel texte « Le Bal des pendus » réécrit-il, et comment ?",
+  "« le bal des pendus »": "Quel texte « Bal des pendus » réécrit-il, et comment ?",
   "« le châtiment de tartufe »": "Quelles lectures peut-on faire du « Châtiment de Tartufe » ?",
   "acrostiche du « châtiment de tartufe »": "Quel acrostiche cache « Le Châtiment de Tartufe » ?",
   "« les reparties de nina »": "Comment est construit le poème « Les Reparties de Nina » ?",

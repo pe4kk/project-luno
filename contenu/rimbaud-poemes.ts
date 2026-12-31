@@ -1,7 +1,7 @@
 import type { PointFiche, TextePoeme } from "@/lib/types";
 import { TEXTES_RIMBAUD } from "./rimbaud-textes";
-import type { TexteBac } from "@/lib/bac";
-import { A_LA_MUSIQUE, AU_CABARET_VERT, VENUS_ANADYOMENE } from "./bac-francais";
+import { titreDansPhrase, type TexteBac } from "@/lib/bac";
+import { A_LA_MUSIQUE, AU_CABARET_VERT, FEMME_NOIRE, VENUS_ANADYOMENE } from "./bac-francais";
 import { DISSERTATION_RIMBAUD, origineCitation } from "./dissertations";
 
 /**
@@ -21,6 +21,8 @@ const NOMS_SUJETS: Record<string, string> = {
   revolte: "« seulement par la révolte ? »",
   jeunesse: "« On n’est pas sérieux… »",
   tradition: "« rompt-il avec la tradition ? »",
+  corps: "« le corps et les sensations »",
+  provocation: "« liberté ou provocation ? »",
 };
 /** Une citation dite de mémoire porte la mention « à vérifier dans ton recueil ». */
 const marque = (c: string) => (origineCitation(c) === "verifier" ? `${c} (à vérifier dans ton recueil)` : c);
@@ -61,7 +63,7 @@ export function ficheTexte(t: TexteBac): { titre: string; points: PointFiche[]; 
   (t.essentiel ?? []).forEach((e, i) => points.push({ t: e, n: i < 2 ? 1 : 2 }));
   points.push({ t: `Problématique : ${t.problematique}`, n: 1 });
   t.mouvements.forEach((m, i) => {
-    points.push({ t: `Mouvement ${i + 1} : ${m.titre}.`, n: 2 });
+    points.push({ t: `==Mouvement ${i + 1} : ${m.titre}.==`, n: 2 });
     m.fiche.forEach((f) => points.push({ t: f, n: 3 }));
   });
   // Les remarques clés du prof (mode « L'essentiel » du texte annoté) : citation exacte + procédé.
@@ -69,7 +71,7 @@ export function ficheTexte(t: TexteBac): { titre: string; points: PointFiche[]; 
     for (const p of m.passages)
       for (const a of p.annotations.filter((x) => x.cle))
         points.push({
-          t: `Citation « ${a.extrait} » : ${a.titre.toLowerCase()}. ${a.texte}${a.retenir ? ` (à retenir : ${a.retenir})` : ""}`,
+          t: `Citation « ${a.extrait} » : ${titreDansPhrase(a.titre)}. ${a.texte}${a.retenir ? ` (à retenir : ${a.retenir})` : ""}`,
           n: 3,
         });
   points.push(...pourLaDissertation(t.titre.split(",")[0]));
@@ -91,7 +93,7 @@ export function ficheTexte(t: TexteBac): { titre: string; points: PointFiche[]; 
  */
 const COURS: { titre: string; points: PointFiche[] }[] = [
   {
-    titre: "Le Bal des pendus",
+    titre: "Bal des pendus",
     points: [
       { t: "==Rimbaud inverse le sens de « La Ballade des pendus » de Villon : il n'a pas de pitié pour les pendus, parce que ce sont ceux qui ont fait pendre.==", n: 1 },
       { t: "Intertextualité externe : chez Villon, un poème pathétique qui appelle la pitié et la compassion pour les pendus. Chez Rimbaud, on dirait un pastiche, mais un peu étrange : il ne nous fait pas éprouver de pitié.", n: 1 },
@@ -165,12 +167,13 @@ export const RESUMES_POEMES: Record<string, string> = {
   "À la Musique": "Satire des bourgeois de Charleville",
   "Vénus Anadyomène": "Un contre-blason, deux lectures",
   "Au Cabaret-Vert": "Joie des sens, entre enfance et désir",
-  "Le Bal des pendus": "Villon inversé, contre Napoléon III",
+  "Bal des pendus": "Villon inversé, contre Napoléon III",
   "Le Châtiment de Tartufe": "Deux lectures, l'acrostiche Jules César",
   "Les Reparties de Nina": "« — Et mon bureau ? »",
   "Ma Bohème": "La fugue, les syllepses",
   "Sensation": "Le rêve d'ailleurs, au futur",
   "Les Effarés": "Un pathétique détourné",
+  "Femme noire": "Senghor : l’éloge en trois âges",
 };
 
 /** Fiche imprimable d'une page A4 par poème (`public/documents/francais/fiches/`). */
@@ -178,12 +181,13 @@ const IMPRIMABLES: Record<string, string> = {
   "À la Musique": "a-la-musique",
   "Vénus Anadyomène": "venus-anadyomene",
   "Au Cabaret-Vert": "au-cabaret-vert",
-  "Le Bal des pendus": "bal-des-pendus",
+  "Bal des pendus": "bal-des-pendus",
   "Le Châtiment de Tartufe": "chatiment-de-tartufe",
   "Les Reparties de Nina": "reparties-de-nina",
   "Ma Bohème": "ma-boheme",
   "Sensation": "sensation",
   "Les Effarés": "les-effares",
+  "Femme noire": "femme-noire",
 };
 const imprimable = (titre: string) =>
   IMPRIMABLES[titre] ? `documents/francais/fiches/${IMPRIMABLES[titre]}.pdf` : undefined;
@@ -207,4 +211,6 @@ export const FICHES_POEMES: {
     poeme: TEXTES_RIMBAUD[p.titre],
     imprimable: imprimable(p.titre),
   })),
+  // Le texte du parcours (Senghor) : seulement l'analyse, le poème est protégé.
+  { ...ficheTexte(FEMME_NOIRE), imprimable: imprimable("Femme noire"), groupe: "Texte du parcours" },
 ];
