@@ -205,7 +205,8 @@ export type Calcul = {
 };
 
 /** Un poème recopié en entier, avec l'édition d'où il vient. */
-export type TextePoeme = { titre: string; source: string; date?: string; note?: string; strophes: string[][] };
+/** `prose` : extrait de roman (paragraphes, pas de vers). */
+export type TextePoeme = { prose?: boolean; titre: string; source: string; date?: string; note?: string; strophes: string[][] };
 
 export type Fiche = {
   /** `poeme` : le texte intégral, repliable en haut de la section (fiches par poème).

@@ -339,7 +339,9 @@ fiches de révision ; le slider règle la longueur de la fiche.
     puis une page par texte, avec la problématique en plus car ce sont des textes d'oral) faits par
     `node scripts/fiches-imprimables/pot-bouille.mjs`, qui dit si une page déborde : code dans le dépôt cette fois, à réutiliser pour
     les prochains textes. Coquille du prof : l'Église complice de l'Empire, c'est La Conquête de Plassans, pas La Faute
-    de l'abbé Mouret. Pas encore : dissertation sur Pot-Bouille (`contenu/dissertations.ts`), 3e texte, texte du parcours.
+    de l'abbé Mouret. **Une fiche par texte du bac dans le chapitre** (demandé : « comme pour les 4 poèmes »,
+    version 7, 6 fiches donc sommaire en grille) : `ficheTexte()` de `rimbaud-poemes.ts` + `REUTILISER` et `EN_DISSERTATION` de
+    `francais-pot-bouille.ts` ; prochain texte : l'ajouter à `TEXTES`. Pas encore : sujets de dissertation sur Pot-Bouille (`contenu/dissertations.ts`), 3e texte, texte du parcours.
   - **Histoire-Géo H1, Révolution et Empire** (2026-11-26, 17 photos du cahier) :
     `contenu/histoire-revolution-empire.ts` : chapitre `hg-1re-revolution-empire` (11 déf., 24 dates,
     frise des régimes et zoom 1789 dessinés en `Schema` d'après la frise de la prof, pyramide de la société
