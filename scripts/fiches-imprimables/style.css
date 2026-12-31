@@ -1,0 +1,58 @@
+/* Modèle « W3 » des fiches imprimables : une page A4 par texte. */
+@page { size: A4; margin: 0; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: "Outfit"; color: #2a2a2d; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.a4 { width: 210mm; height: 297mm; padding: 13mm 16mm 9mm; background: #fffdfc; display: flex; flex-direction: column; overflow: hidden; break-after: page; }
+.corps { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 9px; }
+.sur { font-size: 13px; color: #6f4a3a; }
+h1 { font: 600 38px/1.08 "Fraunces"; margin: 1px 0 4px; }
+h2 { font: 600 17px/1.2 "Fraunces"; color: #9c4630; margin-bottom: 6px; }
+h3 { font: 600 14.5px/1.2 "Fraunces"; }
+.sous { font-size: 13.5px; color: #75696a; margin-bottom: 10px; }
+.boite { background: #f8f0ee; border-radius: 14px; padding: 10px 16px; font-size: 12px; line-height: 1.42; }
+.boite .t { font: 600 14px "Fraunces"; color: #9c4630; margin-right: 5px; }
+.boite hr { border: 0; border-top: 1px solid #e3cdc6; margin: 7px 0; }
+.trois { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.deux { display: grid; grid-template-columns: 1fr 1fr; gap: 0 22px; }
+b { font-weight: 600; }
+.texte { font-family: "Fraunces"; columns: 2; column-gap: 22px; line-height: 1.42; }
+.texte p { text-indent: 1em; }
+.texte .mvt { text-indent: 0; font: 600 10.5px "Outfit"; color: #9c4630; margin: 3px 0 2px; break-after: avoid; }
+mark { background: #f4dacd; color: inherit; font-weight: 700; padding: 0 1px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.n { display: inline-block; min-width: 15px; height: 15px; border-radius: 8px; background: #b5573d; color: #fff; font: 600 9.5px/15px "Outfit"; text-align: center; text-indent: 0; vertical-align: 1px; margin-left: 2px; }
+.rem { border-top: 1px dashed #e0c3b9; padding-top: 7px; columns: 2; column-gap: 22px; }
+.r { break-inside: avoid; font-size: 11.4px; line-height: 1.34; padding-bottom: 6.5px; }
+.r .c { font: italic 500 12.6px/1.25 "Fraunces"; }
+.r .n { margin: 0 5px 0 0; }
+.r .p { color: #6f4a3a; font-size: 10.9px; }
+.r .e { font-weight: 500; }
+.plus { border: 1px dashed #b5573d; border-radius: 8px; padding: 4px 7px; margin-bottom: 6px; }
+.pied { border-top: 1px solid #e8dedb; margin-top: 8px; padding-top: 6px; display: flex; justify-content: space-between; font-size: 11.5px; color: #948889; }
+.imm { width: 100%; border-collapse: collapse; font-size: 11.4px; line-height: 1.32; }
+.imm td, .imm th { border: 1px solid #dcc4bb; padding: 4px 8px; vertical-align: top; text-align: left; }
+.imm th { background: #f8f0ee; font: 600 12px "Fraunces"; color: #9c4630; white-space: nowrap; width: 1%; }
+.imm thead th { width: 50%; } .imm thead th:first-child { width: 1%; }
+.imm .toit td { background: #ece7e6; }
+.frise { list-style: none; border-left: 2px solid #e0c3b9; margin-left: 5px; font-size: 11.6px; line-height: 1.34; }
+.frise li { position: relative; padding: 0 0 4.5px 13px; }
+.frise li::before { content: ""; position: absolute; left: -6px; top: 3px; width: 8px; height: 8px; border: 1.5px solid #b5573d; background: #fffdfc; border-radius: 50%; }
+.frise li.f::before { background: #b5573d; }
+.frise i { font: 600 12px "Fraunces"; margin-right: 4px; }
+.carte { background: #f8f0ee; border-radius: 14px; padding: 9px 12px; font-size: 11.2px; line-height: 1.34; }
+.carte .p, .cit .p { color: #6f4a3a; font-size: 10.9px; margin-bottom: 4px; }
+.c { font: italic 500 12.4px/1.27 "Fraunces"; }
+.carte .e { color: #9c4630; font-weight: 600; margin-top: 3px; }
+.tab { width: 100%; border-collapse: collapse; font-size: 11.6px; }
+.tab th { font-weight: 600; font-size: 10.9px; line-height: 1.2; color: #6f4a3a; padding: 0 4px 5px; vertical-align: bottom; }
+.tab td { border-top: 1px solid #e8dedb; padding: 3.6px 4px; text-align: center; }
+.tab td:first-child { text-align: left; font: italic 500 12.2px "Fraunces"; }
+.tab td u { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #b5573d; }
+.txt { font-size: 12px; line-height: 1.42; }
+.cadre { border: 1.6px solid #2a2a2d; border-radius: 14px; padding: 9px 16px; font-size: 11.9px; line-height: 1.4; }
+.cadre ul, .liste { padding-left: 15px; } .cadre li, .liste li { margin-top: 2.5px; }
+.liste { font-size: 11.8px; line-height: 1.38; }
+/* Page qui a de la place : textes un peu plus grands. */
+.ample .boite { font-size: 13px; line-height: 1.5; }
+.ample .imm { font-size: 12.3px; line-height: 1.36; } .ample .imm td, .ample .imm th { padding: 5px 9px; }
+.ample .frise { font-size: 12.4px; } .ample .frise li { padding-bottom: 6px; }
+.ample .carte { font-size: 12px; } .ample .carte .p { font-size: 11.5px; } .ample .c { font-size: 13px; }

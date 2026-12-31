@@ -1,6 +1,8 @@
-import type { ChapitrePublie, Exercice } from "@/lib/types";
+import type { ChapitrePublie, Exercice, PointFiche } from "@/lib/types";
 import { ROMAINS, questionsQuiz } from "@/lib/oeuvre";
+import { DISCUSSION_ADULTERE, JOSSERAND_VABRE } from "./bac-pot-bouille";
 import { POT_BOUILLE as O } from "./pot-bouille";
+import { ficheTexte } from "./rimbaud-poemes";
 
 /**
  * Chapitre « Pot-Bouille » de Français : flashcards, fiche et exercices pour l'évaluation
@@ -22,6 +24,44 @@ const cartesPersonnages = O.personnages
       verso: `${p.role}.${lieu ? ` Où : ${lieu.charAt(0).toLowerCase()}${lieu.slice(1)}.` : ""} ${p.traits[0]}.`,
     };
   });
+
+/** Où et comment réutiliser chaque texte du bac en dissertation (rédigé par Claude ; citations du texte étudié). */
+const REUTILISER: Record<string, PointFiche[]> = {
+  [JOSSERAND_VABRE.id]: [
+    { t: "==Pour la dissertation== (proposé par Luno, pas par ton prof) : à sortir pour l’argent, la bêtise bourgeoise, le mariage arrangé, la caricature et l’ironie du narrateur.", n: 2 },
+    { t: "==Rouage de l’argent== : « J’ai englouti là trois cent mille francs » (hyperbole) prouve que la bourgeoisie se plaint d’être riche. Tout se compte, même la famille, logée « avec l’idée de ne pas me payer ».", n: 2 },
+    { t: "==Rouage du mariage== : « désireux de satisfaire sa femme », « pour le flatter » (complément de but). Même une conversation de salon sert à marier une fille.", n: 3 },
+    { t: "==Comment Zola dévoile== : « son grand ouvrage » (antiphrase) et « comment pouvait-il s’y reconnaître ? » (discours indirect libre). Le narrateur ne juge pas ouvertement : il laisse Vabre se ridiculiser.", n: 2 },
+    { t: "==Pour nuancer== : la satire grossit le trait. Vabre est une caricature, mais Josserand reste un brave homme. Zola ne met donc pas tous les bourgeois au même niveau.", n: 4 },
+  ],
+  [DISCUSSION_ADULTERE.id]: [
+    { t: "==Pour la dissertation== (proposé par Luno, pas par ton prof) : à sortir pour l’hypocrisie, l’adultère, la religion, la place des femmes et surtout ==à quoi sert le roman==.", n: 2 },
+    { t: "==Rouage de la morale== : « la religion moralise le mariage » (fausse maxime), puis « Sa maîtresse. » (deux mots). La règle sert à juger les autres, et la faute reste permise si l’on n’en parle pas.", n: 2 },
+    { t: "==Rouage des classes== : « très rare parmi les classes bien élevées » (préjugé). La vertu serait un privilège de riches ; tout le roman prouve l’inverse.", n: 3 },
+    { t: "==Le pouvoir du roman== : « encore un adultère » (mise en abyme). Les bourgeois accusent les romanciers d’exagérer, et la scène donne raison à Zola. C’est ton meilleur exemple pour le mot « dévoiler » du parcours.", n: 2 },
+    { t: "==Pour nuancer== : dévoiler ne corrige personne. Après « Sa maîtresse. », seul Octave est « stupéfait », et le salon continue. Zola montre, au lecteur de conclure.", n: 4 },
+  ],
+};
+
+/** Une fiche par texte du bac, comme pour les poèmes de Rimbaud (demandé le 2026-12-31). */
+const TEXTES = [
+  { texte: JOSSERAND_VABRE, resume: "L’argent, la bêtise, la servilité" },
+  { texte: DISCUSSION_ADULTERE, resume: "L’hypocrisie, et le roman justifié" },
+].map(({ texte, resume }) => {
+  const f = ficheTexte(texte);
+  return { resume, section: { ...f, points: [...f.points, ...REUTILISER[texte.id]], imprimable: texte.imprimable } };
+});
+
+/** Le parcours et l'œuvre en dissertation (même contenu que la page 2 de la fiche à imprimer). */
+const EN_DISSERTATION: PointFiche[] = [
+  { t: "==Dévoiler== : ôter le voile, montrer ce qu’on cache exprès. Il faut donc quelqu’un qui cache (la bourgeoisie) et quelqu’un qui montre (le romancier).", n: 1 },
+  { t: "==Les rouages== : les pièces d’une machine, invisibles de l’extérieur. Zola montre un mécanisme : l’argent, le mariage, la religion, la domesticité.", n: 1 },
+  { t: "Rouage 1, ==l’argent== : le mariage est un marché. La fausse dot de Berthe (chap. VII-VIII), Vabre qui se plaint (V), la succession (XI).", n: 2 },
+  { t: "Rouage 2, ==la morale== : la faute est permise, à condition qu’on n’en parle pas. Duveyrier et sa maîtresse (V), Gasparine chez les Campardon (IX), Berthe reprise par Auguste (XVII).", n: 2 },
+  { t: "Rouage 3, ==les classes== : on chasse les pauvres pour des fautes que les riches cachent. L’ouvrière renvoyée par M. Gourd (XIII), Adèle qui accouche seule (XVIII).", n: 2 },
+  { t: "Comment Zola dévoile : l’immeuble en coupe (façade, puis cour des cuisines), le regard neuf d’Octave, les révélateurs (Trublot, les bonnes), l’ironie du discours indirect libre, la caricature, la mise en abyme.", n: 3 },
+  { t: "==Pour nuancer (troisième partie)== : dévoiler ne suffit pas. À la fin, le salon des Duveyrier reprend et rien n’a changé (XVIII) ; l’écrivain du 2e, qui dit la vérité, est méprisé (XVII) ; et la satire force le trait.", n: 3 },
+];
 
 const cartesImmeuble = [
   {
@@ -175,7 +215,21 @@ const exercices: Exercice[] = [
 
 export const FRANCAIS_POT_BOUILLE: ChapitrePublie = {
   id: "francais-1re-pot-bouille",
-  version: 5,
+  version: 7,
+  documents: [
+    {
+      titre: "Zola, Pot-Bouille",
+      fichier: "documents/francais/fiches/zola-pot-bouille.pdf",
+      detail: "L'œuvre, l'immeuble, le parcours et la dissertation · 2 pages A4, recto-verso",
+      imprimable: true,
+    },
+    {
+      titre: "Toutes les fiches, d'un coup",
+      fichier: "documents/francais/fiches-imprimables-pot-bouille.pdf",
+      detail: "L'œuvre (2 pages), puis une page par texte : M. Josserand et M. Vabre, La discussion sur l'adultère · 4 pages A4",
+      imprimable: true,
+    },
+  ],
   matiere: { nom: "Français", couleur: "#d98a8a", emoji: "📚" },
   titre: O.luJusqua < O.chapitres ? `Zola, Pot-Bouille (chap. I à ${ROMAINS[O.luJusqua]})` : "Zola, Pot-Bouille",
   flashcards: [...cartesImmeuble, ...cartesFamilles, ...cartesPersonnages, ...cartesIntrigue],
@@ -208,11 +262,21 @@ export const FRANCAIS_POT_BOUILLE: ChapitrePublie = {
           r.resume.map((t, i) => ({ t: i === 0 ? `Chap. ${ROMAINS[r.n]}, ${r.titre} : ${t}` : t, n: i === 0 ? 2 : 4 })),
         ),
       },
+      { titre: "L’œuvre en dissertation", points: EN_DISSERTATION, imprimable: "documents/francais/fiches/zola-pot-bouille.pdf" },
+      ...TEXTES.map((t) => t.section),
     ],
     decoupage: [
-      { titre: "L’immeuble", sujet: "Le décor et qui habite à quel étage.", sections: [0, 1] },
-      { titre: "Les familles", sujet: "Qui est parent de qui.", sections: [2] },
-      { titre: "L’intrigue", sujet: "Les 18 chapitres en quelques lignes.", sections: [3] },
+      { titre: "L’immeuble", sujet: "Le décor et qui habite à quel étage.", sections: [0, 1], groupe: "L’œuvre", resume: "Le décor, qui habite où" },
+      { titre: "Les familles", sujet: "Qui est parent de qui.", sections: [2], groupe: "L’œuvre", resume: "Qui est parent de qui" },
+      { titre: "L’intrigue", sujet: "Les 18 chapitres en quelques lignes.", sections: [3], groupe: "L’œuvre", resume: "Les 18 chapitres en bref" },
+      { titre: "En dissertation", sujet: "Le parcours « Dévoiler les rouages de la société », et comment utiliser l’œuvre.", sections: [4], groupe: "L’œuvre", resume: "Le parcours, trois rouages, la nuance" },
+      ...TEXTES.map((t, i) => ({
+        titre: t.section.titre.replace(/[«»]/g, "").trim(),
+        sujet: "L’analyse du texte, ses citations clés et comment les réutiliser en dissertation.",
+        sections: [5 + i],
+        groupe: "Textes du bac",
+        resume: t.resume,
+      })),
     ],
     aRetenir: [
       "rue de Choiseul",

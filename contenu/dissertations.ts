@@ -10,7 +10,7 @@ import { TEXTES_RIMBAUD } from "./rimbaud-textes";
  * (`francais-rimbaud.ts`) et des analyses du prof (onglet Bac). Sujets d'entraînement, pas
  * le sujet du prof : on donne la méthode et des plans, jamais le devoir à rendre. Chaque sujet a aussi une introduction rédigée et une copie développée
  * modèle (`introduction`, `developpe`, 2026-11-28), pour voir comment un plan devient une copie.
- * Pot-Bouille viendra quand le parcours associé sera connu.
+ * Pot-Bouille viendra quand son prof aura commencé la dissertation (parcours : « Dévoiler les rouages de la société »).
  */
 export const DISSERTATION_RIMBAUD: Dissertation = {
   id: "diss-rimbaud",

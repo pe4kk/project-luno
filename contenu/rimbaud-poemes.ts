@@ -54,8 +54,8 @@ function pourLaDissertation(poeme: string): PointFiche[] {
   return points;
 }
 
-/** Fiche d'un texte du bac : sa propre analyse, réduite à ce qu'il faut savoir redire. */
-function ficheTexte(t: TexteBac): { titre: string; points: PointFiche[]; poeme?: TextePoeme } {
+/** Fiche d'un texte du bac : sa propre analyse, réduite à ce qu'il faut savoir redire (sert aussi à Pot-Bouille). */
+export function ficheTexte(t: TexteBac): { titre: string; points: PointFiche[]; poeme?: TextePoeme } {
   const points: PointFiche[] = [];
   if (t.provisoire) points.push({ t: `Attention : ${t.provisoire}`, n: 1 });
   (t.essentiel ?? []).forEach((e, i) => points.push({ t: e, n: i < 2 ? 1 : 2 }));
@@ -78,6 +78,7 @@ function ficheTexte(t: TexteBac): { titre: string; points: PointFiche[]; poeme?:
     ? undefined
     : {
         titre: t.titre,
+        prose: t.genre === "roman",
         source: "Ton polycopié (le texte annoté de l’onglet Bac)",
         strophes: t.mouvements.flatMap((m) => m.passages.filter((p) => !p.chapeau).map((p) => p.lignes)),
       };
