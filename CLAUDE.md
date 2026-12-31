@@ -324,8 +324,7 @@ fiches de révision ; le slider règle la longueur de la fiche.
     Duveyrier, Adèle accouche seule, Octave épouse Mme Hédouin ; chapitre publié en `version` 3).
     « Préparer une éval » ajoute pour une œuvre à explorer (`OEUVRE_DU_CHAPITRE` dans
     `lib/preparation.ts`, d'après `oeuvre.explorer` + `chapitrePublie`) quatre étapes vers l'onglet Bac
-    (immeuble, familles, chapitres, quiz « Qui est-ce ? » chaque jour) et son conseil de priorité. Parcours associé pas encore donné
-    (`parcours` facultatif). Après le chap. VIII, Auguste et Berthe logent au 2e sur la cour.
+    (immeuble, familles, chapitres, quiz « Qui est-ce ? » chaque jour) et son conseil de priorité. Après le chap. VIII, Auguste et Berthe logent au 2e sur la cour.
     Le 2026-11-22 (demandé) : sur téléphone, toucher un appartement ouvre une **bulle sous son étage**
     (pointe vers la case, le retoucher la ferme) au lieu d'envoyer en bas ; arbres complétés (plusieurs
     arbres par famille, `arbres`, pointillés pour neveu/cousine : mère Vabre, Louhette, Domergue, Mouret,
@@ -334,6 +333,13 @@ fiches de révision ; le slider règle la longueur de la fiche.
     famille et un objet (`objet`, `persiennes` d'un `Logement`) vus par les fenêtres, escalier en zigzag ;
     un peu aplatie (demandé). Dans la bulle, toucher un habitant déplie son portrait (`MiniFiche` :
     traits, liens, dernier fait, « Toute sa fiche »), « une bulle dans la bulle ».
+    **Textes du bac et fiches imprimables** (2026-12-31, d'après les 2 analyses écrites du prof, 2 × 8 pages) :
+    `contenu/bac-pot-bouille.ts` (« M. Josserand et M. Vabre », « La discussion sur l'adultère », chap. V, texte entier car
+    domaine public) ; parcours « Dévoiler les rouages de la société » (Eduscol). PDF au modèle W3 (4 pages : œuvre recto-verso,
+    puis une page par texte, avec la problématique en plus car ce sont des textes d'oral) faits par
+    `node scripts/fiches-imprimables/pot-bouille.mjs`, qui dit si une page déborde : code dans le dépôt cette fois, à réutiliser pour
+    les prochains textes. Coquille du prof : l'Église complice de l'Empire, c'est La Conquête de Plassans, pas La Faute
+    de l'abbé Mouret. Pas encore : dissertation sur Pot-Bouille (`contenu/dissertations.ts`), 3e texte, texte du parcours.
   - **Histoire-Géo H1, Révolution et Empire** (2026-11-26, 17 photos du cahier) :
     `contenu/histoire-revolution-empire.ts` : chapitre `hg-1re-revolution-empire` (11 déf., 24 dates,
     frise des régimes et zoom 1789 dessinés en `Schema` d'après la frise de la prof, pyramide de la société

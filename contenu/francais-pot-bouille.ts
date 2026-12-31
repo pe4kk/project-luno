@@ -175,7 +175,21 @@ const exercices: Exercice[] = [
 
 export const FRANCAIS_POT_BOUILLE: ChapitrePublie = {
   id: "francais-1re-pot-bouille",
-  version: 5,
+  version: 6,
+  documents: [
+    {
+      titre: "Zola, Pot-Bouille",
+      fichier: "documents/francais/fiches/zola-pot-bouille.pdf",
+      detail: "L'œuvre, l'immeuble, le parcours et la dissertation · 2 pages A4, recto-verso",
+      imprimable: true,
+    },
+    {
+      titre: "Toutes les fiches, d'un coup",
+      fichier: "documents/francais/fiches-imprimables-pot-bouille.pdf",
+      detail: "L'œuvre (2 pages), puis une page par texte : M. Josserand et M. Vabre, La discussion sur l'adultère · 4 pages A4",
+      imprimable: true,
+    },
+  ],
   matiere: { nom: "Français", couleur: "#d98a8a", emoji: "📚" },
   titre: O.luJusqua < O.chapitres ? `Zola, Pot-Bouille (chap. I à ${ROMAINS[O.luJusqua]})` : "Zola, Pot-Bouille",
   flashcards: [...cartesImmeuble, ...cartesFamilles, ...cartesPersonnages, ...cartesIntrigue],

@@ -1,4 +1,5 @@
 import type { ProgrammeGenre, TexteBac } from "@/lib/bac";
+import { DISCUSSION_ADULTERE, JOSSERAND_VABRE } from "./bac-pot-bouille";
 
 /**
  * Bac de français 2027 (voie générale) : les textes de l'oral, par genre. Quatre textes
@@ -1364,12 +1365,13 @@ export const PROGRAMME_BAC: ProgrammeGenre[] = [
     oeuvre: {
       titre: "Pot-Bouille",
       auteur: "Émile Zola",
+      parcours: "Dévoiler les rouages de la société",
       chapitrePublie: "francais-1re-pot-bouille",
       explorer: "pot-bouille",
     },
     places: [
-      { titre: "Premier texte de l’œuvre", attente: "Envoie le texte et l’explication du prof" },
-      { titre: "Deuxième texte de l’œuvre", attente: "Envoie le texte et l’explication du prof" },
+      JOSSERAND_VABRE,
+      DISCUSSION_ADULTERE,
       { titre: "Troisième texte de l’œuvre", attente: "Envoie le texte et l’explication du prof" },
       { titre: "Texte du parcours", attente: "Envoie le texte et l’explication du prof", parcours: true },
     ],
