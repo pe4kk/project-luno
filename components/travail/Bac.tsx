@@ -26,7 +26,7 @@ import {
   type TexteBac,
 } from "@/lib/bac";
 import { lienFichier, lienTravail } from "@/lib/liens";
-import { annoterPoeme } from "@/lib/poeme-prive";
+import { annoterPoeme, type Ecart } from "@/lib/poeme-prive";
 import { encre, pastel, useLuno } from "@/lib/store";
 import type { Matiere } from "@/lib/types";
 
@@ -348,7 +348,7 @@ function VueTexte({ matiere, texte, vue }: { matiere: Matiere; texte: TexteBac; 
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
         >
-          {vue === "annote" && <TexteAnnote matiere={matiere} texte={complet?.texte ?? texte} perdues={complet?.perdues} foncee={foncee} />}
+          {vue === "annote" && <TexteAnnote matiere={matiere} texte={complet?.texte ?? texte} perdues={complet?.perdues} ecarts={complet?.ecarts} foncee={foncee} />}
           {vue === "fiche" && <FicheTexte texte={texte} matiere={matiere} />}
           {vue === "recite" && <JeRecite texte={complet?.texte ?? texte} matiere={matiere} versFiche={() => aller("annote")} />}
         </motion.div>
@@ -466,12 +466,14 @@ function TexteAnnote({
   matiere,
   texte,
   perdues,
+  ecarts,
   foncee,
 }: {
   matiere: Matiere;
   texte: TexteBac;
   /** Remarques sans passage dans le poème collé ; absent si le texte affiché n'est pas celui de l'élève. */
   perdues?: number;
+  ecarts?: Ecart[];
   foncee: string;
 }) {
   const categories = categoriesDe(texte);
@@ -561,7 +563,7 @@ function TexteAnnote({
         />
 
       </div>
-      {texte.extraits && <PoemePrive matiere={matiere} texte={texte} perdues={perdues} />}
+      {texte.extraits && <PoemePrive matiere={matiere} texte={texte} perdues={perdues} ecarts={ecarts} />}
       {visibles && (
         <p className="mb-1 text-[12.5px] text-muted">
           {affichees} remarque{affichees > 1 ? "s" : ""} sur {total}

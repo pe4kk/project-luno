@@ -8,6 +8,7 @@ import type { TexteBac } from "@/lib/bac";
 import { envoyerDocumentNote, lienDocumentNote } from "@/lib/demandes";
 import { lienTravail } from "@/lib/liens";
 import { useLuno } from "@/lib/store";
+import type { Ecart } from "@/lib/poeme-prive";
 import { useSynchro } from "@/lib/synchro";
 import type { DocumentNote, Matiere } from "@/lib/types";
 import Link from "next/link";
@@ -21,11 +22,13 @@ export function PoemePrive({
   matiere,
   texte,
   perdues,
+  ecarts = [],
 }: {
   matiere: Matiere;
   texte: TexteBac;
   /** Défini quand les remarques sont déjà posées dans le texte collé (`annoterPoeme`). */
   perdues?: number;
+  ecarts?: Ecart[];
 }) {
   const id = `bac-${texte.id}`;
   const s = useLuno();
@@ -100,6 +103,22 @@ export function PoemePrive({
             {perdues > 1 ? `${perdues} remarques n'ont` : "Une remarque n'a"} pas trouvé {perdues > 1 ? "leur" : "son"} passage dans ton texte
             (un mot différent ou oublié) : à lire après […], en fin de partie.
           </p>
+        )}
+        {ecarts.length > 0 && (
+          <details className="pb-1.5 leading-relaxed">
+            <summary className="flex min-h-11 cursor-pointer items-center underline-offset-2 hover:underline">
+              {ecarts.length > 1 ? `${ecarts.length} passages diffèrent` : "Un passage diffère"} un peu de la version de ton prof
+            </summary>
+            <ul className="space-y-2 pb-1.5">
+              {ecarts.map((e) => (
+                <li key={e.prof}>
+                  Ton texte : « {e.sien} »
+                  <br />
+                  Ton prof : <span className="text-ink">« {e.prof} »</span>
+                </li>
+              ))}
+            </ul>
+          </details>
         )}
       </div>
     );

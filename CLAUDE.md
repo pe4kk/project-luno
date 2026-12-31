@@ -355,7 +355,8 @@ fiches de révision ; le slider règle la longueur de la fiche.
     texte annoté si `extraits` : l'élève colle le poème ou joint sa photo, rangé dans sa note `bac-<texte>` (données privées,
     synchronisées). Ne jamais le mettre dans `contenu/`, même masqué : le dépôt et le site sont publics.
     `lib/poeme-prive.ts` remet en forme le texte collé (versets, strophes, d'après `miseEnForme` du `TexteBac`) et y pose toutes
-    les remarques (« comme avant »), aussi dans Je récite ; une remarque sans passage retrouvé va en fin de partie, après […].
+    les remarques (« comme avant »), aussi dans Je récite. Recherche par lettres seules (œ = oe), puis à un cinquième des lettres près
+    (autre édition, faute) : les écarts avec la version du prof sont listés ; un passage introuvable va en fin de partie, après […].
     Écarté : onglet Déf pour Pot-Bouille (le prof n'a pas donné de définitions) ; « césure déplacée » (mots du prof).
   - **Histoire-Géo H1, Révolution et Empire** (2026-11-26, 17 photos du cahier) :
     `contenu/histoire-revolution-empire.ts` : chapitre `hg-1re-revolution-empire` (11 déf., 24 dates,
