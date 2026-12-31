@@ -10,6 +10,7 @@ import { formule, insecables } from "@/components/Formule";
 import { Bouton, ZoneAction, pluriel } from "@/components/ui";
 import { PROGRAMME_BAC, TEXTES_BAC } from "@/contenu/bac-francais";
 import { OEUVRES } from "@/contenu/oeuvres";
+import { PoemePrive } from "@/components/travail/PoemePrive";
 import { VueOeuvre } from "@/components/travail/Oeuvre";
 import { DISSERTATIONS } from "@/contenu/dissertations";
 import { VueDissertation } from "@/components/travail/Dissertation";
@@ -343,7 +344,7 @@ function VueTexte({ matiere, texte, vue }: { matiere: Matiere; texte: TexteBac; 
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
         >
-          {vue === "annote" && <TexteAnnote texte={texte} foncee={foncee} />}
+          {vue === "annote" && <TexteAnnote matiere={matiere} texte={texte} foncee={foncee} />}
           {vue === "fiche" && <FicheTexte texte={texte} matiere={matiere} />}
           {vue === "recite" && <JeRecite texte={texte} matiere={matiere} versFiche={() => aller("annote")} />}
         </motion.div>
@@ -457,7 +458,7 @@ function PartieFiche({ id, nom, couleur, children }: { id: string; nom: string; 
   );
 }
 
-function TexteAnnote({ texte, foncee }: { texte: TexteBac; foncee: string }) {
+function TexteAnnote({ matiere, texte, foncee }: { matiere: Matiere; texte: TexteBac; foncee: string }) {
   const categories = categoriesDe(texte);
   const couleur = (cat: string) => categories.find((c) => c.id === cat)?.couleur ?? "var(--copper)";
   const nomCat = (cat: string) => categories.find((c) => c.id === cat)?.nom ?? "";
@@ -545,12 +546,7 @@ function TexteAnnote({ texte, foncee }: { texte: TexteBac; foncee: string }) {
         />
 
       </div>
-      {texte.extraits && (
-        <p className="mb-2 rounded-xl bg-ink/5 px-3.5 py-2 text-[13.5px] leading-relaxed text-muted">
-          Seulement les passages commentés : le poème est encore protégé par le droit d&apos;auteur. Lis-le en
-          entier sur ton polycopié.
-        </p>
-      )}
+      {texte.extraits && <PoemePrive matiere={matiere} texte={texte} />}
       {visibles && (
         <p className="mb-1 text-[12.5px] text-muted">
           {affichees} remarque{affichees > 1 ? "s" : ""} sur {total}

@@ -351,6 +351,9 @@ fiches de révision ; le slider règle la longueur de la fiche.
     placer » garde aussi les remarques `cle`. Titre exact : « Bal des pendus », sans article (les PDF de Rimbaud écrivent encore « Le »,
     leur générateur n'est pas dans le dépôt). Passages surlignés = `<span role="button">` pour se couper en fin de vers.
     Texte affiché sans `formule()` : passer par `insecables()`. « Femme noire » : seulement les mots commentés, le reste en […].
+    **Texte complet d'une œuvre protégée** (demandé le 2026-12-31 : « il faut que je l'aie ») : `PoemePrive.tsx`, en haut du
+    texte annoté si `extraits` : l'élève colle le poème ou joint sa photo, rangé dans sa note `bac-<texte>` (données privées,
+    synchronisées). Ne jamais le mettre dans `contenu/`, même masqué : le dépôt et le site sont publics.
     Écarté : onglet Déf pour Pot-Bouille (le prof n'a pas donné de définitions) ; « césure déplacée » (mots du prof).
   - **Histoire-Géo H1, Révolution et Empire** (2026-11-26, 17 photos du cahier) :
     `contenu/histoire-revolution-empire.ts` : chapitre `hg-1re-revolution-empire` (11 déf., 24 dates,
