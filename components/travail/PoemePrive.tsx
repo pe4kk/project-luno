@@ -17,7 +17,16 @@ import Link from "next/link";
  * il est ajouté par l'élève (texte collé, photo ou PDF de son polycopié) et rangé dans une
  * de ses notes, `bac-<texte>`, donc dans ses données privées et sur ses seuls appareils.
  */
-export function PoemePrive({ matiere, texte }: { matiere: Matiere; texte: TexteBac }) {
+export function PoemePrive({
+  matiere,
+  texte,
+  perdues,
+}: {
+  matiere: Matiere;
+  texte: TexteBac;
+  /** Défini quand les remarques sont déjà posées dans le texte collé (`annoterPoeme`). */
+  perdues?: number;
+}) {
   const id = `bac-${texte.id}`;
   const s = useLuno();
   const note = s.notes.find((n) => n.id === id);
@@ -71,6 +80,30 @@ export function PoemePrive({ matiere, texte }: { matiere: Matiere; texte: TexteB
     setEnvoi("");
   };
 
+  // Poème collé et annoté : il est affiché juste en dessous, une ligne suffit ici.
+  if (perdues !== undefined && !saisie && !note?.documents.length)
+    return (
+      <div className="mb-2 rounded-xl bg-ink/5 px-3.5 py-1.5 text-[13.5px] text-muted">
+        <div className="flex flex-wrap items-center gap-x-4">
+          <span className="inline-flex items-center gap-1.5">
+            <Lock size={14} className="shrink-0 text-accent" /> Ton poème complet, visible par toi seul
+          </span>
+          <button
+            onClick={() => setSaisie(true)}
+            className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-accent underline-offset-2 hover:underline"
+          >
+            <Pencil size={13} /> Modifier le texte
+          </button>
+        </div>
+        {perdues > 0 && (
+          <p className="pb-1.5 leading-relaxed">
+            {perdues > 1 ? `${perdues} remarques n'ont` : "Une remarque n'a"} pas trouvé {perdues > 1 ? "leur" : "son"} passage dans ton texte
+            (un mot différent ou oublié) : à lire après […], en fin de partie.
+          </p>
+        )}
+      </div>
+    );
+
   if (rempli && note && !saisie)
     return (
       <details className="group mb-3 rounded-[18px] border border-line bg-surface shadow-card">
@@ -78,7 +111,9 @@ export function PoemePrive({ matiere, texte }: { matiere: Matiere; texte: TexteB
           <Lock size={16} className="shrink-0 text-accent" />
           <span className="min-w-0 flex-1 text-[15px] font-semibold leading-snug">
             Lire le poème en entier
-            <span className="block text-[12.5px] font-normal text-muted">Ton texte, visible par toi seul</span>
+            <span className="block text-[12.5px] font-normal text-muted">
+              Visible par toi seul{perdues === undefined ? " · colle le texte pour voir les remarques dedans" : ""}
+            </span>
           </span>
           <ChevronDown size={18} className="shrink-0 text-muted transition-transform group-open:rotate-180" />
         </summary>
@@ -128,7 +163,7 @@ export function PoemePrive({ matiere, texte }: { matiere: Matiere; texte: TexteB
       </p>
       <p className="mt-1 text-[13.5px] leading-relaxed text-muted">
         Plus bas, seulement les passages commentés : le poème est encore protégé par le droit d&apos;auteur.
-        Le texte complet que tu ajoutes ici reste dans tes données, personne d&apos;autre ne le voit.
+        Colle ton texte complet : les remarques se placent dedans toutes seules. Il reste dans tes données, personne d&apos;autre ne le voit.
       </p>
       {saisie ? (
         <>
@@ -137,7 +172,7 @@ export function PoemePrive({ matiere, texte }: { matiere: Matiere; texte: TexteB
             rows={10}
             autoFocus
             className={classeSaisie + " mt-3 text-[16px] leading-relaxed"}
-            placeholder="Colle le poème ici, un vers par ligne."
+            placeholder="Colle le poème ici, avec une ligne vide entre les strophes."
             value={note?.texte ?? ""}
             onChange={(e) => garder({ texte: e.target.value })}
           />

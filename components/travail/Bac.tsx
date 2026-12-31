@@ -26,6 +26,7 @@ import {
   type TexteBac,
 } from "@/lib/bac";
 import { lienFichier, lienTravail } from "@/lib/liens";
+import { annoterPoeme } from "@/lib/poeme-prive";
 import { encre, pastel, useLuno } from "@/lib/store";
 import type { Matiere } from "@/lib/types";
 
@@ -294,6 +295,9 @@ function VueTexte({ matiere, texte, vue }: { matiere: Matiere; texte: TexteBac; 
   const router = useRouter();
   const foncee = encre(matiere.couleur);
   const genre = GENRES_BAC[texte.genre];
+  // Texte protégé : les remarques se posent dans le poème complet que l'élève a collé.
+  const colle = useLuno((s) => (texte.extraits ? s.notes.find((n) => n.id === `bac-${texte.id}`)?.texte : undefined));
+  const complet = useMemo(() => (colle?.trim() ? annoterPoeme(texte, colle) : null), [texte, colle]);
   const aller = (v: Vue) =>
     router.replace(lienTravail({ m: matiere.id, o: "bac", t: texte.id, v: v === "annote" ? undefined : v }), {
       scroll: false,
@@ -344,9 +348,9 @@ function VueTexte({ matiere, texte, vue }: { matiere: Matiere; texte: TexteBac; 
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
         >
-          {vue === "annote" && <TexteAnnote matiere={matiere} texte={texte} foncee={foncee} />}
+          {vue === "annote" && <TexteAnnote matiere={matiere} texte={complet?.texte ?? texte} perdues={complet?.perdues} foncee={foncee} />}
           {vue === "fiche" && <FicheTexte texte={texte} matiere={matiere} />}
-          {vue === "recite" && <JeRecite texte={texte} matiere={matiere} versFiche={() => aller("annote")} />}
+          {vue === "recite" && <JeRecite texte={complet?.texte ?? texte} matiere={matiere} versFiche={() => aller("annote")} />}
         </motion.div>
       </AnimatePresence>
     </div>
@@ -458,7 +462,18 @@ function PartieFiche({ id, nom, couleur, children }: { id: string; nom: string; 
   );
 }
 
-function TexteAnnote({ matiere, texte, foncee }: { matiere: Matiere; texte: TexteBac; foncee: string }) {
+function TexteAnnote({
+  matiere,
+  texte,
+  perdues,
+  foncee,
+}: {
+  matiere: Matiere;
+  texte: TexteBac;
+  /** Remarques sans passage dans le poème collé ; absent si le texte affiché n'est pas celui de l'élève. */
+  perdues?: number;
+  foncee: string;
+}) {
   const categories = categoriesDe(texte);
   const couleur = (cat: string) => categories.find((c) => c.id === cat)?.couleur ?? "var(--copper)";
   const nomCat = (cat: string) => categories.find((c) => c.id === cat)?.nom ?? "";
@@ -546,7 +561,7 @@ function TexteAnnote({ matiere, texte, foncee }: { matiere: Matiere; texte: Text
         />
 
       </div>
-      {texte.extraits && <PoemePrive matiere={matiere} texte={texte} />}
+      {texte.extraits && <PoemePrive matiere={matiere} texte={texte} perdues={perdues} />}
       {visibles && (
         <p className="mb-1 text-[12.5px] text-muted">
           {affichees} remarque{affichees > 1 ? "s" : ""} sur {total}

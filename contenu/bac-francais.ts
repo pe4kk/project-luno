@@ -404,6 +404,14 @@ export const FEMME_NOIRE: TexteBac = {
   forme: "4 strophes de versets (5, 5, 5 et 3), sans rimes",
   parcours: true,
   extraits: true,
+  miseEnForme: {
+    strophe: /^femme (nue|noire), femme/,
+    debuts: [
+      "Femme nue, femme", "Femme noire, femme", "Vêtue de", "J’ai grandi", "Et voilà", "Et ta beauté",
+      "Fruit mûr", "Savane aux", "Tamtam sculpté", "Ta voix", "Huile que", "Gazelle aux", "Délices des",
+      "À l’ombre de", "Je chante", "Avant que",
+    ],
+  },
   categories: { registre: "Lyrisme et éloge", theme: "La femme et l’Afrique", vers: "Verset et sonorités" },
   essentiel: [
     "==Un éloge (tonalité épidictique) de toutes les femmes noires==, pas d’une femme en particulier : pas de déterminant devant « Femme nue, femme noire ».",
