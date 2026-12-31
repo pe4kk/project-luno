@@ -342,6 +342,16 @@ fiches de révision ; le slider règle la longueur de la fiche.
     de l'abbé Mouret. **Une fiche par texte du bac dans le chapitre** (demandé : « comme pour les 4 poèmes »,
     version 7, 6 fiches donc sommaire en grille) : `ficheTexte()` de `rimbaud-poemes.ts` + `REUTILISER` et `EN_DISSERTATION` de
     `francais-pot-bouille.ts` ; prochain texte : l'ajouter à `TEXTES`. Pas encore : sujets de dissertation sur Pot-Bouille (`contenu/dissertations.ts`), 3e texte, texte du parcours.
+  - **Vérification de l'onglet Bac et du français** (2026-12-31, un agent « professeur agrégé », un tour demandé : 7,1/10,
+    corrections pas renotées) : huit faits de Pot-Bouille étaient rangés chez Octave (il « mourait » au chap. XVII) : les `faits`
+    d'un personnage vont par `ch` croissant, à contrôler après tout ajout ; attention, un id comme `josserand` existe
+    aussi dans les familles. « Je récite » suit le choix L'essentiel / Tout du texte annoté et commence par l'introduction, finit par
+    la conclusion. Cinq cartes par texte de l'oral (`contenu/cartes-textes-bac.ts`, `partie` = titre de la fiche ; en ajouter pour chaque
+    nouveau texte) ; « Femme noire » a sa fiche dans le chapitre Rimbaud (groupe « Texte du parcours »). « Citations et procédés à
+    placer » garde aussi les remarques `cle`. Titre exact : « Bal des pendus », sans article (les PDF de Rimbaud écrivent encore « Le »,
+    leur générateur n'est pas dans le dépôt). Passages surlignés = `<span role="button">` pour se couper en fin de vers.
+    Texte affiché sans `formule()` : passer par `insecables()`. « Femme noire » : seulement les mots commentés, le reste en […].
+    Écarté : onglet Déf pour Pot-Bouille (le prof n'a pas donné de définitions) ; « césure déplacée » (mots du prof).
   - **Histoire-Géo H1, Révolution et Empire** (2026-11-26, 17 photos du cahier) :
     `contenu/histoire-revolution-empire.ts` : chapitre `hg-1re-revolution-empire` (11 déf., 24 dates,
     frise des régimes et zoom 1789 dessinés en `Schema` d'après la frise de la prof, pyramide de la société

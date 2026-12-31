@@ -154,6 +154,9 @@ export const estTexte = (p: PlaceBac): p is TexteBac => "mouvements" in p;
 export const categoriesDe = (t: TexteBac): CategorieBac[] =>
   GENRES_BAC[t.genre].categories.map((c) => ({ ...c, nom: t.categories?.[c.id] ?? c.nom }));
 
+/** Titre d'une remarque au milieu d'une phrase : minuscule au début, sauf pour un nom propre. */
+export const titreDansPhrase = (t: string) => (/^(Hugo|«)/.test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1));
+
 /** Modalités de l'oral (session 2027, voie générale). */
 export const ORAL_BAC = {
   periode: "du 21 juin au 9 juillet 2027",

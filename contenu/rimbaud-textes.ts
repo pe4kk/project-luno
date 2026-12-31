@@ -6,7 +6,7 @@ import type { TextePoeme } from "@/lib/types";
  * Cabaret-Vert) viennent du polycopié, dans `bac-francais.ts`.
  */
 export const TEXTES_RIMBAUD: Record<string, TextePoeme> = {
-  "Le Bal des pendus": {
+  "Bal des pendus": {
     titre: "Bal des pendus",
     source: "Reliquaire, Genonceaux, 1891 (d’après les manuscrits confiés à Demeny)",
     strophes: [

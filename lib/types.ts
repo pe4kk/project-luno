@@ -359,7 +359,7 @@ export type ChapitrePublie = {
   dates?: DateCle[];
   problemes?: Probleme[];
   calculs?: Calcul[];
-  flashcards: { recto: string; verso: string; schema?: Schema; horsQuiz?: boolean }[];
+  flashcards: { recto: string; verso: string; schema?: Schema; horsQuiz?: boolean; partie?: string }[];
   fiche: Fiche | null;
   exercices: Exercice[];
 };

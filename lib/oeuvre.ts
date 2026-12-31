@@ -167,6 +167,12 @@ export function nomSimple(p: Personnage): string {
   return p.nom.replace(/ \(.*\)$/, "");
 }
 
+/** Cache dans un énoncé les mots du nom cherché (« femme du conseiller Duveyrier » donnait Clotilde Duveyrier). */
+function sansLeNom(texte: string, p: Personnage): string {
+  const noms = `${p.nom} ${p.court ?? ""}`.split(/[^\p{L}-]+/u).filter((m) => m.length >= 4 && /^\p{Lu}/u.test(m));
+  return [...new Set(noms)].reduce((t, m) => t.replace(new RegExp(`(?<!\\p{L})${m}(?!\\p{L})`, "gu"), "…"), texte);
+}
+
 /** « de M. Vabre », « d’Achille Campardon ». */
 function de(nom: string): string {
   return /^[aeiouyéèêâîôûhAEIOUYÉÈÊÂÎÔÛH]/.test(nom) ? `d’${nom}` : `de ${nom}`;
@@ -211,7 +217,7 @@ export function questionsQuiz(o: Oeuvre, niveau: 1 | 2 | 3, graine = Date.now())
     qs.push({
       type: "qui",
       consigne: "Qui est-ce ?",
-      question: `${p.role}${p.traits[0] ? `. ${p.traits[0]}` : ""}.`,
+      question: sansLeNom(`${p.role}${p.traits[0] ? `. ${p.traits[0]}` : ""}.`, p),
       ...avecIntrus(nomSimple(p), intrus, r),
       explication: `${p.nom} : ${p.role.charAt(0).toLowerCase()}${p.role.slice(1)}.`,
       personnage: p.id,

@@ -9,6 +9,7 @@ import { formule } from "@/components/Formule";
 import { ZoneDictee } from "@/components/Dictee";
 import { Bouton, ZoneAction, classeSaisie } from "@/components/ui";
 import type { CitationDiss, Dissertation, SujetDiss } from "@/lib/dissertation";
+import { insecables } from "@/components/Formule";
 import { origineCitation } from "@/contenu/dissertations";
 import { lienTravail } from "@/lib/liens";
 import { encre, pastel } from "@/lib/store";
@@ -136,8 +137,8 @@ function ListeSujets({ diss, lien, couleur }: { diss: Dissertation; lien: (s: st
         <div className="mt-4 grid gap-2 sm:grid-cols-3">
           {diss.axes.map((a) => (
             <div key={a.id} className="rounded-[14px] p-3" style={{ background: pastel(couleur, 14) }}>
-              <p className="text-[14px] font-semibold leading-snug">{a.titre}</p>
-              <p className="mt-0.5 text-[12.5px] leading-snug text-muted">{a.resume}</p>
+              <p className="text-[14px] font-semibold leading-snug">{insecables(a.titre)}</p>
+              <p className="mt-0.5 text-[12.5px] leading-snug text-muted">{insecables(a.resume)}</p>
             </div>
           ))}
         </div>
@@ -161,7 +162,7 @@ function ListeSujets({ diss, lien, couleur }: { diss: Dissertation; lien: (s: st
                     {i + 1}
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block text-[15.5px] font-medium leading-snug">{s.sujet}</span>
+                    <span className="block text-[15.5px] font-medium leading-snug">{insecables(s.sujet)}</span>
                     <span className="mt-0.5 block text-[12.5px] text-muted">
                       {s.plan.length} parties · {fait ? "ton plan est commencé" : "plan à faire"}
                     </span>
@@ -198,8 +199,8 @@ function VueSujet({ diss, sujet, couleur }: { diss: Dissertation; sujet: SujetDi
     <div className="mx-auto max-w-[860px] space-y-5">
       <div className="rounded-[18px] border border-line p-5 shadow-card" style={{ background: pastel(couleur, 12) }}>
         <p className="surtitre text-accent">Le sujet</p>
-        <p className="mt-1 font-display text-[21px] leading-snug sm:text-[24px]">{sujet.sujet}</p>
-        <p className="mt-2 text-[13.5px] leading-relaxed text-muted">{sujet.type}</p>
+        <p className="mt-1 font-display text-[21px] leading-snug sm:text-[24px]">{insecables(sujet.sujet)}</p>
+        <p className="mt-2 text-[13.5px] leading-relaxed text-muted">{insecables(sujet.type)}</p>
       </div>
 
       <div className="rounded-[18px] border border-line bg-surface p-5 shadow-card">
@@ -240,7 +241,7 @@ function VueSujet({ diss, sujet, couleur }: { diss: Dissertation; sujet: SujetDi
             </ul>
             <p className="mt-3 rounded-[12px] bg-accent-soft p-3 text-[14.5px] leading-snug">
               <span className="surtitre mb-1 block text-accent">Problématique</span>
-              {sujet.problematique}
+              {insecables(sujet.problematique)}
             </p>
           </div>
 
@@ -290,8 +291,8 @@ function VueSujet({ diss, sujet, couleur }: { diss: Dissertation; sujet: SujetDi
                     className="flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left"
                   >
                     <span className="min-w-0 flex-1">
-                      <span className="block font-display text-[17px] leading-snug">{p.titre}</span>
-                      <span className="block text-[13px] leading-snug text-muted">{p.idee}</span>
+                      <span className="block font-display text-[17px] leading-snug">{insecables(p.titre)}</span>
+                      <span className="block text-[13px] leading-snug text-muted">{insecables(p.idee)}</span>
                     </span>
                     <ChevronDown size={18} className={`shrink-0 text-muted transition-transform duration-200 ${ouverte === i ? "rotate-180" : ""}`} />
                   </button>
@@ -301,12 +302,12 @@ function VueSujet({ diss, sujet, couleur }: { diss: Dissertation; sujet: SujetDi
                         {p.arguments.map((a, k) => (
                           <li key={a.idee} className="rounded-[14px] border border-line p-3">
                             <p className="text-[14.5px] font-semibold leading-snug">
-                              {String.fromCharCode(97 + k)}) {a.idee}
+                              {String.fromCharCode(97 + k)}) {insecables(a.idee)}
                             </p>
                             <p className="mt-1 text-[12.5px] font-semibold text-accent">« {a.poeme} »</p>
-                            <p className="mt-0.5 font-display text-[15px] italic leading-snug">{a.citation}</p>
+                            <p className="mt-0.5 font-display text-[15px] italic leading-snug">{insecables(a.citation)}</p>
                             <Origine citation={a.citation} />
-                            <p className="mt-1 text-[13.5px] leading-relaxed text-muted">{a.analyse}</p>
+                            <p className="mt-1 text-[13.5px] leading-relaxed text-muted">{insecables(a.analyse)}</p>
                           </li>
                         ))}
                       </ol>
@@ -314,7 +315,7 @@ function VueSujet({ diss, sujet, couleur }: { diss: Dissertation; sujet: SujetDi
                   </div>
                 </div>
                 {sujet.transitions[i] && (
-                  <p className="px-4 py-2 text-[13px] italic leading-snug text-muted">Transition : {sujet.transitions[i]}</p>
+                  <p className="px-4 py-2 text-[13px] italic leading-snug text-muted">Transition : {insecables(sujet.transitions[i])}</p>
                 )}
               </div>
             ))}
@@ -322,9 +323,9 @@ function VueSujet({ diss, sujet, couleur }: { diss: Dissertation; sujet: SujetDi
 
           <div className="rounded-[18px] border border-line bg-surface p-5 shadow-card">
             <p className="surtitre text-accent">{sujet.introduction ? "5" : "4"}. Conclusion et ouverture</p>
-            <p className="mt-1.5 text-[14.5px] leading-relaxed">{sujet.conclusion}</p>
+            <p className="mt-1.5 text-[14.5px] leading-relaxed">{insecables(sujet.conclusion)}</p>
             <p className="mt-2 text-[14px] leading-relaxed text-muted">
-              <b className="font-semibold text-ink">Ouverture :</b> {sujet.ouverture}
+              <b className="font-semibold text-ink">Ouverture :</b> {insecables(sujet.ouverture)}
             </p>
           </div>
           </>
@@ -376,7 +377,7 @@ function TexteCopie({ texte, className = "" }: { texte: string; className?: stri
     <div className={`space-y-3 text-[15px] leading-relaxed ${className}`}>
       {texte.split(/\n\s*\n/).map((p, i) => (
         <p key={i} className="whitespace-pre-line">
-          {p}
+          {insecables(p)}
         </p>
       ))}
     </div>
@@ -442,20 +443,20 @@ function Citations({ diss, couleur }: { diss: Dissertation; couleur: string }) {
       ) : (
         diss.axes.map((a) => (
           <section key={a.id} className="mb-5">
-            <h3 className="mb-2 text-[18px]">{a.titre}</h3>
+            <h3 className="mb-2 text-[18px]">{insecables(a.titre)}</h3>
             <div className="space-y-2">
               {diss.citations
                 .filter((c) => c.axe === a.id)
                 .map((c) => (
                   <div key={c.citation} className="rounded-[16px] border border-line bg-surface p-3.5 shadow-card">
-                    <p className="font-display text-[15.5px] italic leading-snug">{c.citation}</p>
+                    <p className="font-display text-[15.5px] italic leading-snug">{insecables(c.citation)}</p>
                     <p className="mt-1.5 text-[12.5px]">
                       <span className="rounded-full px-2 py-0.5 font-semibold" style={{ background: pastel(couleur, 22), color: encre(couleur, 75) }}>
                         {c.poeme}
                       </span>{" "}
-                      <span className="text-muted">· {c.procede}</span>
+                      <span className="text-muted">· {insecables(c.procede)}</span>
                     </p>
-                    <p className="mt-1 text-[13.5px] leading-snug">{c.prouve}</p>
+                    <p className="mt-1 text-[13.5px] leading-snug">{insecables(c.prouve)}</p>
                     <Origine citation={c.citation} />
                   </div>
                 ))}
@@ -513,7 +514,7 @@ function QuizCitations({ diss }: { diss: Dissertation }) {
       </p>
       <div className="rounded-[18px] border border-line bg-surface p-5 shadow-card">
         <p className="surtitre text-accent">De quel poème ?</p>
-        <p className="mt-2 font-display text-[19px] italic leading-snug">{c.citation}</p>
+        <p className="mt-2 font-display text-[19px] italic leading-snug">{insecables(c.citation)}</p>
         <Origine citation={c.citation} />
         <div className="mt-4 grid grid-cols-1 gap-2">
           {options.map((p) => {
@@ -550,7 +551,7 @@ function QuizCitations({ diss }: { diss: Dissertation }) {
         </div>
         {repondu && (
           <div className="mt-4 rounded-[14px] bg-accent-soft p-3.5 text-[14px] leading-snug">
-            <b className="font-semibold">{c.procede}</b> : {c.prouve}
+            <b className="font-semibold">{insecables(c.procede)}</b> : {insecables(c.prouve)}
           </div>
         )}
       </div>

@@ -1,6 +1,7 @@
 import type { ChapitrePublie, Exercice, PointFiche } from "@/lib/types";
 import { ROMAINS, questionsQuiz } from "@/lib/oeuvre";
 import { DISCUSSION_ADULTERE, JOSSERAND_VABRE } from "./bac-pot-bouille";
+import { CARTES_TEXTES_POT_BOUILLE } from "./cartes-textes-bac";
 import { POT_BOUILLE as O } from "./pot-bouille";
 import { ficheTexte } from "./rimbaud-poemes";
 
@@ -215,7 +216,7 @@ const exercices: Exercice[] = [
 
 export const FRANCAIS_POT_BOUILLE: ChapitrePublie = {
   id: "francais-1re-pot-bouille",
-  version: 7,
+  version: 8,
   documents: [
     {
       titre: "Zola, Pot-Bouille",
@@ -232,7 +233,7 @@ export const FRANCAIS_POT_BOUILLE: ChapitrePublie = {
   ],
   matiere: { nom: "Français", couleur: "#d98a8a", emoji: "📚" },
   titre: O.luJusqua < O.chapitres ? `Zola, Pot-Bouille (chap. I à ${ROMAINS[O.luJusqua]})` : "Zola, Pot-Bouille",
-  flashcards: [...cartesImmeuble, ...cartesFamilles, ...cartesPersonnages, ...cartesIntrigue],
+  flashcards: [...cartesImmeuble, ...cartesFamilles, ...cartesPersonnages, ...cartesIntrigue, ...CARTES_TEXTES_POT_BOUILLE],
   fiche: {
     sections: [
       {

@@ -407,12 +407,12 @@ export const DEF_FRANCAIS_RIMBAUD: DefinitionCours[] = [
   d(
     "Intertextualité externe",
     "Le poème réécrit le texte d'un autre auteur (palimpseste).",
-    "Exemples : Villon pour « Le Bal des pendus », Molière pour « Le Châtiment de Tartufe ».",
+    "Exemples : Villon pour « Bal des pendus », Molière pour « Le Châtiment de Tartufe ».",
   ),
   d(
     "Intertextualité interne",
     "Les poèmes de Rimbaud s'éclairent entre eux.",
-    "Exemple : « Rages de Césars » éclaire « Le Châtiment de Tartufe » et « Le Bal des pendus ».",
+    "Exemple : « Rages de Césars » éclaire « Le Châtiment de Tartufe » et « Bal des pendus ».",
   ),
   d("Herméneutique", "Art d'interpréter les textes."),
   d(

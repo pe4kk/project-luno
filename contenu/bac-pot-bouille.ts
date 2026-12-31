@@ -96,7 +96,7 @@ export const JOSSERAND_VABRE: TexteBac = {
             "— J’ai englouti là trois cent mille francs, monsieur. Une spéculation superbe, disait mon architecte. Aujourd’hui, j’ai bien de la peine à retrouver mon argent ; d’autant plus que tous mes enfants sont venus se loger chez moi, avec l’idée de ne pas me payer, et que je ne toucherais jamais un terme, si je ne me présentais moi-même, le quinze…",
           ],
           annotations: [
-            { extrait: "J’ai englouti là trois cent mille francs", cle: true, cat: "figure", titre: "Hyperbole tragique", texte: "« Englouti » : comme s’il avait tout perdu, alors qu’il possède cet immeuble cossu. Il parle d’argent à un caissier qui travaille la nuit pour ses filles : c’est indélicat.", retenir: "le riche qui se plaint" },
+            { extrait: "J’ai englouti là trois cent mille francs", cle: true, cat: "figure", titre: "Hyperbole tragique", texte: "Le passage au discours direct varie le récit et fait entendre sa plainte. « Englouti » : comme s’il avait tout perdu, alors qu’il possède cet immeuble cossu. Il parle d’argent à un caissier qui travaille la nuit pour ses filles : c’est indélicat.", retenir: "le riche qui se plaint" },
             { extrait: "Une spéculation superbe", cat: "narration", titre: "Paroles rapportées", texte: "Il cite son architecte pour passer pour un naïf trompé. Or il a acheté le terrain à bas prix après un incendie : il a profité du malheur des autres." },
             { extrait: "avec l’idée de ne pas me payer", cle: true, cat: "narration", titre: "La mauvaise foi", texte: "Il accuse ses enfants d’être des profiteurs, puis avoue qu’il touche ses loyers. Il décourage aussi les Josserand et prépare l’absence d’héritage (chapitre XI).", retenir: "il attire la pitié" },
           ],
@@ -158,7 +158,7 @@ export const JOSSERAND_VABRE: TexteBac = {
           ],
           annotations: [
             { extrait: "une canne", cat: "description", titre: "Comédie ou présage", texte: "Il la garde « même dans l’appartement » : pour apitoyer sa famille, ou parce que sa fin approche, comme l’annonce la « paralysie »." },
-            { extrait: "il n’avait pas très bien compris", cle: true, cat: "narration", titre: "Litote ironique", texte: "Il n’a rien compris du tout : il se croit plus bête que Vabre, alors que le narrateur montre la bêtise de celui-ci.", retenir: "litote : rien compris" },
+            { extrait: "il n’avait pas très bien compris", cle: true, cat: "narration", titre: "Litote ironique", texte: "Il n’a rien compris du tout, d’où « perplexe » : il se croit plus bête que Vabre, alors que le narrateur montre la bêtise de celui-ci.", retenir: "litote : rien compris" },
             { extrait: "avec assez d’enthousiasme", cle: true, cat: "narration", titre: "Trop peu servile ?", texte: "Il craint de ne pas avoir assez flatté. Il ne voit pas la médiocrité de Vabre, que le narrateur et le lecteur partagent dans son dos.", retenir: "servile jusqu’au bout" },
           ],
         },
@@ -264,7 +264,7 @@ export const DISCUSSION_ADULTERE: TexteBac = {
           ],
           annotations: [
             { extrait: "restait songeur", cat: "description", titre: "Une pose", texte: "L’imparfait de durée et l’air rêveur : il prend de la hauteur, se donne une allure retenue et respectueuse des femmes." },
-            { extrait: "ces auteurs exagèrent", cat: "narration", titre: "Le procès des romanciers", texte: "Il accuse la « mode » des romans d’adultère. C’est ce qu’on reproche à Zola, que la suite va justifier." },
+            { extrait: "ces auteurs exagèrent", cat: "narration", titre: "Le procès des romanciers", texte: "Il accuse la « mode » des romans d’adultère. C’est ce qu’on reproche à Zola, que la suite va justifier. (Remarque en plus de l’analyse du prof.)" },
             { extrait: "très rare parmi les classes bien élevées", cle: true, cat: "figure", titre: "Un préjugé de classe", texte: "Plus on s’élève dans la société, plus on serait vertueux : vieux cliché de la noblesse, repris par la bourgeoisie.", retenir: "riche = vertueux ?" },
             { extrait: "a dans l’âme une fleur", cle: true, cat: "figure", titre: "Une métaphore niaise", texte: "Un romantisme de pacotille, aux mots usés (âme, fleur, idéal). Les points de suspension prolongent la rêverie et cherchent la connivence.", retenir: "romantisme niais" },
             { extrait: "une émotion qui lui voilait le regard", cat: "figure", titre: "Une émotion ridicule", texte: "Émotion décalée, donc comique : le magistrat s’émeut d’un mot, « idéal »." },
