@@ -33,6 +33,7 @@ import { demandeCours, repererDefinitions } from "@/lib/contenu";
 import { joursAvant } from "@/lib/dates";
 import { lienFichier, lienTravail } from "@/lib/liens";
 import { LienPdf } from "@/components/LecteurPdf";
+import { LienFiche } from "@/components/travail/LienFiche";
 import {
   Bouton,
   BoutonIcone,
@@ -953,14 +954,12 @@ function OngletFiche({
               )}
               {sec.poeme && <PoemeReplie poeme={sec.poeme} couleur={foncee} />}
               {sec.imprimable && (
-                <LienPdf
-                  href={lienFichier(sec.imprimable)}
+                <LienFiche
+                  fichier={sec.imprimable}
                   titre={`Fiche à imprimer · ${texteBrut(sec.titre)}`}
-                  className="mb-3 flex min-h-11 items-center gap-2.5 rounded-2xl border border-line px-4 py-2 text-[14px] font-medium transition-colors hover:border-ink/30"
-                >
-                  <Printer size={17} className="shrink-0" style={{ color: foncee }} />
-                  <span className="min-w-0 flex-1">Fiche à imprimer · A4</span>
-                </LienPdf>
+                  className="mb-3 flex min-h-11 w-full items-center gap-2.5 rounded-2xl border border-line px-4 py-2 text-left text-[14px] font-medium transition-colors hover:border-ink/30"
+                  couleur={foncee}
+                />
               )}
               <ul className="flex flex-col pl-1">
                   {sec.points.map((p) => (

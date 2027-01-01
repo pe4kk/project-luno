@@ -4,12 +4,12 @@ import { Fragment, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowLeft, BookOpen, Check, ChevronDown, ChevronRight, Eye, EyeOff, Mic, Printer, RotateCcw } from "lucide-react";
-import { LienPdf } from "@/components/LecteurPdf";
+import { ArrowLeft, BookOpen, Check, ChevronDown, ChevronRight, Eye, EyeOff, Mic, RotateCcw } from "lucide-react";
 import { formule, insecables } from "@/components/Formule";
 import { Bouton, ZoneAction, pluriel } from "@/components/ui";
 import { PROGRAMME_BAC, TEXTES_BAC } from "@/contenu/bac-francais";
 import { OEUVRES } from "@/contenu/oeuvres";
+import { LienFiche } from "@/components/travail/LienFiche";
 import { PoemePrive } from "@/components/travail/PoemePrive";
 import { VueOeuvre } from "@/components/travail/Oeuvre";
 import { DISSERTATIONS } from "@/contenu/dissertations";
@@ -25,7 +25,7 @@ import {
   type PassageBac,
   type TexteBac,
 } from "@/lib/bac";
-import { lienFichier, lienTravail } from "@/lib/liens";
+import { lienTravail } from "@/lib/liens";
 import { annoterPoeme, type Ecart } from "@/lib/poeme-prive";
 import { encre, pastel, useLuno } from "@/lib/store";
 import type { Matiere } from "@/lib/types";
@@ -339,6 +339,14 @@ function VueTexte({ matiere, texte, vue }: { matiere: Matiere; texte: TexteBac; 
           ))}
         </div>
       </div>
+
+      {texte.imprimable && (
+        <LienFiche
+          fichier={texte.imprimable}
+          titre={`${texte.titre}, fiche d’oral`}
+          className="mb-4 flex min-h-12 w-full items-center gap-2.5 rounded-2xl border border-line bg-surface px-4 py-2 text-left text-[14.5px] font-semibold shadow-card transition-colors hover:border-ink/30"
+        />
+      )}
 
       <AnimatePresence mode="wait" initial={false}>
         <motion.div
@@ -748,17 +756,6 @@ function FicheTexte({ texte, matiere }: { texte: TexteBac; matiere: Matiere }) {
           );
         })()}
       </div>
-
-      {texte.imprimable && (
-        <LienPdf
-          href={lienFichier(texte.imprimable)}
-          titre="Fiches à imprimer"
-          className="mt-3 flex min-h-11 items-center gap-2.5 rounded-xl border border-line px-3 py-2 text-[14px] font-medium transition-colors hover:border-ink/30"
-        >
-          <Printer size={17} className="shrink-0 text-accent" />
-          <span className="min-w-0 flex-1">Fiche à imprimer · A4</span>
-        </LienPdf>
-      )}
 
       {texte.essentiel && (
         <div className="mt-4 rounded-2xl border border-line px-4 py-3">

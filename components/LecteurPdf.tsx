@@ -156,9 +156,17 @@ function Vue({ pdf, quitter }: { pdf: PdfOuvert; quitter: () => void }) {
   const partager = async () => {
     try {
       const blob = await (await fetch(pdf.url)).blob();
+      const prive = pdf.url.startsWith("blob:");
       const fichier = new File([blob], `${pdf.titre.replace(/[\\/:*?"<>|]/g, "-")}.pdf`, { type: "application/pdf" });
       if (navigator.canShare?.({ files: [fichier] })) await navigator.share({ files: [fichier], title: pdf.titre });
-      else window.open(pdf.url, "_blank", "noreferrer");
+      else if (prive) {
+        const a = document.createElement("a");
+        a.href = pdf.url;
+        a.download = fichier.name;
+        document.body.append(a);
+        a.click();
+        a.remove();
+      } else window.open(pdf.url, "_blank", "noreferrer");
     } catch {
       /* partage annulé */
     }
@@ -200,7 +208,8 @@ function Vue({ pdf, quitter }: { pdf: PdfOuvert; quitter: () => void }) {
         >
           <Plus size={18} />
         </button>
-        {enApp() ? (
+        {/* Un PDF fabriqué sur l'appareil n'a pas d'adresse à rouvrir : on l'enregistre ou on le partage. */}
+        {enApp() || pdf.url.startsWith("blob:") ? (
           <button
             onClick={partager}
             aria-label="Enregistrer ou partager"

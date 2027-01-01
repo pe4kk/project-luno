@@ -5,9 +5,11 @@
  * doivent être des titres ou des citations d'autres œuvres. Il estime aussi la durée à l'oral.
  * Écrit un PDF par texte dans `public/documents/francais/fiches/`, et les six réunis dans le
  * fichier donné en argument (facultatif). Nouveau texte : l'ajouter à `ORAL`.
+ * Texte protégé (`extraits`) : écrit aussi un gabarit dans `public/documents/francais/gabarits/`, la même
+ * fiche avec un cadre vide à la place du texte ; Luno y met le poème collé par l'élève, sur son appareil.
  */
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -88,18 +90,23 @@ function fiche(f) {
   const total = nIntro + compte.reduce((a, b) => a + b, 0) + nFin;
   const bloc = (l) => l.map(([a, b]) => `<p><b class="ou">${fr(a)}</b> ${riche(b)}</p>`).join("");
 
-  const html = `<header><div class="sur">${fr(f.sur)}</div><h1>${fr(t.titre)}</h1><div class="sous">${fr(f.sous)}</div></header>
+  const mode = '<div class="mode"><b>Mode d’emploi.</b> Sous chaque idée, le premier paragraphe est l’essentiel ; le second, en retrait, l’approfondit pour tenir dix minutes. Les phrases en italique ↳ relient les idées : elles se disent aussi à l’oral.</div>';
+  const cadre = (vide) => vide ? `${mode}<h2 class="haut">Le texte <small>les numéros renvoient aux arguments</small></h2><div style="break-after:page"></div>` : `<h2 class="haut">Le texte${t.extraits ? " <small>mots commentés seulement : le poème entier est sur le polycopié</small>" : " <small>les numéros renvoient aux arguments</small>"}</h2>
+  <div class="texte ${poeme ? "poeme" : "prose"} ${lignes.length > 30 ? "long" : poeme && lignes.length < 20 && !t.extraits ? "court" : ""} ${t.extraits ? "extraits" : ""}">${leTexte}</div>
+  ${mode}`;
+  const page = (vide) => `<header><div class="sur">${fr(f.sur)}</div><h1>${fr(t.titre)}</h1><div class="sous">${fr(f.sous)}</div></header>
   <div class="boite"><div><span class="t">Problématique</span>${fr(t.problematique.replace(/ \(Autre.*$/, ""))}</div></div>
   <h2 class="haut">Le fil de l'explication</h2>
   <div class="fil c${f.mouvements.length}">${f.plan.map(([ou, titre], k) => `<div><div class="fm"><b>${ROMAINS[k]}.</b> ${fr(titre.replace(/^./, (c) => c.toUpperCase()))} <span>${fr(ou)}</span></div><ol start="${fil.find((x) => x.k === k).n}">${fil.filter((x) => x.k === k).map((x) => `<li value="${x.n}">${fr(x.titre)}</li>`).join("")}</ol></div>`).join("")}</div>
-  <h2 class="haut">Le texte${t.extraits ? " <small>mots commentés seulement : le poème entier est sur le polycopié</small>" : " <small>les numéros renvoient aux arguments</small>"}</h2>
-  <div class="texte ${poeme ? "poeme" : "prose"} ${lignes.length > 30 ? "long" : poeme && lignes.length < 20 && !t.extraits ? "court" : ""} ${t.extraits ? "extraits" : ""}">${leTexte}</div>
-  <div class="mode"><b>Mode d’emploi.</b> Sous chaque idée, le premier paragraphe est l’essentiel ; le second, en retrait, l’approfondit pour tenir dix minutes. Les phrases en italique ↳ relient les idées : elles se disent aussi à l’oral.</div>
+  ${cadre(vide)}
   <section><h2 class="mvt"><span>Introduction</span><span class="t">${minutes(nIntro)}</span></h2><div class="arg plein">${bloc(f.intro)}<p><b class="ou">Puis</b> lire le texte, poser la problématique, annoncer le plan.</p></div>
   <div class="voix"><b>Lire à voix haute.</b> ${fr(t.lecture.replace(/^Lecture expressive : /, "").replace(/^./, (c) => c.toUpperCase()))}</div></section>
   ${corps}
   <section class="fin"><h2 class="mvt"><span>Conclusion</span><span class="t">${minutes(nFin)}</span></h2><div class="arg plein">${bloc(f.conclusion)}</div></section>`;
-  return { html: html.replaceAll("'", "’"), pied: fr(f.pied), titre: t.titre, sortie: path.join(racine, "public", t.imprimable), info: `${total} mots, ${(total / MOTS_PAR_MINUTE).toFixed(1)} min`, inconnues };
+  // Ce que Luno doit surligner dans le poème collé : les mots cités et le numéro de leur argument, rien d'autre.
+  const marques = t.mouvements.map((m, k) => m.passages.map((p) => lignes.filter((x) => x.k === k && x.p === p).flatMap((x) => x.marques.map((q) => ({ extrait: x.l.slice(q.d, q.fin), n: q.num })))));
+  const html = page(false);
+  return { html: html.replaceAll("'", "’"), gabarit: t.extraits ? { html: page(true).replaceAll("'", "’"), marques } : null, pied: fr(f.pied), titre: t.titre, sortie: path.join(racine, "public", t.imprimable), info: `${total} mots, ${(total / MOTS_PAR_MINUTE).toFixed(1)} min`, inconnues };
 }
 
 const police = (f, nom, style) =>
@@ -119,10 +126,11 @@ try {
   // Playwright est installé globalement dans les sessions cloud, pas dans le dépôt.
   ({ chromium } = require(path.join(execFileSync("npm", ["root", "-g"]).toString().trim(), "playwright")));
 }
+mkdirSync(path.join(racine, "public/documents/francais/gabarits"), { recursive: true });
 const nav = await chromium.launch();
 const faites = ORAL.map(fiche);
 await Promise.all(
-  faites.map(async ({ html, pied, titre, sortie }) => {
+  [...faites, ...faites.filter((x) => x.gabarit).map((x) => ({ ...x, html: x.gabarit.html, sortie: path.join(racine, "public/documents/francais/gabarits", path.basename(x.sortie)) }))].map(async ({ html, pied, titre, sortie }) => {
     const p = await nav.newPage();
     await p.setContent(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>${titre}</title><style>${css}</style></head><body class="long">${html}</body></html>`);
     await p.evaluate(() => document.fonts.ready);
@@ -133,5 +141,14 @@ await Promise.all(
   }),
 );
 await nav.close();
+for (const x of faites.filter((y) => y.gabarit)) {
+  // Le cadre du poème, en points : de sous le titre « Le texte » au pied de la première page.
+  const pdf = path.join(racine, "public/documents/francais/gabarits", path.basename(x.sortie));
+  const bbox = execFileSync("pdftotext", ["-bbox", "-l", "1", pdf, "-"]).toString();
+  const titre = bbox.match(/yMax="([\d.]+)">renvoient/);
+  const [, l, h] = bbox.match(/<page width="([\d.]+)" height="([\d.]+)"/).map(Number);
+  const cm = 72 / 2.54;
+  writeFileSync(pdf.replace(/pdf$/, "json"), JSON.stringify({ cadre: { x: 1.6 * cm, haut: Number(titre[1]) + 10, l: l - 3.2 * cm, bas: h - 1.6 * cm }, marques: x.gabarit.marques }));
+}
 for (const { sortie, info, inconnues } of faites) console.log(path.basename(sortie), execFileSync("pdfinfo", [sortie]).toString().match(/Pages:\s+(\d+)/)[1], "pages,", info, "\n   pas dans le texte :", inconnues.join(" | "));
 if (process.argv[2]) execFileSync("pdfunite", [...faites.map((x) => x.sortie), process.argv[2]]);
