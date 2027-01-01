@@ -1,5 +1,5 @@
 /* Fiches d'oral des textes du bac (plusieurs pages A4, à la suite de style.css). */
-@page { size: A4; margin: 12mm 16mm 15mm; }
+@page { size: A4; margin: 11mm 16mm 14mm; }
 .long { font-size: 13.6px; line-height: 1.5; }
 .long h1 { font-size: 34px; }
 .long .sous { margin-bottom: 8px; }
@@ -10,7 +10,7 @@
 .fil.c3 { grid-template-columns: repeat(3, 1fr); gap: 8px 18px; }
 .fil .fm { font-weight: 500; border-top: 1.6px solid #9c4630; padding-top: 5px; margin-bottom: 4px; }
 .fil .fm b { color: #9c4630; }
-.fil .fm span { color: #75696a; font-weight: 400; white-space: nowrap; }
+.fil .fm span { color: #75696a; font-weight: 400; }
 .fil ol { padding-left: 21px; }
 .fil li { margin-top: 2px; }
 .fil li::marker { color: #b5573d; font-weight: 600; }
@@ -30,9 +30,7 @@
 .mv .nom { font: 600 12px/1.2 "Outfit"; color: #9c4630; break-after: avoid; }
 .texte mark { font-weight: 500; }
 .texte sup { font: 600 9.5px/1 "Outfit"; color: #9c4630; margin-left: 1px; }
-.page { break-after: page; }
 .long .mvt { display: flex; justify-content: space-between; align-items: baseline; gap: 20px; font-size: 19px; border-top: 1.8px solid #9c4630; padding-top: 7px; margin: 16px 0 7px; break-after: avoid; }
-.long section:first-of-type .mvt { margin-top: 0; }
 .mvt .t { font: 500 13px "Outfit"; color: #6f4a3a; white-space: nowrap; }
 .arg { break-inside: avoid; padding-left: 26px; }
 .arg.plein { padding-left: 0; }
@@ -49,12 +47,9 @@
 .transition b { color: #9c4630; margin-right: 4px; }
 .voix { margin-top: 8px; border-left: 3px solid #e0c3b9; padding-left: 10px; break-inside: avoid; font-size: 12.8px; line-height: 1.42; }
 .fin { break-inside: avoid; }
-/* Sonnet : la place de la première page sert à lire (et à annoter) plus grand. */
+/* Sonnet : la place de la première page sert à lire plus grand. */
 .long .texte.court { font-size: 16.4px; line-height: 1.78; }
 .texte.court i { line-height: 29px; }
-.toi { break-inside: avoid; margin-top: 14px; }
-.toi div { border-bottom: 1px dotted #c9a79b; height: 31px; display: flex; align-items: flex-end; padding-bottom: 4px; }
-.toi .n { margin: 0; }
 .suite2 { border-left: 2px solid #e8d5cd; padding-left: 11px; margin-top: 4px; font-size: 12.9px; line-height: 1.46; color: #453d3f; }
 .cit2 { font-weight: 600; }
 .mode { margin-top: 12px; font-size: 12px; line-height: 1.42; color: #6f4a3a; break-inside: avoid; }
@@ -62,3 +57,6 @@
 .texte.poeme p:not(.debut) { break-before: avoid; }
 .long .texte.long p { padding-left: 36px; text-indent: -12px; }
 .texte.long i { text-indent: 0; }
+/* Un argument peut passer d'une page à l'autre entre l'essentiel et l'approfondissement, pas au milieu. */
+.arg { break-inside: auto; }
+.arg p { break-inside: avoid; }

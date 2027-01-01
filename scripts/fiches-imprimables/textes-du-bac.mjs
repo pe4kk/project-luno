@@ -94,12 +94,11 @@ function fiche(f) {
   <div class="fil c${f.mouvements.length}">${f.plan.map(([ou, titre], k) => `<div><div class="fm"><b>${ROMAINS[k]}.</b> ${fr(titre.replace(/^./, (c) => c.toUpperCase()))} <span>${fr(ou)}</span></div><ol start="${fil.find((x) => x.k === k).n}">${fil.filter((x) => x.k === k).map((x) => `<li value="${x.n}">${fr(x.titre)}</li>`).join("")}</ol></div>`).join("")}</div>
   <h2 class="haut">Le texte${t.extraits ? " <small>mots commentés seulement : garde ton polycopié à côté</small>" : " <small>les numéros renvoient aux arguments</small>"}</h2>
   <div class="texte ${poeme ? "poeme" : "prose"} ${lignes.length > 30 ? "long" : poeme && lignes.length < 20 && !t.extraits ? "court" : ""} ${t.extraits ? "extraits" : ""}">${leTexte}</div>
-  <div class="mode"><b>Mode d’emploi.</b> Sous chaque idée, le premier paragraphe est l’essentiel ; le second, en retrait, l’approfondit pour tenir dix minutes. Les phrases en italique ↳ relient les idées : ne les saute pas.</div><div class="page"></div>
+  <div class="mode"><b>Mode d’emploi.</b> Sous chaque idée, le premier paragraphe est l’essentiel ; le second, en retrait, l’approfondit pour tenir dix minutes. Les phrases en italique ↳ relient les idées : ne les saute pas.</div>
   <section><h2 class="mvt"><span>Introduction</span><span class="t">${minutes(nIntro)}</span></h2><div class="arg plein">${bloc(f.intro)}<p><b class="ou">Puis</b> lire le texte, poser la problématique, annoncer le plan.</p></div>
   <div class="voix"><b>Lire à voix haute.</b> ${fr(t.lecture.replace(/^Lecture expressive : /, "").replace(/^./, (c) => c.toUpperCase()))}</div></section>
   ${corps}
-  <section class="fin"><h2 class="mvt"><span>Conclusion</span><span class="t">${minutes(nFin)}</span></h2><div class="arg plein">${bloc(f.conclusion)}</div></section>
-  <section class="toi"><h2 class="haut">À toi <small>feuille cachée : redis chaque argument en une phrase, avec tes mots et une citation</small></h2>${fil.map((x) => `<div><span class="n">${x.n}</span></div>`).join("")}</section>`;
+  <section class="fin"><h2 class="mvt"><span>Conclusion</span><span class="t">${minutes(nFin)}</span></h2><div class="arg plein">${bloc(f.conclusion)}</div></section>`;
   return { html: html.replaceAll("'", "’"), pied: fr(f.pied), titre: t.titre, sortie: path.join(racine, "public", t.imprimable), info: `${total} mots, ${(total / MOTS_PAR_MINUTE).toFixed(1)} min`, inconnues };
 }
 

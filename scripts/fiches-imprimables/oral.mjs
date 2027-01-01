@@ -128,7 +128,7 @@ export const ORAL = [
       ["L'auteur", "Zola, chef de file du naturalisme, raconte dans les vingt romans des Rougon-Macquart une famille sous le Second Empire. Ses personnages sont déterminés par leur hérédité, leur milieu et leur tempérament."],
       ["Le passage", "Pot-Bouille est une satire de la bourgeoisie, à travers un immeuble de la rue de Choiseul. Au chapitre V, pendant une réception chez les Duveyrier, M. Josserand est envoyé par sa femme auprès du propriétaire, M. Vabre, ==pour favoriser le mariage de Berthe avec Auguste Vabre==."],
     ],
-    plan: [["l. ___ à ___", "jusqu'à « le quinze… » : un riche obsédé par l'argent, un petit-bourgeois servile"], ["l. ___ à ___", "de « Heureusement » à la fin : deux hommes ridicules, un monde sans poésie"]],
+    plan: [["du début à « le quinze… »", "un riche obsédé par l'argent, un petit-bourgeois servile"], ["de « Heureusement » à la fin", "deux hommes ridicules, un monde sans poésie"]],
     mouvements: [
       [
         ["Josserand est coincé entre deux peurs", "Il est « désireux de satisfaire sa femme » : en réalité, il désire ce qu'elle désire. De l'autre côté, il « n'osait le réveiller » : Vabre est son propriétaire, et bien plus riche que lui. Ce __dilemme comique__ montre sa servilité, et « pour se montrer aimable » avoue que son amabilité est un rôle.", "Le cadre accentue sa gêne : on est « Dans le petit salon », à l'écart, loin des invités importants. Il est « très embarrassé », et l'__hyperbole__ rend cet embarras ridicule : un père de famille a peur de réveiller un vieil homme.", "Mais qui est donc cet homme si impressionnant ? Un vieillard qui dort."],
@@ -156,7 +156,7 @@ export const ORAL = [
       ["L'auteur", "Zola, chef de file du naturalisme, raconte dans les vingt romans des Rougon-Macquart une famille sous le Second Empire. Il veut montrer la société telle qu'elle est, ce que la critique conservatrice lui reproche."],
       ["Le passage", "Pot-Bouille est une satire de la bourgeoisie, à travers un immeuble de la rue de Choiseul. Au chapitre V, chez les Duveyrier, les hommes parlent des romans d'adultère. ==Tous condamnent l'adultère ; tous en sont victimes, coupables ou complices.=="],
     ],
-    plan: [["l. ___ à ___", "jusqu'à « la vertu dans la santé » : les convives passés en revue"], ["l. ___ à ___", "de « Cependant » à « moralise le mariage » : Duveyrier, le faux idéaliste"], ["l. ___ à ___", "de « Au même instant » à la fin : la révélation de Trublot"]],
+    plan: [["du début à « la vertu dans la santé »", "les convives passés en revue"], ["de « Cependant » à « moralise le mariage »", "Duveyrier, le faux idéaliste"], ["de « Au même instant » à la fin", "la révélation de Trublot"]],
     mouvements: [
       [
         ["Un roman qui parle du roman", "« Avez-vous lu ce nouveau roman ? » : d'emblée, la question porte sur la littérature et son rôle. La Revue des deux mondes, qui traîne sur la table, crée un __effet de réel__. C'est aussi un __règlement de comptes__ : cette revue éreintait Zola.", "On lit cette revue chez les bourgeois, comme un objet du décor : « traînant sur une table », elle fait partie des meubles. Le mot « nouveau » annonce que l'on va parler de la littérature moderne, donc de celle de Zola.", "La réaction de Léon est alors à comprendre à deux niveaux."],
