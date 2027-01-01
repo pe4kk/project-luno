@@ -44,7 +44,7 @@ const calcul = (titre, lignes) => `<div class="calcul"><h3>${titre}</h3>${lignes
 
 const recto = `
 <div class="tete"><div><div class="sur">Enseignement scientifique · DST n°2 · jeudi 7 janvier 2027</div><h1>Le rayonnement solaire</h1></div>
-<div class="consigne"><b>45 min, calculatrice autorisée.</b><br>Numérote chaque réponse : E1_Q1, E2_Q3…</div></div>
+<div class="consigne"><b>45 min, calculatrice autorisée.</b><br>Numéroter chaque réponse : E1_Q1, E2_Q3…</div></div>
 ${ex("1", "Les mots du texte à trous", "3 points · 5 min", `
 <div class="mots">
 <dl><dt>Fusion nucléaire</dt><dd>des noyaux légers forment un noyau plus lourd, en libérant de l'énergie.</dd>
@@ -80,14 +80,14 @@ ${calcul("Le calcul à savoir refaire : masse perdue en 1 s", [
   ["Phrase", "Le Soleil perd environ 4 milliards de kg, soit 4 millions de tonnes, chaque seconde."],
 ])}
 </div></div>
-${calcul("Variante : on te donne les masses des noyaux", [
+${calcul("Variante : les masses des noyaux sont données", [
   ["Données", "m(H) = 1,6726 × 10⁻²⁷ kg ; m(He) = 6,6447 × 10⁻²⁷ kg ; m(positon) = 0,0009 × 10⁻²⁷ kg"],
   ["Masse", "m(perdue) = m(avant) − m(après) = 4 × m(H) − [m(He) + 2 × m(positon)]"],
   ["A.N.", "m(perdue) = (6,6904 − 6,6465) × 10⁻²⁷ = <b>4,39 × 10⁻²⁹ kg</b>"],
   ["Énergie", "E = m × c² = 4,39 × 10⁻²⁹ × (3,00 × 10⁸)² = <b>3,95 × 10⁻¹² J</b> pour un seul noyau d'hélium formé."],
 ])}
 <div class="piege"><b>Pièges.</b> Oublier le carré de c. Prendre la masse du Soleil pour m. Dire que le Soleil « brûle » : ce n'est pas une combustion.</div>`)}
-${m(`<section class="ex copie"><header><h2>Sur ta copie, à chaque calcul</h2><span class="pts">la rédaction est notée</span></header>
+${m(`<section class="ex copie"><header><h2>Sur la copie, à chaque calcul</h2><span class="pts">la rédaction est notée</span></header>
 <ol><li><b>La loi</b>, avec son nom</li><li><b>La formule</b> et l'unité de chaque lettre</li><li><b>La grandeur cherchée</b>, isolée</li><li><b>L'A.N.</b>, écrite en entier</li><li><b>Le résultat</b> avec son unité</li><li><b>Une phrase</b> qui répond</li></ol>
 <div class="verif"><b>Avant de rendre :</b><span>réponses numérotées</span><span>« justifie » traité</span><span>T en kelvins</span><span>c au carré</span><span>schéma légendé</span></div></section>`)}`;
 
@@ -111,7 +111,7 @@ ${ex("4", "La répartition inégale de l'énergie solaire", "6 points · 12 min"
 <table><tr><th>i</th><td>0°</td><td>30°</td><td>60°</td><td>80°</td></tr><tr><th>énergie interceptée</th><td>100 %</td><td>86,6 %</td><td>50,0 %</td><td>17,4 %</td></tr></table></div>
 <div><h3>Les saisons</h3><div class="schema">@@SAISONS@@</div>
 <p>L'axe de la Terre est <b>incliné et garde la même direction</b>. En juin, le nord penche vers le Soleil : i plus petit et jours plus longs, donc plus d'énergie reçue.</p></div></div>
-<div class="piege"><b>Pièges.</b> Les saisons ne viennent pas de la distance au Soleil. Et tes documents se contredisent sur i : mesure-le depuis la normale, pas depuis le sol.</div>`)}
+<div class="piege"><b>Pièges.</b> Les saisons ne viennent pas de la distance au Soleil. Et les documents du cours se contredisent sur i : le mesurer depuis la normale, pas depuis le sol.</div>`)}
 ${ex("5", "Proxima Centauri", "bonus 2 points · 5 min", `
 <div class="deux-ex"><div><div class="formule"><div class="f">λ_max = {{b // T}}</div><div><b>Loi de Wien</b><br>λ_max en m, T en K<br>b = 2,898 × 10⁻³ m·K</div></div>
 <p>Plus une étoile est chaude, plus λ_max est petite : rouge = froide, bleue = chaude.</p>
@@ -156,7 +156,7 @@ table { width: 100%; border-collapse: collapse; margin-top: 6px; } td, th { bord
 .milieu { margin-top: 10px; } .milieu .schema { margin: 0 auto 4px; width: 90%; } .large:not(.milieu) .schema svg { width: 92% !important; }
 .copie { background: #f8f0ee; border-radius: 12px; padding: 10px 14px 11px; }
 ol { padding-left: 17px; display: grid; grid-template-columns: repeat(3, auto); gap: 3px 26px; } ol li { padding-left: 2px; }
-.verif { margin-top: 9px; display: flex; gap: 14px; } .verif b { white-space: nowrap; } .verif span { padding-left: 16px; position: relative; white-space: nowrap; } .verif span::before { content: ""; position: absolute; left: 0; top: 3px; width: 10px; height: 10px; border: 1.3px solid #2a2a2d; border-radius: 3px; }
+.verif { margin-top: 9px; display: flex; gap: 14px; } .verif b { white-space: nowrap; } .verif span { padding-left: 11px; position: relative; white-space: nowrap; } .verif span::before { content: ""; position: absolute; left: 0; top: 6px; width: 5px; height: 5px; background: #b5573d; border-radius: 50%; }
 `;
 const police = (f, nom, style) =>
   `@font-face{font-family:"${nom}";font-weight:100 900;font-style:${style};src:url(data:font/woff2;base64,${readFileSync(path.join(racine, "node_modules/@fontsource-variable", f)).toString("base64")})}`;

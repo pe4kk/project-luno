@@ -745,7 +745,7 @@ fiches de révision ; le slider règle la longueur de la fiche.
     M = σ × T⁴, λ_max = b / T, P = 3,85 × 10²⁶ W, 4,28 × 10⁹ kg/s. Ses documents ont des coquilles (angle d'incidence « avec la
     surface », latitude inversée dans le groupe 1…), listées en tête du fichier. **Fiche de révision d'un DST** (demandée :
     un recto verso A4 calé sur le programme) : une rubrique par exercice avec ses points, le calcul rédigé ligne par ligne,
-    « Sur ta copie » ; générateur `scripts/fiches-imprimables/rayonnement-solaire.mjs` (schémas de Luno dessinés par
+    « Sur la copie » (fiches imprimables impersonnelles : ni « tu » ni « ta / ton », et pas de partie « À toi » à remplir, demandé le 2027-01-01) ; générateur `scripts/fiches-imprimables/rayonnement-solaire.mjs` (schémas de Luno dessinés par
     `schema-svg.mjs`), à réutiliser pour les prochains DST de sciences. Passée à la critique de design (demandé).
   - **Exos types** (2026-11-16, maquettes A + B choisies,
     https://claude.ai/artifact/2iBmZhc3EGYuLyv3Ex4HAg) : onglet « Exos types » (« Exos » sous
