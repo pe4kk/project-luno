@@ -234,6 +234,7 @@ const FACTEURS: Record<string, [string, number]> = {
   cm: ["longueur", 0.01],
   mm: ["longueur", 1e-3],
   km: ["longueur", 1000],
+  nm: ["longueur", 1e-9],
   kg: ["masse", 1],
   g: ["masse", 1e-3],
   L: ["volume", 1],

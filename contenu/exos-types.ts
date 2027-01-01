@@ -1,4 +1,5 @@
 import type { ExosTypes, Schema } from "@/lib/types";
+import { EXOS_RAYONNEMENT } from "./es-rayonnement-solaire";
 
 /**
  * Onglet « Exos types » des chapitres scientifiques (demandé le 2026-11-15, maquettes A + B
@@ -36,6 +37,8 @@ const PALET: Schema = {
 };
 
 export const EXOS_TYPES: Record<string, ExosTypes> = {
+  // Enseignement scientifique : DST blanc du 07/01/2027, dans le fichier du chapitre.
+  "es-1re-rayonnement-solaire": EXOS_RAYONNEMENT,
   // ———————————————————————— Chap. 9 · Décrire un mouvement ————————————————————————
   "pc-1re-chap9-mouvement": {
     types: [

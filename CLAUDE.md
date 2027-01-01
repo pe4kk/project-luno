@@ -739,6 +739,14 @@ fiches de révision ; le slider règle la longueur de la fiche.
     essentielles » (priorité 2) ; une étape plus longue que le temps visé par jour prend sa version courte ; un sujet
     complet qui ferait déborder la veille va l'avant-veille. Pot-Bouille : « Depuis le chap. … : X quitte l'immeuble »
     sous le curseur. À faire : le mois au-delà de deux semaines.
+  - **Enseignement scientifique, chap. 4 « Le rayonnement solaire »** (2027-01-01, 7 PDF de M. Afzali + son annonce du DST
+    n°2 du jeu. 7/1, 45 min) : `contenu/es-rayonnement-solaire.ts` (Déf mot pour mot, 26 cartes, fiche, 21 exercices,
+    3 problèmes, 4 calculs, et dans Exos types un DST blanc : un exo par exercice annoncé, même barème). Notations du prof :
+    M = σ × T⁴, λ_max = b / T, P = 3,85 × 10²⁶ W, 4,28 × 10⁹ kg/s. Ses documents ont des coquilles (angle d'incidence « avec la
+    surface », latitude inversée dans le groupe 1…), listées en tête du fichier. **Fiche de révision d'un DST** (demandée :
+    un recto verso A4 calé sur le programme) : une rubrique par exercice avec ses points, le calcul rédigé ligne par ligne,
+    « Sur ta copie » ; générateur `scripts/fiches-imprimables/rayonnement-solaire.mjs` (schémas de Luno dessinés par
+    `schema-svg.mjs`), à réutiliser pour les prochains DST de sciences. Passée à la critique de design (demandé).
   - **Exos types** (2026-11-16, maquettes A + B choisies,
     https://claude.ai/artifact/2iBmZhc3EGYuLyv3Ex4HAg) : onglet « Exos types » (« Exos » sous
     420 px) des chapitres scientifiques qui en ont (`components/travail/ExosTypes.tsx`,
