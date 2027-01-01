@@ -111,4 +111,16 @@ export const EVENEMENTS: EvenementPublie[] = [
       "Chap. 4 : couples oxydant/réducteur, demi-équations, équation d'oxydoréduction. Chap. 3 : tableau d'avancement, réactif limitant, avancement maximal, bilan de matière. Entraîne-toi sur les exos types des deux chapitres.",
     chapitres: ["pc-1re-chap4-oxydoreduction", "pc-1re-chap3-avancement"],
   },
+  {
+    id: "es-dst-rayonnement-2027-01-07",
+    version: 1,
+    matiere: { nom: "Enseignement scientifique", couleur: "#7d9a84", emoji: "🔬" },
+    titre: "DST n°2 : le rayonnement solaire (M. Afzali)",
+    date: "2027-01-07",
+    dureeMin: 45,
+    notes:
+      "Partie de M. Afzali : 45 min, calculatrice autorisée. 1. Texte à trous (3 pts). 2. La machine Soleil : fusion, E = m × c², masse perdue (7 pts). 3. Loi de Stefan-Boltzmann (4 pts). 4. Répartition de l'énergie solaire, avec schéma (6 pts). 5. Bonus Proxima Centauri (2 pts). Justifier, rédiger étape par étape (formule avec unités, puis A.N.) et numéroter chaque réponse : E1_Q1, E1_Q2… DST blanc dans l'onglet Exos types du chapitre.",
+    chapitres: ["es-1re-rayonnement-solaire"],
+    calendrier: true,
+  },
 ];
