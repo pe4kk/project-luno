@@ -959,7 +959,7 @@ function OngletFiche({
                   className="mb-3 flex min-h-11 items-center gap-2.5 rounded-2xl border border-line px-4 py-2 text-[14px] font-medium transition-colors hover:border-ink/30"
                 >
                   <Printer size={17} className="shrink-0" style={{ color: foncee }} />
-                  <span className="min-w-0 flex-1">Fiche à imprimer · une page A4</span>
+                  <span className="min-w-0 flex-1">Fiche à imprimer · A4</span>
                 </LienPdf>
               )}
               <ul className="flex flex-col pl-1">

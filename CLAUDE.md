@@ -357,6 +357,13 @@ fiches de révision ; le slider règle la longueur de la fiche.
     `lib/poeme-prive.ts` remet en forme le texte collé (versets, strophes, d'après `miseEnForme` du `TexteBac`) et y pose toutes
     les remarques (« comme avant »), aussi dans Je récite. Recherche par lettres seules (œ = oe), puis à un cinquième des lettres près
     (autre édition, faute) : les écarts avec la version du prof sont listés ; un passage introuvable va en fin de partie, après […].
+    **Fiches d'oral de 10 minutes** (2027-01-01, demandé ; interrogation orale notée sur un des 6 textes en janvier, pas la
+    1re semaine) : `fiches/<texte>.pdf` des 6 textes de l'oral font maintenant 4 pages, faites par
+    `node scripts/fiches-imprimables/textes-du-bac.mjs` (explication dans `oral.mjs`, style `style-long.css`). Consigne du prof,
+    valable pour toute fiche d'oral : **relier les arguments, « surtout pas juxtaposer des remarques »**, hiérarchiser
+    visuellement, redire avec ses mots, 10 minutes. Forme : fil de l'explication et texte en page 1 ; puis par idée un titre,
+    l'essentiel, l'approfondissement en retrait, une phrase de liaison ↳ ; transitions, conclusion, lignes « À toi ». Le script vérifie
+    chaque citation dans le texte et la durée (120 mots/min). Les PDF réunis (Rimbaud, Pot-Bouille) gardent les versions d'une page.
     Écarté : onglet Déf pour Pot-Bouille (le prof n'a pas donné de définitions) ; « césure déplacée » (mots du prof).
   - **Histoire-Géo H1, Révolution et Empire** (2026-11-26, 17 photos du cahier) :
     `contenu/histoire-revolution-empire.ts` : chapitre `hg-1re-revolution-empire` (11 déf., 24 dates,

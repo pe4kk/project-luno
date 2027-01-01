@@ -2,7 +2,8 @@
  * Fiches imprimables de Pot-Bouille : `node scripts/fiches-imprimables/pot-bouille.mjs`.
  * Le texte de Zola vient de `contenu/bac-pot-bouille.ts` (une seule source) ; les remarques
  * courtes sont ici : [citation, procédé bref, effet et sens, en plus du cours ?].
- * Écrit un PDF par fiche et le PDF complet dans `public/documents/francais/`.
+ * Écrit la fiche de l'œuvre et le PDF complet dans `public/documents/francais/`. Les fiches longues
+ * des deux textes (`fiches/…`) sont faites par `textes-du-bac.mjs`, pas ici.
  */
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
@@ -207,8 +208,6 @@ const css =
 
 const sorties = [
   ["fiches/zola-pot-bouille.pdf", [oeuvre1, oeuvre2]],
-  ["fiches/josserand-et-vabre.pdf", [josserand]],
-  ["fiches/discussion-sur-l-adultere.pdf", [adultere]],
   ["fiches-imprimables-pot-bouille.pdf", [oeuvre1, oeuvre2, josserand, adultere]],
 ];
 const require = createRequire(import.meta.url);
