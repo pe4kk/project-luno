@@ -397,6 +397,7 @@ export const A_LA_MUSIQUE: TexteBac = {
 export const FEMME_NOIRE: TexteBac = {
   id: "senghor-femme-noire",
   imprimable: "documents/francais/fiches/femme-noire.pdf",
+  gabarit: "documents/francais/gabarits/femme-noire",
   genre: "poesie",
   titre: "Femme noire",
   auteur: "Léopold Sédar Senghor",

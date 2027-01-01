@@ -124,6 +124,8 @@ export type TexteBac = {
   miseEnForme?: { debuts: string[]; strophe: RegExp };
   /** Fiche à imprimer (PDF dans `public/`) qui contient ce texte, montrée en haut de la fiche. */
   imprimable?: string;
+  /** Texte protégé : la même fiche avec un cadre vide (`.pdf`) et ce qu'il faut y surligner (`.json`), voir `lib/fiche-privee.ts`. */
+  gabarit?: string;
   /** Fiche faite d'après les notes de cours, en attente de l'analyse écrite du prof. */
   provisoire?: string;
   introduction: string[];
