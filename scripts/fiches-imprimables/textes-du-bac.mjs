@@ -92,9 +92,9 @@ function fiche(f) {
   <div class="boite"><div><span class="t">Problématique</span>${fr(t.problematique.replace(/ \(Autre.*$/, ""))}</div></div>
   <h2 class="haut">Le fil de l'explication</h2>
   <div class="fil c${f.mouvements.length}">${f.plan.map(([ou, titre], k) => `<div><div class="fm"><b>${ROMAINS[k]}.</b> ${fr(titre.replace(/^./, (c) => c.toUpperCase()))} <span>${fr(ou)}</span></div><ol start="${fil.find((x) => x.k === k).n}">${fil.filter((x) => x.k === k).map((x) => `<li value="${x.n}">${fr(x.titre)}</li>`).join("")}</ol></div>`).join("")}</div>
-  <h2 class="haut">Le texte${t.extraits ? " <small>mots commentés seulement : garde ton polycopié à côté</small>" : " <small>les numéros renvoient aux arguments</small>"}</h2>
+  <h2 class="haut">Le texte${t.extraits ? " <small>mots commentés seulement : le poème entier est sur le polycopié</small>" : " <small>les numéros renvoient aux arguments</small>"}</h2>
   <div class="texte ${poeme ? "poeme" : "prose"} ${lignes.length > 30 ? "long" : poeme && lignes.length < 20 && !t.extraits ? "court" : ""} ${t.extraits ? "extraits" : ""}">${leTexte}</div>
-  <div class="mode"><b>Mode d’emploi.</b> Sous chaque idée, le premier paragraphe est l’essentiel ; le second, en retrait, l’approfondit pour tenir dix minutes. Les phrases en italique ↳ relient les idées : ne les saute pas.</div>
+  <div class="mode"><b>Mode d’emploi.</b> Sous chaque idée, le premier paragraphe est l’essentiel ; le second, en retrait, l’approfondit pour tenir dix minutes. Les phrases en italique ↳ relient les idées : elles se disent aussi à l’oral.</div>
   <section><h2 class="mvt"><span>Introduction</span><span class="t">${minutes(nIntro)}</span></h2><div class="arg plein">${bloc(f.intro)}<p><b class="ou">Puis</b> lire le texte, poser la problématique, annoncer le plan.</p></div>
   <div class="voix"><b>Lire à voix haute.</b> ${fr(t.lecture.replace(/^Lecture expressive : /, "").replace(/^./, (c) => c.toUpperCase()))}</div></section>
   ${corps}

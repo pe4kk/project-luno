@@ -363,7 +363,8 @@ fiches de révision ; le slider règle la longueur de la fiche.
     valable pour toute fiche d'oral : **relier les arguments, « surtout pas juxtaposer des remarques »**, hiérarchiser
     visuellement, redire avec ses mots, 10 minutes. Forme : fil de l'explication et texte en page 1 ; puis par idée un titre,
     l'essentiel, l'approfondissement en retrait, une phrase de liaison ↳ ; transitions, conclusion. **Jamais de partie « À toi » ni de lignes à remplir** (2027-01-01 : il ne
-    révise pas sur la feuille et ne les imprimera peut-être pas) : une fiche se lit aussi à l'écran. Le script vérifie
+    révise pas sur la feuille et ne les imprimera peut-être pas) : une fiche se lit aussi à l'écran.
+    **Fiches à l'impersonnel** (même jour) : « sur la copie », jamais « sur ta copie » ; ni tutoiement, ni « nous ». Le script vérifie
     chaque citation dans le texte et la durée (120 mots/min). Les PDF réunis (Rimbaud, Pot-Bouille) gardent les versions d'une page.
     Écarté : onglet Déf pour Pot-Bouille (le prof n'a pas donné de définitions) ; « césure déplacée » (mots du prof).
   - **Histoire-Géo H1, Révolution et Empire** (2026-11-26, 17 photos du cahier) :
